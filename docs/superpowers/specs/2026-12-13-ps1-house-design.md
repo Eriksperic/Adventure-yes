@@ -43,7 +43,7 @@ faucet left running, a fridge door covered in notes, a calendar stuck on one dat
   - A: interact
   - B: close journal or back out of a close-up
   - Start: pause and open journal
-- The game shows a "connect a controller" screen if no gamepad is detected.
+- Touch fallback: if no gamepad is connected, on-screen controls appear. A virtual stick on the lower left moves the player. Dragging on the right half looks around. An on-screen button in the lower right interacts, and another opens the journal. A connected controller always takes priority over touch.
 - Mouse and keyboard may work on desktop as a secondary path, but are not the target.
 - Pointer lock is not used. It does not exist on phones.
 - Audio starts only after the first button press, because mobile browsers block audio until a user gesture.
@@ -106,5 +106,4 @@ player can keep returning to it. A deeper layer can be added later.
 
 ## Open questions
 
-- **Touch fallback.** If no controller is connected, should the game offer on-screen touch controls, or only the "connect a controller" screen? My default is the controller screen only, to keep the scope small.
-- **GitHub Pages.** Can you enable Pages for this repository? Pages can only serve the repo root or `/docs` from a branch, not `/game`. My default is a small GitHub Actions workflow that publishes the `game/` folder, which keeps the game's files where they are. The alternative is moving `index.html` to the root or into `docs/`. Either way, Pages has to be turned on in repo settings first, and you'd need to confirm which of those you want.
+- **Repo visibility and Pages.** This repo is private. GitHub Pages on a free account needs a public repo. Options: (a) keep this repo private and use Pages only if the account's plan allows private Pages; (b) make this repo public, which exposes all code and history; (c) publish just the game from a separate public repo. Decision pending. Pages can only serve the repo root or `/docs`, not `game/`, so a GitHub Actions workflow would publish `game/`. Nothing is changed yet.
