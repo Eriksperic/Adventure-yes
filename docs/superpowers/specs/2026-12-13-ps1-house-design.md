@@ -15,6 +15,8 @@ faucet left running, a fridge door covered in notes, a calendar stuck on one dat
 - Every clue is found through a physical object in the house, not through text dumps.
 - The look and sound feel like a half-remembered PS1 game and a half-remembered home.
 - Ends on a quiet moment, not a reveal. The house stays unresolved.
+- Played on an Android phone with a Bluetooth game controller (NVIDIA SHIELD controller as the reference device).
+- Developed and reviewed from a phone.
 
 ## Non-goals
 
@@ -22,6 +24,8 @@ faucet left running, a fridge door covered in notes, a calendar stuck on one dat
 - No inventory puzzles or locked-door key hunts.
 - No music. Audio is only appliance hum, fan noise, water, and ambient room tone.
 - No final answer to who the player is. The game never confirms it.
+- No iPhone support for now.
+- No native app or APK install. The game runs in the browser.
 
 ## Anti-goals
 
@@ -31,23 +35,32 @@ faucet left running, a fridge door covered in notes, a calendar stuck on one dat
 
 ## Constraints
 
-- Runs in a modern browser from `game/index.html`, with no build step.
+- Runs in Android Chrome from a static page (`game/index.html`), with no build step.
 - Three.js loaded from a CDN import map.
-- Keyboard and mouse: WASD to move, mouse look after clicking to capture
-  the pointer, E to interact, Esc to release the pointer.
-- Open: whether the game must also play on a phone with a Bluetooth controller.
-  That would need gamepad input and a touch-free camera path. See Open questions.
-- Target: 60 fps on an ordinary laptop, at a low internal render resolution.
+- Input is a Bluetooth gamepad through the browser Gamepad API:
+  - Left stick: move
+  - Right stick: look
+  - A: interact
+  - B: close journal or back out of a close-up
+  - Start: pause and open journal
+- The game shows a "connect a controller" screen if no gamepad is detected.
+- Mouse and keyboard may work on desktop as a secondary path, but are not the target.
+- Pointer lock is not used. It does not exist on phones.
+- Audio starts only after the first button press, because mobile browsers block audio until a user gesture.
+- Target: 60 fps on a mid-range Android phone, at a low internal render resolution.
+
+## Development workflow
+
+- Work happens in cloud sessions driven from the Claude app on the phone. Changes are committed and pushed to `claude/friendly-cannon-qi47zz`.
+- Review happens on the phone through a GitHub Pages preview of `game/` from that branch. The repository owner has to enable Pages in the repo settings before the preview works.
+- Automated checks run in a headless browser, and the controller can be simulated in code.
+- Feel and comfort (stick dead zones, camera speed, fog density) can only be judged with the real controller on the real phone.
 
 ## Approaches
 
-1. **Three.js single page (chosen, my call).** Fast to iterate and runs
-   straight from the repo. The PS1 look comes from a low-resolution render
-   target, nearest-neighbour upscaling, vertex snapping in the shader, fog, and dithering.
-2. Three.js with Vite. Same result, more setup than a game this size needs.
-3. Godot 4 export to web. Built-in editor and scene system, and it can export
-   for Android. It needs the Godot editor or a headless binary to build, and the
-   project files are a larger, less readable diff than a few JS modules.
+1. **Three.js single page (chosen).** Runs in Android Chrome with no install, can be previewed on a phone from a URL, and is easy to iterate on from a phone-driven session. The PS1 look comes from a low-resolution render target, nearest-neighbour upscaling, vertex snapping in the shader, fog, and dithering.
+2. Three.js with Vite. Same result, more setup than a game this size needs, and an extra build step to check from a phone.
+3. Godot 4 with an Android export. Rejected. The Godot editor doesn't run on Android, so development from a phone wouldn't work. It also needs a build step and an APK install on the phone.
 
 ## The house (my proposal)
 
@@ -64,7 +77,7 @@ just left.
 
 ## Interaction
 
-- Raycast from screen centre. Interactable objects get a dithered outline and a prompt.
+- A reticle at screen centre. Interactable objects get a dithered outline and an on-screen prompt.
 - Interactions: faucet on/off, fridge door, drawer, light switch, fan switch, photo (pick up and turn over), calendar, TV.
 - Each interaction plays a short, quiet sound and may add a line of handwritten-style text to a journal the player can reopen.
 
@@ -81,6 +94,7 @@ player can keep returning to it. A deeper layer can be added later.
 - Web Audio API. Oscillators and filtered noise, no samples.
 - Positional hum from each appliance, which gets louder as you approach it.
 - Fan, water, and room tone. No melody, no rhythm, no music at all.
+- Starts on the first button press.
 
 ## What's left to the builder
 
@@ -88,11 +102,9 @@ player can keep returning to it. A deeper layer can be added later.
 - Shader details for vertex snapping and dithering.
 - Wording of the journal lines.
 - Which fragment sits in which room.
+- Stick dead zones and camera speed defaults.
 
 ## Open questions
 
-- **Phone with a Bluetooth controller.** Does the game need to run on Android
-  or iOS with a controller such as the NVIDIA SHIELD controller? If yes, the
-  input layer needs gamepad support, and the browser build can use the
-  Gamepad API. Android Chrome supports paired controllers. iOS support for
-  generic Bluetooth controllers is limited, so it may not work there.
+- **Touch fallback.** If no controller is connected, should the game offer on-screen touch controls, or only the "connect a controller" screen? My default is the controller screen only, to keep the scope small.
+- **GitHub Pages.** Can you enable Pages for this repository? Pages can only serve the repo root or `/docs` from a branch, not `/game`. My default is a small GitHub Actions workflow that publishes the `game/` folder, which keeps the game's files where they are. The alternative is moving `index.html` to the root or into `docs/`. Either way, Pages has to be turned on in repo settings first, and you'd need to confirm which of those you want.
