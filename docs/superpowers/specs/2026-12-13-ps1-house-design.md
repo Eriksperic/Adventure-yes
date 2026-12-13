@@ -5,22 +5,23 @@ Status: draft, awaiting approval. Nothing here is built yet.
 ## Intent
 
 A first-person walk through a 1995 house that feels like a dream. The player
-slowly works out who they are and what the house is really about. Nothing is
-stated outright. The answer is assembled from small objects: a faucet left
-running, a fridge door covered in notes, a calendar stuck on one date.
+tries to work out who they are and what the house is really about, and never
+fully does. Nothing is stated outright. Fragments come from small objects: a
+faucet left running, a fridge door covered in notes, a calendar stuck on one date.
 
 ## Goals
 
 - The player forms their own reading of who they are and what the house means.
 - Every clue is found through a physical object in the house, not through text dumps.
 - The look and sound feel like a half-remembered PS1 game and a half-remembered home.
-- Ends on a clear, quiet resolution the player can reach by exploring.
+- Ends on a quiet moment, not a reveal. The house stays unresolved.
 
 ## Non-goals
 
 - No combat, enemies, death, or fail states.
 - No inventory puzzles or locked-door key hunts.
 - No music. Audio is only appliance hum, fan noise, water, and ambient room tone.
+- No final answer to who the player is. The game never confirms it.
 
 ## Anti-goals
 
@@ -32,8 +33,10 @@ running, a fridge door covered in notes, a calendar stuck on one date.
 
 - Runs in a modern browser from `game/index.html`, with no build step.
 - Three.js loaded from a CDN import map.
-- Keyboard and mouse only. WASD to move, mouse look after clicking to capture
+- Keyboard and mouse: WASD to move, mouse look after clicking to capture
   the pointer, E to interact, Esc to release the pointer.
+- Open: whether the game must also play on a phone with a Bluetooth controller.
+  That would need gamepad input and a touch-free camera path. See Open questions.
 - Target: 60 fps on an ordinary laptop, at a low internal render resolution.
 
 ## Approaches
@@ -42,7 +45,9 @@ running, a fridge door covered in notes, a calendar stuck on one date.
    straight from the repo. The PS1 look comes from a low-resolution render
    target, nearest-neighbour upscaling, vertex snapping in the shader, fog, and dithering.
 2. Three.js with Vite. Same result, more setup than a game this size needs.
-3. Unity or Godot. Needs the editor, and it can't be run or screenshotted from here.
+3. Godot 4 export to web. Built-in editor and scene system, and it can export
+   for Android. It needs the Godot editor or a headless binary to build, and the
+   project files are a larger, less readable diff than a few JS modules.
 
 ## The house (my proposal)
 
@@ -63,11 +68,13 @@ just left.
 - Interactions: faucet on/off, fridge door, drawer, light switch, fan switch, photo (pick up and turn over), calendar, TV.
 - Each interaction plays a short, quiet sound and may add a line of handwritten-style text to a journal the player can reopen.
 
-## The mystery (my proposal, to be confirmed)
+## The mystery (decided)
 
-The player is someone who once lived in this house, and the house is a dream of
-that time. The objects reveal fragments, which the player assembles. The clues
-must point one of a few ways, and the choice is still open. See the question below.
+The player is never told who they are. The house holds fragments: photos,
+notes, a made bed, a calendar date. Each fragment supports more than one
+reading, and the player assembles their own. There is no final reveal. The
+ending is a quiet moment in the house that the game does not resolve, and the
+player can keep returning to it. A deeper layer can be added later.
 
 ## Audio
 
@@ -80,11 +87,12 @@ must point one of a few ways, and the choice is still open. See the question bel
 - Exact room layout and dimensions.
 - Shader details for vertex snapping and dithering.
 - Wording of the journal lines.
-- Which clue sits in which room.
+- Which fragment sits in which room.
 
-## Open question (blocks the clue design)
+## Open questions
 
-Who is the player? Candidates:
-- A child who grew up in the house, now returning to it.
-- A parent who lived there and is remembering it.
-- Someone who was never there, and the house is what they imagined it to be.
+- **Phone with a Bluetooth controller.** Does the game need to run on Android
+  or iOS with a controller such as the NVIDIA SHIELD controller? If yes, the
+  input layer needs gamepad support, and the browser build can use the
+  Gamepad API. Android Chrome supports paired controllers. iOS support for
+  generic Bluetooth controllers is limited, so it may not work there.
