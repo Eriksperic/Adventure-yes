@@ -106,4 +106,4 @@ player can keep returning to it. A deeper layer can be added later.
 
 ## Open questions
 
-- **Repo visibility and Pages.** This repo is private. GitHub Pages on a free account needs a public repo. Options: (a) keep this repo private and use Pages only if the account's plan allows private Pages; (b) make this repo public, which exposes all code and history; (c) publish just the game from a separate public repo. Decision pending. Pages can only serve the repo root or `/docs`, not `game/`, so a GitHub Actions workflow would publish `game/`. Nothing is changed yet.
+- **Repo visibility and Pages.** Decided: the repo goes public and Pages serves the `claude/friendly-cannon-qi47zz` branch from the root. The game will then be at `/game/`, because a static server serves `game/index.html` for that path, so no Actions workflow is needed. The repo owner makes both changes in settings: General, Danger Zone, Change visibility; then Pages, Deploy from a branch. The proxy used for this session blocks repo settings changes, so these steps are not done yet.
