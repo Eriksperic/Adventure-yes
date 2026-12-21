@@ -5,7 +5,6 @@ import { AudioEngine } from './audio/engine.js';
 import { Input } from './input/input.js';
 import { UI } from './ui/ui.js';
 import { loadSettings, saveSettings } from './ui/settings.js';
-import { enterImmersive } from './ui/device.js';
 import { Game } from './game.js';
 import { GameState } from './story/state.js';
 
@@ -14,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 async function boot() {
   const canvas = $('view'), settings = loadSettings();
   const ps1 = new PS1Renderer(canvas);
-  const input = new Input({ surface: document.body, touchRoot: $('touch'), settings });
+  const input = new Input({ surface: canvas, touchRoot: $('touch'), settings });
   const ui = new UI($('ui'), { input, settings });
   const audio = new AudioEngine();
   const state = new GameState();
@@ -31,6 +30,8 @@ async function boot() {
   };
   const game = new Game({ ps1, audio, input, ui, settings, state });
   apply();
+  ui.onSettings = apply;
+  ui.onSound = (name) => audio.play(name, {});
 
   // Sound may only start from a gesture; keep trying until the browser lets us.
   const wakeAudio = () => { audio.start(); };
@@ -41,8 +42,8 @@ async function boot() {
     input.setTouchVisible(false);
     game.showTitle();
     ui.fade(0, 2.5, '#000');
-    const choice = await ui.title({ hasSave: GameState.hasSave() });
-    audio.start(); enterImmersive();
+    const choice = await ui.title({ hasSave: GameState.hasSave(), backdrop: false });
+    audio.start();
     input.setTouchVisible(true);
     await game.begin(choice);
   };
