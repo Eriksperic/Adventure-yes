@@ -1,0 +1,93 @@
+<!doctype html><meta charset="utf-8"><title>render room</title>
+<!-- A small furnished-with-boxes room to judge the whole pipeline.
+     ?view=living|hall|bath|night|kitchen|bed|empty|stars  or viewer's ?cam=x,y,z&look=yaw,pitch   ?haze= ghost= dither= bright= scan= wobble= affine= fog= (mirror) ?walk=1 -->
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
+<canvas></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { createViewer, params } from './viewer.js';
+import { MeshBuilder } from '../js/ps1/kit.js';
+import { LightRig, globals } from '../js/ps1/material.js';
+import { getTexture } from '../js/ps1/textures.js';
+import { LaggingMirror } from '../js/ps1/mirror.js';
+import { DustMotes } from '../js/ps1/motes.js';
+
+const V = {
+  living: { cam: '3.4,1.5,3.6', look: '0.75,-0.12', size: [6, 5], wall: 'wallpaper_living', floor: 'carpet_living' },
+  hall: { cam: '0.8,1.5,0.8', look: '-1.57,-0.05', size: [11, 1.6], wall: 'wallpaper_hall', floor: 'carpet_hall' },
+  night: { cam: '0.8,1.2,0.8', look: '-1.57,-0.05', size: [11, 1.6], wall: 'wallpaper_hall_b', floor: 'carpet_hall', night: true },
+  kitchen: { cam: '3.6,1.5,3.6', look: '0.6,-0.25', size: [5, 4.2], wall: 'wallpaper_kitchen', floor: 'lino_kitchen' },
+  bath: { cam: '1.35,1.55,1.5', look: '0.05,-0.02', size: [2.8, 2.6], wall: 'tile_bath', floor: 'tile_floor_bath' },
+  bed: { cam: '3.6,1.45,3.6', look: '0.6,-0.12', size: [5, 4.4], wall: 'wallpaper_bed', floor: 'carpet_bed' },
+  empty: { cam: '4.6,1.55,4.4', look: '0.75,-0.35', size: [6, 5], wall: 'wallpaper_living', floor: 'carpet_living' },
+  stars: { cam: '2.5,0.7,4.2', look: '0,0.5', size: [5, 4.4], wall: 'wallpaper_bed', floor: 'carpet_bed', night: true },
+}, name = params.get('view') ?? 'living', v = V[name];
+if (!params.has('cam')) { params.set('cam', v.cam); params.set('look', v.look); }
+const [W, D] = v.size, H = 2.45, PI = Math.PI;
+const rig = new LightRig(v.night ? { ambient: 0x3c4266, fogColor: 0x1c2140, fogNear: 1.5, fogFar: 11 } : name === 'bath' ? { ambient: 0x7c8a8c, fogColor: 0xd4dcd4, fogNear: 1.2, fogFar: 8 } : { ambient: 0x8a7a78, fogColor: 0xe6cdb4, fogNear: 2.5, fogFar: 15 });
+if (v.night) { rig.addLight({ id: 'a', position: [8.6, 2.1, 0.8], color: 0x7088ff, intensity: 0.6, radius: 4 }); rig.addLight({ id: 'b', position: [10.4, 0.3, 0.8], color: 0xffb060, intensity: 0.7, radius: 2.6 }); rig.addLight({ id: 'c', position: [3, 2.1, 0.8], color: 0x7088ff, intensity: 0.5, radius: 4 }); }
+else if (name === 'hall') for (const x of [3, 8.6]) rig.addLight({ id: `l${x}`, position: [x, 2.15, 0.8], color: 0xffc890, intensity: 0.7, radius: 4.2 });
+else if (name === 'bath') { rig.addLight({ id: 'l', position: [1.2, 2, 0.5], color: 0xf4f0d8, intensity: 0.8, radius: 4 }); rig.addLight({ id: 'w', position: [2.3, 1.75, 0.95], color: 0xcfe8ff, intensity: 0.5, radius: 3 }); }
+else { rig.addLight({ id: 'window', position: [2, 1.6, 0.8], color: 0xffd9a0, intensity: 0.9, radius: 6 }); rig.addLight({ id: 'tv', position: [0.9, 0.9, 2.4], color: 0x8fb4ff, intensity: 0.5, radius: 3 }); }
+
+const { ps1, scene, camera, onUpdate } = createViewer({ rig });
+for (const [k, s] of [['haze', 'haze'], ['ghost', 'ghost'], ['dither', 'dither'], ['bright', 'brightness'], ['scan', 'scanlines']]) if (params.has(k)) ps1.settings[s] = +params.get(k);
+if (params.has('wobble')) globals.uWobble.value = +params.get('wobble');
+if (params.has('affine')) globals.uAffine.value = +params.get('affine');
+if (v.night) ps1.setMood({ tint: 0xd8dcff, haze: 0.7, vignette: 0.6 }, 0);
+
+const b = new MeshBuilder(rig), ao = (len, tall) => (p, s, t) => { const e = Math.min(s * len, (1 - s) * len, t * tall, (1 - t) * tall); return 0.68 + 0.32 * Math.min(1, e / 0.5); };
+const wall = (w, x, z, yaw, tex) => b.quad({ size: [w, H], at: [x, H / 2, z], rot: [0, yaw, 0], seg: [Math.ceil(w / 0.6), 4], tex, uv: 'tile', shade: ao(w, H) });
+wall(W, W / 2, 0, 0, v.wall); wall(D, 0, D / 2, PI / 2, v.wall); wall(D, W, D / 2, -PI / 2, v.wall); wall(W, W / 2, D, PI, v.wall);
+b.quad({ size: [W, D], at: [W / 2, 0, D / 2], rot: [-PI / 2, 0, 0], seg: [Math.ceil(W / 0.6), Math.ceil(D / 0.6)], tex: v.floor, uv: 'tile', shade: ao(W, D) });
+b.quad({ size: [W, D], at: [W / 2, H, D / 2], rot: [PI / 2, 0, 0], seg: [Math.ceil(W / 0.6), Math.ceil(D / 0.6)], tex: 'ceiling', uv: 'tile', shade: ao(W, D) });
+const tv = [];
+const base = (w, x, z, yaw) => b.quad({ size: [w, 0.1], at: [x, 0.05, z], rot: [0, yaw, 0], seg: [Math.ceil(w), 1], tex: 'baseboard', uvRect: [0, 0, w, 1] });
+if (name !== 'bath') { base(W, W / 2, 0.012, 0); base(D, 0.012, D / 2, PI / 2); base(D, W - 0.012, D / 2, -PI / 2); base(W, W / 2, D - 0.012, PI); }
+if (name === 'living' || name === 'kitchen' || name === 'bed') {
+  b.quad({ size: [1.6, 1.1], at: [2, 1.45, 0.02], tex: 'window_day', emissive: 1, fog: 0.3, seg: [3, 2] });
+  for (const x of [1.2, 2, 2.8]) b.box({ size: [0.05, 1.16, 0.05], at: [x, 0.87, 0.03], color: 0xe8dec8 });
+  for (const y of [0.86, 1.42, 1.98]) b.box({ size: [1.66, 0.05, 0.06], at: [2, y, 0.03], color: 0xe8dec8 });
+  for (const x of [0.98, 3.02]) b.quad({ size: [0.5, 1.5], at: [x, 1.35, 0.1], tex: 'curtain', uv: 'tile', seg: [2, 3] });
+}
+if (name === 'living') {
+  b.box({ size: [1.1, 0.45, 0.5], at: [0.4, 0, 2.4], rot: [0, PI / 2, 0], tex: 'wood_dark' });
+  b.box({ size: [0.8, 0.6, 0.5], at: [0.4, 0.45, 2.4], rot: [0, PI / 2, 0], tex: 'wood_dark', faces: 'xXYz' });
+  b.box({ size: [2.1, 0.42, 0.85], at: [3.6, 0, 1.2], rot: [0, -0.5, 0], tex: 'fabric_couch', seg: 0.6 }); b.box({ size: [2.1, 0.45, 0.25], at: [3.75, 0.42, 0.92], rot: [0, -0.5, 0], tex: 'fabric_couch', seg: 0.6 });
+  b.quad({ size: [2.6, 1.8], at: [2, 0.012, 2.5], rot: [-PI / 2, 0, 0], tex: 'rug', seg: [5, 4] });
+  b.box({ size: [1, 0.05, 0.5], at: [2, 0.4, 2.5], tex: 'wood_light' }); for (const [x, z] of [[1.55, 2.3], [2.45, 2.3], [1.55, 2.7], [2.45, 2.7]]) b.box({ size: [0.05, 0.4, 0.05], at: [x, 0, z], tex: 'wood_light' });
+  b.quad({ size: [0.86, 2.05], at: [4.9, 1.025, 0.02], tex: 'door_front', seg: [2, 4] });
+  b.box({ size: [1, 1.7, 0.3], at: [0.25, 0, 0.9], rot: [0, PI / 2, 0], tex: 'wood_dark', faces: 'xXY' }); for (let i = 0; i < 4; i++) b.quad({ size: [0.95, 0.36], at: [0.38, 0.26 + i * 0.42, 0.9], rot: [0, PI / 2, 0], tex: 'book_spines' });
+  for (let i = 0; i < 4; i++) { const g = new MeshBuilder(rig).quad({ size: [0.62, 0.46], at: [0.66, 0.76, 2.4], rot: [0, PI / 2, 0], tex: `tv_static_${i}`, emissive: 1 }).build(); scene.add(g); tv.push(g); }
+}
+if (name === 'hall' || name === 'night') {
+  for (let i = 0; i < 5; i++) { const x = 2 + i * 1.7; b.quad({ size: [0.42, 0.315], at: [x, 1.5, 1.565], rot: [0, PI, 0], tex: v.night ? 'photo_blank' : `photo_${i}` }); b.box({ size: [0.48, 0.37, 0.02], at: [x, 1.315, 1.585], tex: 'wood_dark' }); }
+  for (const x of [3.2, 7.2]) { b.quad({ size: [0.86, 2.05], at: [x, 1.025, 0.02], tex: 'door_white', seg: [2, 4] }); for (const s of [-0.47, 0.47]) b.box({ size: [0.08, 2.1, 0.05], at: [x + s, 0, 0.02], color: 0xd8ceb8 }); b.box({ size: [1.02, 0.08, 0.05], at: [x, 2.05, 0.02], color: 0xd8ceb8 }); }
+  b.quad({ size: [0.86, 2.05], at: [W - 0.02, 1.025, 0.8], rot: [0, -PI / 2, 0], tex: 'door_white', seg: [2, 4] });
+}
+if (name === 'kitchen') {
+  b.box({ size: [3, 0.86, 0.62], at: [2, 0, 0.35], tex: 'cabinet', seg: 0.6 }); b.box({ size: [3.04, 0.04, 0.66], at: [2, 0.86, 0.36], tex: 'counter', seg: 0.6 });
+  b.box({ size: [0.7, 1.7, 0.7], at: [0.45, 0, 1.4], rot: [0, PI / 2, 0], tex: 'metal_fridge', per: { Z: { tex: 'fridge_notes', uv: 'fit' } } });
+  b.quad({ size: [0.3, 0.4], at: [0.02, 1.5, 2.8], rot: [0, PI / 2, 0], tex: 'calendar' });
+}
+if (name === 'bed') { b.box({ size: [1, 0.5, 2], at: [1, 0, 1.2], tex: 'fabric_blanket_a', seg: 0.6 }); b.box({ size: [1, 0.5, 2], at: [3.4, 0, 1.2], tex: 'fabric_blanket_b', seg: 0.6 }); b.box({ size: [0.7, 0.12, 0.4], at: [1, 0.5, 0.4], tex: 'pillow', uv: 'fit' }); b.quad({ size: [0.86, 2.05], at: [0.02, 1.025, 3], rot: [0, PI / 2, 0], tex: 'door_closet', seg: [2, 4] }); }
+if (name === 'empty') { // cut-outs: dents in the carpet, pencil marks, a leaf
+  b.quad({ size: [4.2, 4.2], at: [2.6, 0.012, 2.4], rot: [-PI / 2, 0, 0], tex: 'carpet_dents', alphaTest: 0.5, seg: [6, 6] });
+  b.quad({ size: [0.4, 1.6], at: [3.9, 0.8, 0.02], tex: 'height_marks', alphaTest: 0.5 });
+  for (let i = 0; i < 7; i++) b.quad({ size: [0.3, 0.6], at: [0.6 + Math.sin(i * 0.9) * 0.2, 0.7 + (i % 3) * 0.2, 0.6 + Math.cos(i * 0.9) * 0.2], rot: [-0.7, i * 0.9, 0], tex: 'plant_leaf', alphaTest: 0.5, doubleSide: true });
+}
+if (name === 'stars') { b.quad({ size: [4.6, 4], at: [2.5, H - 0.015, 2.2], rot: [PI / 2, 0, 0], tex: 'stars', alphaTest: 0.5, emissive: 1, fog: 0 }); b.quad({ size: [1.1, 1], at: [2.45, 1.55, 0.02], tex: 'window_night', emissive: 1, fog: 0.2 }); }
+let mirror = null;
+if (name === 'bath') {
+  b.box({ size: [0.5, 0.16, 0.42], at: [1.2, 0.7, 0.25], taper: 1.15, tex: 'porcelain' }); b.cylinder({ r: 0.1, h: 0.7, at: [1.2, 0, 0.25], tex: 'porcelain' }); b.box({ size: [0.78, 0.55, 1.7], at: [2.4, 0, 0.95], tex: 'porcelain', seg: 0.6 });
+  b.quad({ size: [0.7, 0.6], at: [2.78, 1.75, 0.95], rot: [0, -PI / 2, 0], tex: 'window_frosted', emissive: 1 });
+  for (const s of [-0.33, 0.33]) b.box({ size: [0.05, 0.86, 0.04], at: [1.2 + s, 1.12, 0.02], tex: 'chrome' }); for (const y of [1.12, 1.95]) b.box({ size: [0.7, 0.05, 0.04], at: [1.2, y, 0.02], tex: 'chrome' });
+  b.quad({ size: [0.86, 2.05], at: [0.75, 1.025, 2.58], rot: [0, PI, 0], tex: 'door_white', seg: [2, 4] });
+  mirror = new LaggingMirror({ rig, size: [0.62, 0.8], position: [1.2, 1.55, 0.03], yaw: 0 }); mirror.fog = +(params.get('fog') ?? 0.35); scene.add(mirror.mesh);
+  mirror.figure = new MeshBuilder(rig).cylinder({ r: 0.2, rTop: 0.15, h: 0.75, at: [0, 0.75, 0], sides: 8, color: 0x7a6e78 }).cylinder({ r: 0.09, rTop: 0.1, h: 0.24, at: [0, 1.53, 0], sides: 8, color: 0x8a7470 }).cylinder({ r: 0.13, rTop: 0.18, h: 0.75, sides: 8, color: 0x5a5868 }).build();
+}
+scene.add(b.build());
+const motes = new DustMotes({ rig, bounds: [0, W, 0, D], count: +(params.get('motes') ?? 160) }); scene.add(motes.object);
+onUpdate((dt, t) => { motes.update(dt, t); tv.forEach((g, i) => (g.visible = i === Math.floor(t * 14) % 4)); if (params.has('walk')) camera.position.x += Math.sin(t * 1.6) * 0.5; mirror?.update(ps1, scene, camera, dt); });
+Object.assign(window, { ps1, rig, mirror, motes, getTexture, THREE });
+</script>

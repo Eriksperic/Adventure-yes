@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>texture sheet</title>
+<!-- Every texture, enlarged. ?only=a,b,prefix*  ?px=3 (scale)  ?tile=2 (repeats, for seams)  ?names=0 -->
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
+<style>body{margin:8px;background:#444;color:#eee;font:11px monospace;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}figure{margin:0}canvas{display:block;image-rendering:pixelated;background:repeating-conic-gradient(#666 0 25%,#555 0 50%) 0 0/16px 16px}</style>
+<script type="module">
+import { TEXTURE_METRES, getPixels } from '../js/ps1/textures.js';
+const q = new URLSearchParams(location.search), only = q.get('only')?.split(','), tile = +(q.get('tile') ?? 1), px = +(q.get('px') ?? 2);
+const hit = (n) => !only || only.some((o) => (o.endsWith('*') ? n.startsWith(o.slice(0, -1)) : n === o));
+let total = 0;
+for (const name of Object.keys(TEXTURE_METRES).filter(hit)) {
+  const t0 = performance.now(), { width: w, height: h, data } = getPixels(name); total += performance.now() - t0;
+  const c = Object.assign(document.createElement('canvas'), { width: w * tile, height: h * tile }), g = c.getContext('2d'), im = new ImageData(new Uint8ClampedArray(data), w, h);
+  for (let j = 0; j < tile; j++) for (let i = 0; i < tile; i++) g.putImageData(im, i * w, j * h);
+  c.style.width = `${w * tile * px}px`;
+  const f = document.createElement('figure'); f.append(c, `${name} ${w}x${h}`); document.body.append(f);
+}
+window.paintMs = Math.round(total);
+</script>

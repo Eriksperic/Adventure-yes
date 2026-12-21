@@ -1,6 +1,9 @@
 // Procedural textures as plain RGBA pixel arrays (no canvas), so they also work under node.
-// SCAFFOLD: placeholder checkers. The render branch replaces the painters; the exported API is fixed.
+// The painters live in art-*.js, one exported function per texture name.
 import * as THREE from 'three';
+import * as surfaces from './art-surfaces.js';
+import * as scenes from './art-scenes.js';
+import * as objects from './art-objects.js';
 
 /** name -> metres covered by one repeat. Every name used in the game must be listed here. */
 export const TEXTURE_METRES = {
@@ -13,24 +16,25 @@ export const TEXTURE_METRES = {
   calendar: 1, clock_face: 1, book_spines: 1, height_marks: 1, note_a: 1, note_b: 1, note_c: 1, drawing: 1, fridge_notes: 1,
   alarm_clock: 1, microwave_panel: 1, plant_leaf: 1, water: 0.4, dust: 1, stars: 1, carpet_dents: 1,
   photo_0: 1, photo_1: 1, photo_2: 1, photo_3: 1, photo_4: 1, photo_blank: 1,
+  photo_blank_0: 1, photo_blank_1: 1, photo_blank_2: 1, photo_blank_3: 1, photo_blank_4: 1, // photo_0..4 with nobody in them; photo_blank is photo_blank_1
 };
 
 const cache = new Map();
 
-/** @returns {{width:number,height:number,data:Uint8Array}} RGBA, row 0 at the TOP of the image */
+const PAINTERS = { ...surfaces, ...scenes, ...objects };
+const pixels = new Map();
+
+/** @returns {{width:number,height:number,data:Uint8Array}} RGBA, row 0 at the TOP of the image. Cached: do not write to `data`. */
 export function getPixels(name) {
-  if (!(name in TEXTURE_METRES)) throw new Error(`Unknown texture: ${name}`);
-  let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  const base = [120 + (h % 100), 110 + ((h >> 8) % 100), 100 + ((h >> 16) % 100)];
-  const S = 32, data = new Uint8Array(S * S * 4);
-  for (let i = 0; i < S * S; i++) {
-    const k = ((i % S >> 3) + ((i / S) >> 3)) & 1 ? 1 : 0.88;
-    data.set([base[0] * k, base[1] * k, base[2] * k, 255], i * 4);
-  }
-  return { width: S, height: S, data };
+  if (!Object.hasOwn(TEXTURE_METRES, name)) throw new Error(`Unknown texture: ${name}`);
+  if (!pixels.has(name)) { const { width, height, data } = PAINTERS[name](); pixels.set(name, { width, height, data }); }
+  return pixels.get(name);
 }
 
-/** @returns {THREE.DataTexture} cached, nearest-filtered, repeating */
+/**
+ * @returns {THREE.DataTexture} cached, repeating, nearest-filtered. Opaque textures also get mipmaps: up close they are pure
+ * PS1, but a hallway floor eight metres away would otherwise boil. Cut-outs (mips would eat them) and TV snow go without.
+ */
 export function getTexture(name) {
   if (cache.has(name)) return cache.get(name);
   const { width, height, data } = getPixels(name);
@@ -38,8 +42,25 @@ export function getTexture(name) {
   for (let y = 0; y < height; y++) flipped.set(data.subarray(y * width * 4, (y + 1) * width * 4), (height - 1 - y) * width * 4);
   const t = new THREE.DataTexture(flipped, width, height);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.magFilter = t.minFilter = THREE.NearestFilter;
+  let mips = !name.startsWith('tv_static');
+  for (let i = 3; mips && i < data.length; i += 4) mips = data[i] === 255;
+  t.magFilter = THREE.NearestFilter;
+  t.minFilter = mips ? THREE.NearestMipmapLinearFilter : THREE.NearestFilter;
+  t.generateMipmaps = mips;
   t.needsUpdate = true;
   cache.set(name, t);
   return t;
+}
+
+/**
+ * Paint textures ahead of time in small slices, so nothing hitches later (all of them take about a second of CPU on a
+ * laptop, several on a phone). Fire and forget from the title screen; anything asked for meanwhile is simply painted on demand.
+ * @param {string[]} names default: everything  @param {number} budgetMs work per slice
+ */
+export async function warmTextures(names = Object.keys(TEXTURE_METRES), budgetMs = 6) {
+  let start = performance.now();
+  for (const name of names) {
+    getPixels(name);
+    if (performance.now() - start > budgetMs) { await new Promise((r) => setTimeout(r, 0)); start = performance.now(); }
+  }
 }
