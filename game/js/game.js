@@ -1,0 +1,449 @@
+// The running game: which space you are in, what is switched on, and what the player can reach.
+import * as THREE from 'three';
+import { LAYOUT } from './house/layout.js';
+import { buildSpace } from './house/space.js';
+import { DoorTransition } from './house/transition.js';
+import { Player } from './player.js';
+import { buildProp } from './props/index.js';
+import { LaggingMirror } from './ps1/mirror.js';
+import { DustMotes } from './ps1/motes.js';
+import { globals } from './ps1/material.js';
+import { GameState, visitChanges } from './story/state.js';
+import { FRAGMENTS, LINES } from './story/fragments.js';
+import { PROP_ACTIONS, SPACE_ACTIONS, WINDOW_ACTIONS, DOOR_LINES } from './story/interactions.js';
+import { pickTarget, blocked } from './story/pick.js';
+
+const MOODS = {
+  main: { tint: 0xfff0e0, haze: 0.5, vignette: 0.35 },
+  bath: { tint: 0xf0fff8, haze: 0.45, vignette: 0.35 },
+  bed: { tint: 0xffece4, haze: 0.55, vignette: 0.4 },
+  stairs: { tint: 0xe8e0ff, haze: 0.4, vignette: 0.6 },
+  hall2: { tint: 0xc8d4ff, haze: 0.5, vignette: 0.6 },
+  bed2: { tint: 0xd4dcff, haze: 0.6, vignette: 0.55 },
+  empty: { tint: 0xfff4dc, haze: 0.8, vignette: 0.25 },
+};
+
+/** Everything that makes a noise you could switch off. When all are off, only you are left humming. */
+const HUMS = ['tv', 'ceiling_fan', 'living_lamp', 'kitchen_light', 'faucet', 'bath_faucet', 'exhaust_fan', 'stand_fan'];
+const DOOR_LABELS = { front: 'the door', white: 'the door', closet: 'the closet' };
+const smooth = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
+const key = (space, id) => (space === 'bed2' ? `bed2/${id}` : id); // the two bedrooms share prop ids
+
+export class Game {
+  constructor({ ps1, audio, input, ui, settings, state = new GameState() }) {
+    Object.assign(this, { ps1, audio, input, ui, settings, state });
+    this.mode = 'title'; // title | play | door | scene
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(64, ps1.aspect, 0.04, 60);
+    this.camera.rotation.order = 'YXZ';
+    this.player = new Player(this.camera);
+    this.player.onStep = (surface) => this.audio.play(`step_${surface}`, { volume: 0.7 });
+    this.transition = new DoorTransition();
+    this.spaces = {}; this.props = new Map(); this.switchState = new Map(); this.openState = new Map(); this.lights = new Map(); this.emitters = new Map();
+    this.time = 0; this.timers = []; this.tweens = []; this.counts = {}; this.busy = new Set(); this.target = null; this.innerHum = 0; this.humTime = 0;
+    this._dir = new THREE.Vector3(); this._box = new THREE.Box3();
+    for (const id of Object.keys(LAYOUT)) this._build(id);
+  }
+
+  // ---- building ------------------------------------------------------------------------------------------------
+
+  _build(id) {
+    const space = buildSpace(id), targets = [];
+    this.spaces[id] = space;
+    space.targets = targets; space.animated = []; space.extras = [];
+    for (const p of LAYOUT[id].props) {
+      const object = buildProp(p.prop, space.rig, p.opts);
+      object.position.set(...p.pos); object.rotation.y = p.yaw;
+      space.group.add(object);
+      object.updateMatrixWorld(true);
+      const k = key(id, p.id);
+      this.props.set(k, object);
+      this.switchState.set(k, p.opts?.on ?? false);
+      if (object.userData.update) space.animated.push(object);
+      if (p.light) { const light = space.rig.light(p.light); this.lights.set(k, { light, base: light.intensity, level: 1, prop: p.prop }); }
+      if (p.sound) this.emitters.set(k, this.audio.addEmitter({ id: k, space: id, position: this._soundPos(p), on: p.opts?.on ?? true, ...p.sound }));
+      const action = SPACE_ACTIONS[id]?.[p.id] ?? PROP_ACTIONS[p.id];
+      if (action) targets.push(this._target(k, object, action));
+    }
+    for (const d of space.doors) targets.push(this._target(`${id}/${d.id}`, d.object, { verb: 'Open', label: DOOR_LABELS[d.def.style], range: 1.7, run: (g) => g.goThrough(id, d.id) }, d.def.moving));
+    for (const w of LAYOUT[id].windows) {
+      const action = WINDOW_ACTIONS[w.view];
+      if (!action) continue;
+      const alongX = Math.abs(Math.sin(w.yaw)) < 0.5, [x, y, z] = w.pos, [ww, wh] = w.size;
+      const half = new THREE.Vector3(alongX ? ww / 2 : 0.1, wh / 2, alongX ? 0.1 : ww / 2), c = new THREE.Vector3(x, y, z);
+      targets.push({ id: `${id}/window`, action, range: action.range, priority: -0.4, center: c, box: new THREE.Box3(c.clone().sub(half), c.clone().add(half)) });
+    }
+    if (id === 'bath') this._addMirror(space);
+    if (id === 'bath') this.audio.addEmitter({ id: 'tub_drip', kind: 'drip', space: 'bath', position: [2.4, 0.5, 0.3], on: true, reach: 3 });
+    if (id === 'stairs') this.audio.addEmitter({ id: 'pipes', kind: 'pipes', space: 'stairs', position: [0.65, 3.4, 2.4], on: true, reach: 6 });
+    for (const w of LAYOUT[id].windows) {
+      if (w.view === 'frosted') continue;
+      const [x, , z] = w.pos, nx = Math.sin(w.yaw), nz = Math.cos(w.yaw), r = 1.1;
+      const motes = new DustMotes({ rig: space.rig, bounds: { min: [x + nx * r - r, 0.4, z + nz * r - r], max: [x + nx * r + r, 2.2, z + nz * r + r] }, count: 26 });
+      space.group.add(motes.object); space.extras.push(motes);
+    }
+    // Walls only (not furniture) stop the player from reaching things in the next room.
+    const solid = new Set(LAYOUT[id].props.map((p) => p.id));
+    space.walls = space.colliders.filter((c) => !solid.has(c.id));
+  }
+
+  _soundPos(p) { const lift = { tv: 0.8, fridge: 0.6, stand_fan: 1.1 }[p.prop] ?? 0; return [p.pos[0], p.pos[1] + lift, p.pos[2]]; }
+
+  _target(id, object, action, dynamic = false) {
+    const box = new THREE.Box3().setFromObject(object);
+    return { id, object, action, dynamic, box, center: box.getCenter(new THREE.Vector3()), range: action.range, priority: action.priority };
+  }
+
+  _addMirror(space) {
+    const p = LAYOUT.bath.props.find((x) => x.id === 'mirror'), frame = this.prop('mirror');
+    this.mirror = new LaggingMirror({ rig: space.rig, size: p.opts.size, position: [p.pos[0], p.pos[1], p.pos[2] + 0.02], yaw: p.yaw });
+    this.mirror.fog = 0.9;
+    this.figure = buildProp('figure', space.rig);
+    this.mirror.figure = this.figure;
+    space.group.add(this.mirror.mesh);
+    if (!frame) throw new Error('mirror frame missing');
+  }
+
+  // ---- small services used by interactions.js ------------------------------------------------------------------
+
+  prop(id) { return this.props.get(key(this.spaceId, id)) ?? this.props.get(id); }
+  isOn(id) { return this.switchState.get(key(this.spaceId, id)) ?? this.switchState.get(id) ?? false; }
+  isOpen(id) { return this.openState.get(id) ?? false; }
+  worldPos(id) { const v = this.prop(id).position; return [v.x, v.y, v.z]; }
+  bedMade(id) { const made = LAYOUT.bed.props.find((p) => p.id === id).opts.made; return this.changes.bedsSwapped ? !made : made; }
+  once(name, keep = false) { if (this.busy.has(name)) return true; if (keep) this.busy.add(name); return false; }
+  clear(name) { this.busy.delete(name); }
+  flag(name) { this.state.flags[name] = true; this.state.save(); }
+  count(name) { const n = this.counts[name] ?? 0; this.counts[name] = n + 1; return n; }
+
+  /** Game-time delay: stops while the game is paused, and never resolves after a restart. */
+  wait(seconds) { return new Promise((resolve) => this.timers.push({ at: this.time + seconds, resolve })); }
+
+  tween(seconds, step) { return new Promise((resolve) => this.tweens.push({ t: 0, seconds, step, resolve })); }
+
+  say(text) { this.ui.caption(text, 2.2 + text.length * 0.055); }
+
+  notice(id) {
+    if (this.state.notice(id)) { this.audio.play('fragment', { volume: 0.8 }); this.ui.toast('Written down'); this.input.rumble(0.15, 90); }
+    this.say(FRAGMENTS[id].text);
+  }
+
+  setOn(id, on, { remember = true } = {}) {
+    const k = this.props.has(key(this.spaceId, id)) ? key(this.spaceId, id) : id;
+    this.switchState.set(k, on);
+    this.props.get(k)?.userData.set?.('on', on);
+    this.emitters.get(k)?.setOn(on);
+    if (remember) this.state.setSwitch(k, on);
+    this._syncSwitchPlates();
+  }
+
+  /** A wall switch drives every prop it is wired to, following the first one. */
+  flip(id) {
+    const on = !this.isOn(id);
+    const plate = LAYOUT[this.spaceId].props.find((p) => p.switches?.includes(id));
+    for (const t of plate?.switches ?? [id]) this.setOn(t, on);
+  }
+
+  _syncSwitchPlates() {
+    for (const [sid, s] of Object.entries(LAYOUT)) for (const p of s.props) if (p.switches) this.props.get(key(sid, p.id))?.userData.set?.('on', this.switchState.get(key(sid, p.switches[0])));
+  }
+
+  setOpen(id, open) {
+    const from = this._openLevel?.[id] ?? 0, to = open ? 1 : 0;
+    this._openLevel ??= {};
+    this.openState.set(id, open);
+    this.tween(0.75, (t) => { if (this.openState.get(id) !== open) return; const v = from + (to - from) * smooth(t); this._openLevel[id] = v; this.props.get(id).userData.set('open', v); });
+  }
+
+  wipeMirror() { const from = this.mirror.fog; this.tween(0.9, (t) => { this.mirror.fog = from + (0.18 - from) * smooth(t); }); }
+
+  // ---- entering and leaving ------------------------------------------------------------------------------------
+
+  get space() { return this.spaces[this.spaceId]; }
+
+  enter(id, spawn, moodSeconds = 0) {
+    if (this.spaceId) this.scene.remove(this.space.group);
+    this.spaceId = id;
+    const s = this.space;
+    this.scene.add(s.group);
+    this.scene.background = s.rig.uniforms.uFogColor.value;
+    this.stretch = 0;
+    this.enteredAt = this.time; this.target = null;
+    this.player.eyeHeight = LAYOUT[id].eyeHeight;
+    this.player.teleport(spawn);
+    this.audio.setSpace(id, LAYOUT[id].tone);
+    this.ps1.setMood({ ...MOODS[id], haze: MOODS[id].haze }, moodSeconds);
+  }
+
+  async goThrough(spaceId, doorId) {
+    if (this.mode !== 'play') return;
+    const door = this.spaces[spaceId].doors.find((d) => d.id === doorId), { to, style } = door.def;
+    this.mode = 'door';
+    this.ui.setPrompt(null);
+    this.audio.play('door_open', {});
+    await this.ui.fade(1, 0.35, '#000');
+    this.transition.start(style, { toward: to.space });
+    this.ps1.setMood({ tint: 0xffffff, haze: 0.4, vignette: 0.5 }, 0);
+    this.ui.fade(0, 0.35, '#000');
+    await new Promise((resolve) => { this._doorDark = resolve; });
+    // Coming down from the bedroom, the hallway has already finished growing.
+    const target = this.spaces[to.space];
+    if (to.space === 'hall2') target.setStretch(to.door === 'bed' ? 1 : 0);
+    this.enter(to.space, target.doors.find((d) => d.id === to.door).spawn);
+    if (to.space === 'hall2' && to.door === 'bed') this.stretch = 1;
+    this.transition.skip();
+    this.ui.fade(1, 0, '#000');
+    this.audio.play('door_close', { volume: 0.6 });
+    this.mode = 'play';
+    await this.ui.fade(0, 0.7, '#000');
+    const name = `${spaceId}/${doorId}`;
+    if (DOOR_LINES[name] && !this.state.flags[name]) { this.flag(name); DOOR_LINES[name](this); }
+  }
+
+  /** Put the whole house into the state the save describes. */
+  _restore() {
+    this.changes = visitChanges(this.state.visit);
+    const c = this.changes;
+    this.spaceId = null; // so ids resolve literally below
+    for (const [sid, s] of Object.entries(LAYOUT)) for (const p of s.props) {
+      const k = key(sid, p.id);
+      let on = p.opts?.on;
+      if (p.id === 'faucet' || p.id === 'bath_faucet') on = c.faucet === p.id;
+      if (p.id === 'living_lamp' && c.lampOff) on = false;
+      if (k in this.state.switches) on = this.state.switches[k];
+      if (on !== undefined) this.setOn(k, on, { remember: false });
+    }
+    for (const id of ['bed_left', 'bed_right']) this.props.get(id).userData.set('made', this.bedMade(id));
+    for (const id of ['fridge', 'dresser']) { this.openState.set(id, false); this._openLevel = { ...this._openLevel, [id]: 0 }; this.props.get(id).userData.set('open', 0); }
+    this.props.get('chair_b').rotation.y = LAYOUT.main.props.find((p) => p.id === 'chair_b').yaw + c.chairAngle;
+    this.props.get('phone').userData.set('blink', !this.state.flags.heardMessage);
+    this.figure.userData.set('height', c.figureHeight);
+    this.mirror.fog = 0.9;
+    this.audio.setInnerHum(0); this.innerHum = 0; this.humTime = 0;
+  }
+
+  /** The title screen drifts through the living room. */
+  showTitle() {
+    this.mode = 'title';
+    this.timers = []; this.tweens = []; this.busy.clear();
+    this.scene.children.slice().forEach((c) => this.scene.remove(c));
+    this._restore();
+    this.enter('main', LAYOUT.main.spawns.start);
+    this.player.enabled = false;
+  }
+
+  async begin(choice) {
+    if (choice === 'new') { this.state.reset(); this.state.save(); }
+    this.timers = []; this.tweens = [];
+    await this.ui.fade(1, 1.2, '#000');
+    this.scene.remove(this.space.group);
+    this._restore();
+    this.enter('main', LAYOUT.main.spawns.start);
+    this.mode = 'scene';
+    await this._wake();
+  }
+
+  /** Seated on the couch, TV on. The first push of the stick stands you up. */
+  async _wake() {
+    this._pose([3.3, 1.02, 2.4], Math.PI / 2, -0.06);
+    const lines = this.state.visit > 1 ? LINES.wakeAgain : LINES.wake;
+    this.ui.fade(0, 4, '#000');
+    await this.wait(2.6);
+    for (const line of lines) { this.say(line); await this.wait(3.4); }
+    await this._standUp();
+  }
+
+  _pose(position, yaw, pitch) { this.player.enabled = false; this.pose = { position: new THREE.Vector3(...position), yaw, pitch }; }
+
+  async sit() {
+    this.mode = 'scene';
+    this.ui.setPrompt(null);
+    const from = { p: this.camera.position.clone(), yaw: this.camera.rotation.y, pitch: this.camera.rotation.x }, to = new THREE.Vector3(3.3, 1.02, 2.4);
+    let dy = Math.PI / 2 - from.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    this._pose([from.p.x, from.p.y, from.p.z], from.yaw, from.pitch);
+    this.audio.play('bed_creak', { volume: 0.4 });
+    await this.tween(1.6, (t) => { const k = smooth(t); this.pose.position.lerpVectors(from.p, to, k); this.pose.yaw = from.yaw + dy * k; this.pose.pitch = from.pitch * (1 - k) - 0.06 * k; });
+    this._standUp(); // waits for the player; the fragment can already be noticed
+  }
+
+  async _standUp() {
+    this.awaitingStand = true;
+    await new Promise((resolve) => { this._stand = resolve; });
+    const { position, yaw, pitch } = this.pose, a = position.clone(), spawn = LAYOUT.main.spawns.start;
+    const b = new THREE.Vector3(spawn.pos[0], LAYOUT.main.eyeHeight, spawn.pos[2]);
+    await this.tween(1.1, (t) => { this.pose.position.lerpVectors(a, b, smooth(t)); });
+    this.player.teleport({ pos: spawn.pos, yaw });
+    this.player.pitch = pitch;
+    this.pose = null; this.player.enabled = true; this.mode = 'play';
+  }
+
+  /** The end, or the nearest thing to it. */
+  async sleep() {
+    if (this.mode !== 'play') return;
+    this.mode = 'scene';
+    this.ui.setPrompt(null);
+    const from = this.camera.position.clone(), yaw0 = this.camera.rotation.y, pitch0 = this.camera.rotation.x, pillow = new THREE.Vector3(1.2, 0.72, 0.5);
+    let dy = Math.PI - yaw0; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    this._pose([from.x, from.y, from.z], yaw0, pitch0);
+    this.audio.play('bed_creak', {});
+    await this.tween(4.5, (t) => { const k = smooth(t); this.pose.position.lerpVectors(from, pillow, k); this.pose.yaw = yaw0 + dy * k; this.pose.pitch = pitch0 + (1.25 - pitch0) * k; });
+    await this.wait(2.5);
+    this.setOn('bed_lamp', false, { remember: false });
+    this.audio.play('switch', { volume: 0.5 });
+    await this.wait(4);
+    this.say(LINES.sleep[0]); await this.wait(5);
+    this.setOn('stand_fan', false, { remember: false });
+    this.say(LINES.sleep[1]); await this.wait(5);
+    this.ps1.setMood({ tint: 0xfff0d8, haze: 1, vignette: 0 }, 6);
+    await this.ui.fade(1, 6, '#f4e4cc');
+    await this.wait(2.5);
+    await this.ui.fade(1, 2, '#000');
+    this.state.sleep();
+    this.scene.remove(this.space.group);
+    this._restore();
+    this.enter('main', LAYOUT.main.spawns.start);
+    this._hushThenReturn();
+    await this._wake();
+  }
+
+  /** On waking, the house starts humming again one appliance at a time. */
+  async _hushThenReturn() {
+    const on = [...this.emitters].filter(([k]) => this.switchState.get(k) !== false && LAYOUT.main.props.some((p) => p.id === k));
+    for (const [, e] of on) e.setOn(false);
+    for (const [k, e] of on) { await this.wait(1.3); if (this.switchState.get(k) !== false) e.setOn(true); }
+  }
+
+  // ---- every frame ---------------------------------------------------------------------------------------------
+
+  update(dt) {
+    const paused = this.ui.modal && this.mode === 'play';
+    if (!paused) this.time += dt;
+    this._runTimers(paused ? 0 : dt);
+    globals.uTime.value = this.time % 3600;
+
+    if (this.mode === 'door') {
+      if (this.input.pressed('interact') || this.input.pressed('back')) this._hurry = true;
+      const steps = this._hurry ? 3 : 1;
+      for (let i = 0; i < steps && this._doorDark; i++) if (this.transition.update(dt) !== 'running') { const f = this._doorDark; this._doorDark = null; this._hurry = false; f(); }
+    } else if (this.mode === 'play' && !this.ui.modal) this._play(dt);
+    else if (this.mode === 'scene') this._stage(dt);
+    else if (this.mode === 'title') this._drift();
+    if (this.mode !== 'play' || this.ui.modal) this._setTarget(null);
+
+    this._animate(dt);
+    const p = this.camera.position;
+    this.audio.setListener([p.x, p.y, p.z], this.camera.rotation.y);
+  }
+
+  _runTimers(dt) {
+    if (!dt) return;
+    for (let i = this.timers.length - 1; i >= 0; i--) if (this.time >= this.timers[i].at) this.timers.splice(i, 1)[0].resolve();
+    for (let i = this.tweens.length - 1; i >= 0; i--) {
+      const w = this.tweens[i];
+      w.t = Math.min(1, w.t + dt / w.seconds); w.step(w.t);
+      if (w.t === 1) { this.tweens.splice(this.tweens.indexOf(w), 1); w.resolve(); }
+    }
+  }
+
+  _play(dt) {
+    this.player.update(dt, this.input, this.space);
+    if (this.input.pressed('journal')) { this.ui.setPrompt(null); this.onJournal?.(); return; }
+    if (this.spaceId === 'hall2') {
+      // The far end backs away as you come toward it, then gives up.
+      const t = smooth((9.2 - this.player.position.x) / 7.5);
+      if (t > this.stretch) { this.stretch = t; this.space.setStretch(t); }
+      if (this.stretch > 0.45 && !this.state.has('upstairs')) this.notice('upstairs');
+    }
+    if (this.spaceId === 'empty' && !this.state.has('empty') && this.time - this.enteredAt > 3.5) this.notice('empty');
+    this._listenForSilence(dt);
+    this._pick();
+    if (this.target && this.input.pressed('interact')) { this.input.rumble(0.1, 40); Promise.resolve(this.target.action.run(this)).catch((e) => console.error(e)); }
+  }
+
+  _listenForSilence(dt) {
+    const quiet = HUMS.every((id) => !this.switchState.get(id));
+    if (quiet !== this._quiet) { this._quiet = quiet; this.humTime = 0; if (!quiet) this.emitters.get('fridge').setOn(true); }
+    this.humTime += dt;
+    if (quiet && this.humTime > 3) this.emitters.get('fridge').setOn(false); // even the fridge gives up
+    const goal = quiet && this.humTime > 9 ? 1 : 0;
+    if (goal !== this.innerHum) { this.innerHum += Math.sign(goal - this.innerHum) * Math.min(Math.abs(goal - this.innerHum), dt / 5); this.audio.setInnerHum(this.innerHum); }
+    if (this.innerHum === 1 && !this.state.has('hum')) this.notice('hum');
+  }
+
+  _pick() {
+    this.camera.getWorldDirection(this._dir);
+    const o = this.camera.position;
+    for (const t of this.space.targets) if (t.dynamic) { t.box.setFromObject(t.object); t.box.getCenter(t.center); }
+    let t = pickTarget(o, this._dir, this.space.targets);
+    if (t && blocked(o, t.center, this.space.walls)) t = null;
+    this._setTarget(t);
+  }
+
+  _setTarget(t) {
+    const val = (v) => (typeof v === 'function' ? v(this) : v);
+    const verb = t && val(t.action.verb), label = t && val(t.action.label);
+    if (t === this.target && verb === this._verb && label === this._label) return;
+    if (this.target?.object && t !== this.target) this._glow(this.target.object, 0);
+    this.target = t; this._verb = verb; this._label = label;
+    this.ui.setPrompt(t ? { verb, label } : null);
+  }
+
+  _glow(object, amount) {
+    object.traverse((m) => {
+      const u = m.material?.uniforms?.uColor; if (!u) return;
+      m.userData.baseColor ??= u.value.clone();
+      u.value.copy(m.userData.baseColor).multiplyScalar(1 + amount);
+    });
+  }
+
+  _stage() {
+    if (!this.pose) return;
+    this.camera.position.copy(this.pose.position);
+    this.camera.position.y += Math.sin(this.time * 0.9) * 0.008; // breathing
+    if (this.awaitingStand) {
+      this.pose.yaw -= this.input.look.x; this.pose.pitch = Math.max(-1, Math.min(1, this.pose.pitch + this.input.look.y));
+      const { x, y } = this.input.move;
+      if (Math.hypot(x, y) > 0.35 || this.input.pressed('interact') || this.input.pressed('back')) { this.awaitingStand = false; const f = this._stand; this._stand = null; f?.(); }
+    }
+    this.camera.rotation.set(this.pose.pitch, this.pose.yaw, 0);
+  }
+
+  _drift() {
+    const t = this.time * 0.05;
+    this.camera.position.set(4.7 + Math.sin(t) * 0.35, 1.35, 3.6 + Math.cos(t * 0.8) * 0.3);
+    this.camera.rotation.set(-0.08 + Math.sin(t * 1.3) * 0.02, 1.15 + Math.sin(t * 0.7) * 0.12, 0);
+  }
+
+  _animate(dt) {
+    const s = this.space, t = this.time;
+    s.update(dt, t);
+    for (const o of s.animated) o.userData.update(dt, t);
+    for (const m of s.extras) m.update(dt, t);
+    for (const [k, l] of this.lights) {
+      const goal = this.switchState.get(k) ? 1 : 0;
+      l.level += (goal - l.level) * Math.min(1, dt * 9);
+      let flicker = 1;
+      if (l.prop === 'tv') flicker = 0.8 + 0.12 * Math.sin(t * 23) + 0.08 * Math.sin(t * 37.7);
+      if (l.prop === 'fluorescent_light') flicker = 0.97 + 0.03 * Math.sin(t * 60) - (Math.sin(t * 0.37) > 0.995 ? 0.35 : 0);
+      l.light.intensity = l.base * l.level * flicker;
+    }
+    s.rig.update();
+    if (this.target?.object) this._glow(this.target.object, 0.14 + 0.1 * Math.sin(t * 4));
+    if (this.spaceId === 'bath') {
+      const p = this.player.position;
+      this.figure.position.set(p.x, 0, p.z); this.figure.rotation.y = this.player.yaw + Math.PI;
+      if (this.mirror.fog < 0.9) this.mirror.fog += dt * 0.03; // steams up again by itself
+      this.mirror.update(this.ps1, this.scene, this.camera, dt);
+    }
+  }
+
+  render() {
+    if (this.mode === 'door' && this._doorDark && this.transition.active) this.ps1.render(this.transition.scene, this.transition.camera);
+    else this.ps1.render(this.scene, this.camera);
+  }
+
+  resize() {
+    this.ps1.resize();
+    for (const c of [this.camera, this.transition.camera]) { c.aspect = this.ps1.aspect; c.updateProjectionMatrix(); }
+  }
+}

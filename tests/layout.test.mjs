@@ -38,3 +38,11 @@ test('solid props do not overlap doors', () => {
 test('layout only names known textures', () => {
   for (const s of Object.values(LAYOUT)) for (const r of s.rooms) for (const k of ['wall', 'floor', 'ceiling']) assert.ok(r[k] in TEXTURE_METRES, r[k]);
 });
+
+test('light, sound and switch references resolve within their space', () => {
+  for (const [sid, s] of Object.entries(LAYOUT)) for (const p of s.props) {
+    if (p.light) assert.ok(s.lights.some((l) => l.id === p.light), `${sid}/${p.id} light ${p.light}`);
+    for (const t of p.switches ?? []) assert.ok(s.props.some((q) => q.id === t), `${sid}/${p.id} switches ${t}`);
+    if (p.prop === 'light_switch') assert.ok(p.switches?.length, `${sid}/${p.id} does nothing`);
+  }
+});
