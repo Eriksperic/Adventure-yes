@@ -116,6 +116,18 @@ const scenarios = {
     check(await page.evaluate(() => game.spaceId === 'main' && game.state.fragments.length === 13 - 1), 'journal kept'); await page.tap('KeyW', 200); await page.mode('play');
     check(await page.evaluate(() => game.isOn('bath_faucet') && !game.isOn('faucet')), 'the other tap is running'); noErrors(page); await page.context().close();
   },
+  async evening() {
+    const ids = ['tv', 'phone', 'bookshelf', 'clock', 'window', 'faucet', 'fridge', 'table', 'front_door', 'photo_1', 'photo_3'];
+    const page = await open({ save: { version: 1, fragments: ids, switches: {}, flags: {}, visit: 1 }, w: 915, h: 412 }); await page.start();
+    check(await page.evaluate(() => game.evening === 0), 'still afternoon at 11'); await page.use('couch'); await page.sleep(9000); await page.tap('KeyW', 200); await page.mode('play');
+    await page.waitForFunction(() => { game.visitTime += 1; if (game.evening > 0.05) game._setEvening(Math.min(1, game.evening + 0.03)); return game.evening === 1; }, null, { timeout: 60000 });
+    await page.evaluate(() => { game.player.teleport({ pos: [4.9, 0, 4.3], yaw: 0.9 }); game.player.pitch = -0.12; }); await page.sleep(8000); check(await page.evaluate(() => !!game.state.flags.evening), 'told that it is late'); await page.shot('evening_living');
+    await page.evaluate(() => { game.setOn('living_lamp', false); game.player.teleport({ pos: [3.4, 0, 4.45], yaw: Math.PI }); }); await page.sleep(2600); await page.shot('evening_neighbour');
+    await page.evaluate(() => { game.player.teleport({ pos: [6.9, 0, 2.5], yaw: Math.PI / 2 }); game.photoTime = 17; }); await page.sleep(2500); await page.evaluate(() => { game.photoTime = 17; }); await page.sleep(2500);
+    check(await page.evaluate(() => [...game.emptied].sort().join()) === 'photo_1,photo_3', 'the turned-over photos emptied, unseen'); await page.evaluate(() => { game.player.teleport({ pos: [8.4, 0, 2.5], yaw: -1.8 }); }); await page.sleep(700); await page.shot('evening_hall');
+    await page.evaluate(() => { game.enter('bed', game.spaces.bed.doors[0].spawn); }); await page.sleep(800); await page.shot('evening_bed'); await page.evaluate(() => { game.enter('hall2', game.spaces.hall2.doors[0].spawn); }); await page.sleep(2500); await page.shot('evening_hall2');
+    noErrors(page); await page.context().close();
+  },
   async silence() {
     const page = await open(); await page.start();
     await page.evaluate(() => { for (const id of ['tv', 'ceiling_fan', 'living_lamp', 'kitchen_light', 'hall_light_a', 'hall_light_b', 'faucet', 'exhaust_fan', 'stand_fan', 'bed_ceiling']) game.setOn(id, false); });

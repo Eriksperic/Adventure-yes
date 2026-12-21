@@ -9,6 +9,7 @@ import { houseEmitters } from './audio/placement.js';
 import { LaggingMirror } from './ps1/mirror.js';
 import { DustMotes } from './ps1/motes.js';
 import { globals } from './ps1/material.js';
+import { getTexture } from './ps1/textures.js';
 import { GameState, visitChanges } from './story/state.js';
 import { FRAGMENTS, LINES } from './story/fragments.js';
 import { PROP_ACTIONS, SPACE_ACTIONS, WINDOW_ACTIONS, DOOR_LINES } from './story/interactions.js';
@@ -27,6 +28,8 @@ const MOODS = {
 /** Everything that makes a noise you could switch off. When all are off, only you are left humming. */
 const HUMS = ['tv', 'ceiling_fan', 'living_lamp', 'kitchen_light', 'hall_light_a', 'faucet', 'bath_faucet', 'exhaust_fan', 'stand_fan', 'bed_ceiling', 'bed_lamp'];
 /** These have no switch. They stop by themselves once everything else has. */
+const EVENING = ['main', 'bath', 'bed', 'stairs']; // it never gets late behind the closet
+const LATER_VISIT_EVENING = 240; // seconds until dusk on days when you wake up already tired
 const LAST_HUMS = ['fridge', 'baby_monitor', 'phone', 'hall_pipes', 'bath_pipes', 'bath_drip', 'alarm_clock'];
 const DOOR_LABELS = { front: 'the door', white: 'the door', closet: 'the closet' };
 const smooth = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
@@ -43,7 +46,7 @@ export class Game {
     this.player.onStep = (surface) => this.audio.play(`step_${surface}`, { volume: 0.7 });
     this.transition = new DoorTransition();
     this.spaces = {}; this.props = new Map(); this.switchState = new Map(); this.openState = new Map(); this.lights = new Map(); this.emitters = new Map();
-    this.time = 0; this.timers = []; this.tweens = []; this.counts = {}; this.busy = new Set(); this.target = null; this.innerHum = 0; this.humTime = 0;
+    this.time = 0; this.timers = []; this.tweens = []; this.counts = {}; this.busy = new Set(); this.emptied = new Set(); this.target = null; this.innerHum = 0; this.humTime = 0;
     this._dir = new THREE.Vector3(); this._box = new THREE.Box3();
     for (const id of Object.keys(LAYOUT)) this._build(id);
     for (const e of houseEmitters()) this.emitters.set(key(e.space, e.id.split('/')[1]), audio.addEmitter(e));
@@ -139,7 +142,33 @@ export class Game {
   /** Hold something up to look at it. Whatever was being said stops. */
   examine(o) { this.ui.caption(null); return this.ui.examine(o); }
 
-  say(text) { this.ui.caption(text, 2.2 + text.length * 0.055); }
+  /** The people in a hallway photo leave, or come back. */
+  _setPhoto(picture, empty) {
+    if (empty) this.emptied.add(picture); else this.emptied.delete(picture);
+    this.props.get(picture).traverse((m) => { if (m.userData.tex === picture) m.material.uniforms.map.value = getTexture(empty ? picture.replace('photo', 'photo_blank') : picture); });
+  }
+
+  /** The house gets tired when you do. */
+  _setEvening(k) { this.evening = k; for (const id of EVENING) this.spaces[id].setEvening(smooth(k)); }
+
+  _growLate(dt) {
+    this.visitTime += dt;
+    const late = this.state.tired && (this.state.visit === 1 || this.visitTime > LATER_VISIT_EVENING);
+    if (!late) return;
+    if (this.evening < 1) this._setEvening(Math.min(1, this.evening + dt / 45));
+    if (this.evening > 0.4 && !this.state.flags.evening && this.time > this.quietAt + 3 && EVENING.includes(this.spaceId)) { this.flag('evening'); this.say(LINES.evening); }
+    // One by one, and never while you are looking, people leave the photographs you have already turned over.
+    if (this.evening < 1 || (this.photoTime += dt) < 18) return;
+    for (let i = 0; i < 5; i++) {
+      const picture = `photo_${i}`;
+      if (this.emptied.has(picture) || !this.state.has(picture)) continue;
+      const p = this.props.get(picture).position, o = this.camera.position;
+      const seen = this.spaceId === 'main' && (p.x - o.x) * this._dir.x + (p.z - o.z) * this._dir.z > -0.3;
+      if (!seen) { this._setPhoto(picture, true); this.photoTime = 0; return; }
+    }
+  }
+
+  say(text) { const s = 2.2 + text.length * 0.055; this.quietAt = this.time + s; this.ui.caption(text, s); }
 
   notice(id) {
     if (this.state.notice(id)) { this.audio.play('fragment', { volume: 0.8 }); this.ui.toast('Written down', 3.2, this.state.fragments.length < 4 ? 'journal' : null); this.input.rumble(0.15, 90); }
@@ -152,8 +181,12 @@ export class Game {
     this.props.get(k)?.userData.set?.('on', on);
     this.emitters.get(k)?.setOn(on);
     if (remember) this.state.setSwitch(k, on);
+    if (k === 'living_lamp') { if (remember) this.wait(1.6).then(() => this._answerLamp()); else this._answerLamp(); }
     this._syncSwitchPlates();
   }
+
+  /** Turn your lamp off and somebody across the street turns theirs on. */
+  _answerLamp() { this.spaces.main.setNeighbour(!this.switchState.get('living_lamp')); }
 
   /** A wall switch drives every prop it is wired to, following the first one. */
   flip(id) {
@@ -240,6 +273,8 @@ export class Game {
     this.props.get('empty_phone').userData.set('blink', true);
     this.figure.userData.set('height', c.figureHeight);
     this.mirror.fog = 0.9;
+    this.visitTime = 0; this.photoTime = 0; this.quietAt = 0; this._setEvening(0);
+    for (let i = 0; i < 5; i++) this._setPhoto(`photo_${i}`, c.blankPhoto === `photo_${i}`);
     for (const id of LAST_HUMS) this.emitters.get(id).setOn(true);
     this.audio.setInnerHum(0); this.innerHum = 0; this.humTime = 0; this._quiet = undefined;
   }
@@ -386,6 +421,7 @@ export class Game {
     }
     if (this.spaceId === 'empty' && !this.state.has('empty') && this.time - this.enteredAt > 3.5) this.notice('empty');
     this._listenForSilence(dt);
+    this._growLate(dt);
     this._pick();
     if (this.target && this.input.pressed('interact')) { this.input.rumble(0.1, 40); Promise.resolve(this.target.action.run(this)).catch((e) => console.error(e)); }
   }

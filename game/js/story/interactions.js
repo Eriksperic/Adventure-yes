@@ -20,7 +20,7 @@ const appliance = (id, label, sounds, after) => ({
 const photo = (id, picture) => ({
   verb: 'Look at', label: 'the photograph', priority: 0.5,
   run: async (g) => {
-    const shown = g.changes.blankPhoto === picture ? picture.replace('photo', 'photo_blank') : picture;
+    const shown = g.emptied.has(picture) ? picture.replace('photo', 'photo_blank') : picture;
     g.audio.play('paper', {});
     const { flipped } = await g.examine({ pixels: getPixels(shown), title: '', back: PHOTO_BACKS[picture] });
     if (flipped) g.notice(picture);

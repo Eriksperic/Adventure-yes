@@ -55,6 +55,7 @@ export const LINES = {
   wake: ['The TV is on.'],
   wakeAgain: ['The TV is on.', 'I must have dozed off.'],
   wakeDark: ['The TV is off. I must have done that.'],
+  evening: 'It is later than it was.',
   notTired: ["I'm not tired yet.", 'Not yet. There was something I was going to do.'],
   faucetOff: 'It stops. For a moment, so does everything else.',
   closet: 'There used to be coats.',

@@ -12,7 +12,7 @@ export const TEXTURE_METRES = {
   ceiling: 1.2, baseboard: 1, wood_dark: 0.8, wood_light: 0.8, wood_panel: 1, door_white: 1, door_front: 1, door_closet: 1,
   fabric_couch: 0.6, fabric_blanket_a: 0.8, fabric_blanket_b: 0.8, sheet: 0.8, pillow: 0.5, towel: 0.4, curtain: 0.6, rug: 1,
   metal_fridge: 1, plastic_beige: 0.5, plastic_white: 0.5, counter: 0.6, cabinet: 0.6, chrome: 0.3, brass: 0.3, porcelain: 0.6, glass: 1,
-  window_day: 1, window_night: 1, window_frosted: 1, screen_off: 1, tv_static_0: 1, tv_static_1: 1, tv_static_2: 1, tv_static_3: 1,
+  window_day: 1, window_day_lit: 1, window_night: 1, window_frosted: 1, screen_off: 1, tv_static_0: 1, tv_static_1: 1, tv_static_2: 1, tv_static_3: 1,
   calendar: 1, clock_face: 1, book_spines: 1, height_marks: 1, note_a: 1, note_b: 1, note_c: 1, drawing: 1, fridge_notes: 1,
   alarm_clock: 1, microwave_panel: 1, plant_leaf: 1, water: 0.4, dust: 1, stars: 1, carpet_dents: 1,
   photo_0: 1, photo_1: 1, photo_2: 1, photo_3: 1, photo_4: 1, photo_blank: 1,

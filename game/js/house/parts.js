@@ -181,11 +181,12 @@ const VIEW = { depth: 9, size: 13, eye: 1.45, horizon: 0.38 }; // the picture is
  */
 export function windowPane(rig, def) {
   const [w, h] = def.size, frosted = def.view === 'frosted', name = `window_${def.view}`;
-  const map = frosted ? getTexture(name) : getTexture(name).clone();
-  if (!frosted) { map.wrapS = map.wrapT = THREE.MirroredRepeatWrapping; map.needsUpdate = true; }
+  const mirrored = (n) => { const t = getTexture(n).clone(); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.needsUpdate = true; return t; };
+  const map = frosted ? getTexture(name) : mirrored(name);
   const material = ps1Material({ rig, map, emissive: 1, fog: frosted ? 0.3 : 0.2 });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.02, h + 0.02), material);
   mesh.name = 'pane'; mesh.userData.tex = name;
+  if (def.view === 'day') { const lit = mirrored('window_day_lit'); mesh.userData.setNeighbour = (home) => { material.uniforms.map.value = home ? lit : map; }; }
   mesh.position.set(def.pos[0] + Math.sin(def.yaw) * PANE_Z, def.pos[1], def.pos[2] + Math.cos(def.yaw) * PANE_Z);
   mesh.rotation.y = def.yaw;
   if (frosted) return mesh;

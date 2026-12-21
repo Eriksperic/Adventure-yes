@@ -8,7 +8,7 @@ const S = 3;
  * This house, seen from the street. Drawn into a 100 x 58 box at (x, y), scaled by s. Same painter for the window view,
  * the photo and the calendar, so it is recognisably one place. `pal` = { wall, shade, roof, roofD, trim, door, glass, curtain, dark }.
  */
-export function house(p, x, y, s, pal, { lit = false, garage = true } = {}) {
+export function house(p, x, y, s, pal, { lit = false, lamp = false, garage = true } = {}) {
   const T = (pts) => pts.map(([a, b]) => [x + a * s, y + b * s]), R = (a, b, w, h, c, k = 1) => p.poly(T([[a, b], [a + w, b], [a + w, b + h], [a, b + h]]), c, k);
   // chimney
   R(46, 0, 6, 14, pal.brick); R(45, 0, 8, 1.5, pal.shade);
@@ -29,7 +29,7 @@ export function house(p, x, y, s, pal, { lit = false, garage = true } = {}) {
     R(a, b, w * 0.2, h, on ? pal.lampD : pal.curtain, 0.8); R(a + w * 0.8, b, w * 0.2, h, on ? pal.lampD : pal.curtain, 0.8);
     R(a + w / 2 - 0.4, b, 0.8, h, pal.trim); R(a, b + h / 2 - 0.4, w, 0.8, pal.trim);
   };
-  win(28, 13, 8, 8.5, lit); win(6, 35, 17, 11, false); win(45, 35, 12, 10, false);
+  win(28, 13, 8, 8.5, lit); win(6, 35, 17, 11, lamp); win(45, 35, 12, 10, false);
   // front door, step, porch lamp
   R(29.5, 35.5, 10, 22.5, pal.trim); R(30.5, 36.5, 8, 21.5, pal.door); R(32, 38.5, 5, 4, pal.glass); R(37, 47.5, 0.9, 1.2, pal.lamp); R(28, 56.5, 13, 2.5, pal.shade);
   R(42, 40, 1.6, 2.4, pal.dark);
@@ -43,7 +43,7 @@ function tree(p, r, x, y, w, h, cols, n = 26) {
   for (let i = 0; i < n; i++) { const a = r() * 6.28, q = Math.sqrt(r()), cx = x + Math.cos(a) * q * w * 0.4, cy = y - h * 0.66 + Math.sin(a) * q * h * 0.28; p.ellipse(cx, cy, w * r.range(0.1, 0.2), h * r.range(0.06, 0.12), cols[1 + Math.min(cols.length - 2, Math.floor(clamp((y - h * 0.4 - cy) / (h * 0.55)) * (cols.length - 1)))], 0.85); }
 }
 
-function view(night) {
+function view(night, lamp = false) {
   const r = rng('view'), W = 128, H = 128, p = new Px(W, H, 0, { ss: S }), n = noise(r, 3, 5), hz = 74;
   const sky = night ? [0x0c1130, 0x141b44, 0x212b60, 0x34427c] : [0xb9b6c8, 0xdcc3bf, 0xf2d3b0, 0xf9e2b8];
   const pal = night ? NIGHTPAL : DAYPAL, haze = night ? 0x2a3568 : 0xf6dcb6;
@@ -60,7 +60,7 @@ function view(night) {
   const g = (y0, y1, a, b) => p.rect(0, y0, W, y1 - y0, (x, y) => mix(a, b, clamp((y - y0) / (y1 - y0))));
   if (night) { g(hz, 92, 0x26305a, 0x222b50); g(92, 95, 0x3a4470, 0x343e68); g(95, 107, 0x1d2346, 0x1a2040); g(107, 110, 0x343e68, 0x2c3560); g(110, H, 0x1b2444, 0x141b36); } else { g(hz, 92, 0xdccfa4, 0xc8c49a); g(92, 95, 0xe9dcc6, 0xdccdb6); g(95, 107, 0xc0b0a8, 0xaea09c); g(107, 110, 0xe0d2bc, 0xd0c0aa); g(110, H, 0xbdbc90, 0xa3a67c); }
   p.poly([[79, 91], [96, 91], [104, 95], [80, 95]], night ? 0x3a4470 : 0xdccfba); p.poly([[49, 90], [53, 90], [53, 94], [46, 94]], night ? 0x3a4470 : 0xe4d6be); // drive, path
-  house(p, 27, 45, 0.78, pal, { lit: night });
+  house(p, 27, 45, 0.78, pal, { lit: night, lamp });
   // hedge line, mailbox, lamp post, wires
   const bush = night ? [0x1a2146, 0x212a54] : [0x9aa37c, 0xb1b58c];
   for (const [x, w] of [[29, 5], [35, 4], [41, 4], [62, 4], [67, 4]]) { p.ellipse(x, 89.5, w, 3.4, bush[0]); p.ellipse(x - 0.6, 88.6, w * 0.7, 2, bush[1]); }
@@ -71,10 +71,12 @@ function view(night) {
   if (night) { p.glow(52, 58.5, 13, 11, 0xffb860, 0.4, 1.6); p.rect(51.6, 55, 0.8, 7, 0x8a5a44, 0.8).rect(48.8, 58, 6.3, 0.8, 0x8a5a44, 0.8); p.glow(52, 90, 16, 5, 0xc89058, 0.22, 1); p.rect(0, 46, W, 50, haze, 0.08); } else {
     p.rect(0, 40, W, 58, (x, y) => rgb(haze), 0.16); p.glow(100, 66, 70, 30, 0xffeec2, 0.5, 1); p.glow(64, 96, 90, 14, haze, 0.35, 1);
   }
+  if (lamp) { p.glow(38.4, 76.6, 8, 7, 0xffc878, 0.3, 1.5); p.rect(34, 72, 8.8, 9, 0xfff2a8).rect(38, 72, 0.9, 9, 0x9a7050).rect(34, 76, 8.8, 0.9, 0x9a7050); } // somebody home
   p.blur(0.5);
   return p.out({ colors: night ? 24 : 32, dither: 0.8 });
 }
 export const window_day = () => view(false);
+export const window_day_lit = () => view(false, true);
 export const window_night = () => view(true);
 
 // ---------------------------------------------------------------- snapshots
