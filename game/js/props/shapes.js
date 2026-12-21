@@ -66,13 +66,13 @@ export class Shaper extends MeshBuilder {
     return this;
   }
 
-  /** Flat convex polygon, counter-clockwise from the front, with planar texture coordinates. */
-  poly(pts, { matrix = null, shade = null, ...o } = {}) {
+  /** Flat convex polygon, counter-clockwise from the front, planar texture coordinates. fit = [cx, cy, w, h] stretches one picture over that rectangle. */
+  poly(pts, { matrix = null, shade = null, fit = null, ...o } = {}) {
     const b = this._batch(o), V = pts.map((p) => new THREE.Vector3(...p)), start = b.pos.length / 3, m = o.tex ? TEXTURE_METRES[o.tex] : 1;
     const n = new THREE.Vector3();
     for (let i = 0; i < V.length; i++) { const a = V[i], c = V[(i + 1) % V.length]; n.x += (a.y - c.y) * (a.z + c.z); n.y += (a.z - c.z) * (a.x + c.x); n.z += (a.x - c.x) * (a.y + c.y); }
     n.normalize();
-    const ax = Math.abs(n.x), ay = Math.abs(n.y), uvOf = (p) => (ay > 0.7 ? [p.x, -p.z] : ax > 0.7 ? [-p.z, p.y] : [p.x, p.y]), uvs = V.map(uvOf);
+    const ax = Math.abs(n.x), ay = Math.abs(n.y), uvOf = (p) => (ay > 0.7 ? [p.x, -p.z] : ax > 0.7 ? [-p.z, p.y] : [p.x, p.y]), uvs = V.map(fit ? (p) => [((p.x - fit[0]) / fit[2] + 0.5) * m, ((p.y - fit[1]) / fit[3] + 0.5) * m] : uvOf);
     if (matrix) { for (const p of V) p.applyMatrix4(matrix); n.transformDirection(matrix); }
     _c.set(o.color ?? 0xffffff);
     V.forEach((p, i) => { const k = shade ? shade(p, 0, 0) : 1; b.pos.push(p.x, p.y, p.z); b.nor.push(n.x, n.y, n.z); b.uv.push(uvs[i][0] / m, uvs[i][1] / m); b.col.push(_c.r * k, _c.g * k, _c.b * k); });
@@ -119,6 +119,17 @@ export class Shaper extends MeshBuilder {
       }
     }
     return this;
+  }
+
+  /** Door or lid lying in XY, standing on y = 0: rounded outline, square edge of depth T, soft shoulder up to a flat tessellated front at T + swell. */
+  slab(w, h, r, T, { swell = 0.016, inset = 0.045, seg = [4, 4], back = false, matrix = null, at, rot, edge = {}, ...o } = {}) {
+    let mat = MeshBuilder.matrix(at, rot); if (matrix) mat = matrix.clone().multiply(mat);
+    const steps = 2, out = rounded(w, h, r, { base: true, steps }), x = w / 2 - inset, y0 = inset, y1 = h - inset, z = T + swell;
+    this.extrude(out, T, { at: [0, 0, T / 2], matrix: mat, caps: back ? 'b' : '', ...o, ...edge });
+    const q = [[x, y0], [x, y1], [-x, y1], [-x, y0]], n = steps + 1;
+    out.forEach((p, i) => { const j = (i + 1) % out.length, a = q[Math.floor(i / n)], c = q[Math.floor(j / n)], P = out[j]; // corner points share one inner corner
+      this.face(a === c ? [[...a, z], [...p, T], [...P, T], [...a, z]] : [[...p, T], [...P, T], [...c, z], [...a, z]], { w: 0.2, h: 0.05, matrix: mat, ...o }); });
+    return this.quad({ size: [x * 2, y1 - y0], at: [0, h / 2, z], seg, matrix: mat, ...o, uv: 'tile' });
   }
 
   /** Bent pipe through points. r may be a function of 0..1 along it. */

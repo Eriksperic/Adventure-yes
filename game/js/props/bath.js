@@ -8,7 +8,7 @@ export function bathtub(rig) {
   b.box({ size: [w, h - 0.03, d - 0.04], at: [0, 0, 0], tex: P, color: 0xe4dcd4, faces: 'xXzZ' });
   b.box({ size: [w - 0.24, h - 0.2, 0.012], at: [0, 0.08, d / 2 - 0.016], tex: P, color: 0xf4ece4, faces: 'xXYyZ', taper: 0.985 });
   b.extrude(rounded(w, 0.045, 0.014), d, { at: [0, h - 0.0225, 0], tex: P, caps: 'fb', color: 0xfffaf4, skip: [2, 3] });
-  b.basin({ at: [0, h + 0.001, 0], outer: [w, d], inner: [w - 0.2, d - 0.17], innerPow: 4, sides: 20, rings: [[0.965, -0.03], [0.9, -0.22], [0.78, -0.4]], tex: P, rim: { color: 0xfffaf4 }, bowl: { color: 0xeef2f0 } });
+  b.basin({ at: [0, h + 0.001, 0], outer: [w, d], inner: [w - 0.2, d - 0.17], innerPow: 4, sides: 24, rings: [[0.965, -0.03], [0.9, -0.22], [0.78, -0.4]], tex: P, rim: { color: 0xfffaf4 }, bowl: { color: 0xeef2f0 } });
   b.lathe([[0.03, 0], [0.026, 0.004], [0, 0.005, 0x3c3a38]], { sides: 8, at: [-0.5, h - 0.396, 0], color: 0xb0b2ae });
   b.box({ size: [0.5, 0.003, 0.24], at: [0.18, h - 0.398, 0], color: 0xa8c0b8, faces: 'Y' }); // rubber mat
   // taps and spout at the end by the wall
@@ -19,10 +19,10 @@ export function bathtub(rig) {
   const back = -d / 2 + 0.05;
   b.tube([[x, h + 0.06, back], [x, 1.86, back], [x + 0.06, 1.95, back + 0.06], [x + 0.17, 1.93, back + 0.14]], 0.011, { sides: 5, color: 0xb8bcb8 });
   b.lathe([[0.05, 0], [0.018, 0.045], [0.012, 0.07]], { sides: 8, at: [x + 0.2, 1.87, back + 0.165], rot: [-0.3, 0, 0.5], color: 0xc8ccc8 });
-  b.tube([[-w / 2, 1.98, d / 2 - 0.03], [w / 2, 1.98, d / 2 - 0.03]], 0.012, { sides: 5, color: 0xc4c8c4, caps: false });
+  b.tube([[-w / 2, 1.98, 0.29], [w / 2, 1.98, 0.29]], 0.012, { sides: 5, color: 0xc4c8c4, caps: false });
   // curtain, pushed to the far end; two hooks have gone
-  const folds = 9, L = 0.42, x1 = w / 2 - 0.02, wave = (u) => Math.sin(u * folds * PI);
-  b.surf(folds * 2, 3, (u, v) => { const yb = lerp(1.95 - (u > 0.1 && u < 0.24 ? 0.05 : 0), 0.32, v), fl = lerp(0.75, 1, v); return [x1 - L * fl * (1 - u) - (1 - u) * v * 0.05, yb, d / 2 - 0.042 + wave(u) * 0.034 * (0.5 + v * 0.5) - 0.012]; }, { w: 1.2, h: 1.6, tex: 'curtain', color: 0xd8e4d8, doubleSide: true, shade: (p, u) => 0.82 + 0.18 * wave(u) });
+  const folds = 9, L = 0.42, x1 = w / 2 - 0.12, wave = (u) => Math.sin(u * folds * PI);
+  b.surf(folds * 2, 3, (u, v) => { const yb = lerp(1.95 - (u > 0.1 && u < 0.24 ? 0.05 : 0), 0.36, v), fl = lerp(0.75, 1, v); return [x1 - L * fl * (1 - u) - (1 - u) * v * 0.05, yb, 0.275 - v * 0.03 + wave(u) * 0.034 * (0.5 + v * 0.5)]; }, { w: 1.2, h: 1.6, tex: 'curtain', color: 0xd8e4d8, doubleSide: true, shade: (p, u) => 0.82 + 0.18 * wave(u) });
   // on the edge: a bottle, soap, one small boat
   b.lathe([[0.03, 0], [0.032, 0.13], [0.016, 0.15], [0.016, 0.175, 0xe8e0d0], [0, 0.178, 0xe8e0d0]], { sides: 7, sz: 0.7, at: [0.74, h, -0.33], color: 0xc87c84 });
   b.extrude([[-0.05, 0], [0.05, 0], [0.075, 0.035], [-0.07, 0.035]], 0.05, { at: [0.3, h + 0.001, 0.335], rot: [0, 0.25, 0], caps: 'fb', color: 0xc8503c }); b.box({ size: [0.05, 0.03, 0.035], at: [0.29, h + 0.036, 0.337], rot: [0, 0.25, 0], color: 0xe8e0c8 }); b.cylinder({ r: 0.009, h: 0.03, sides: 5, at: [0.295, h + 0.066, 0.336], color: 0x3c60a0 });
@@ -58,8 +58,8 @@ export function mirror_frame(rig, { size: [w, h] = [0.62, 0.8], on = true } = {}
   const g = b.done({ name: 'mirror_frame' }), s = new Shaper(rig), N = 4;
   for (let i = 0; i < N; i++) { const bx = (i - (N - 1) / 2) * (w * 0.235); s.lathe([[0.018, 0, 0xc8c0a8], [0.036, 0.022, 0xffe8b8], [0.036, 0.045, 0xfff6dc], [0, 0.068, 0xfffdf0]], { sides: 8, at: [bx, y + f + 0.065, 0.034], rot: [PI / 2, 0, 0], emissive: 1 }); }
   const bulbs = s.build().children[0]; g.add(bulbs);
-  let level = on ? 1 : 0, lit = !!on; const show = () => { glow(bulbs, level, lerp(0.7, 1, level)); g.userData.glow = level; }; show();
-  return finish(g, { states: { on: (v) => { lit = !!v; } }, parts: { bulbs }, update(dt) { const to = lit ? 1 : 0; if (level === to) return; level += (to - level) * (1 - Math.exp(-dt / 0.09)); if (Math.abs(to - level) < 0.01) level = to; show(); } });
+  const st = { level: on ? 1 : 0, lit: !!on }; const show = () => { glow(bulbs, st.level, lerp(0.7, 1, st.level)); g.userData.glow = st.level; }; show();
+  return finish(g, { states: { on: (v) => { st.lit = !!v; } }, parts: { bulbs }, update(dt) { const to = st.lit ? 1 : 0; if (st.level === to) return; st.level += (to - st.level) * (1 - Math.exp(-dt / 0.09)); if (Math.abs(to - st.level) < 0.01) st.level = to; show(); } });
 }
 
 export function toilet(rig) {
@@ -111,8 +111,8 @@ export function towel_rail(rig) {
   b.tube([[-w / 2 - 0.015, 0, z], [w / 2 + 0.015, 0, z]], 0.011, { sides: 6, color: 0xd0d4d0 });
   const towel = (x, ww, front, back, tint, skew) => {
     const path = [[-0.016, -back], [-0.015, -0.01], [0, 0.017], [0.017, -0.01], [0.024, -front * 0.5], [0.02, -front]]; // over the bar
-    b.surf(3, 5, (u, v) => { const [dz, y] = path[Math.round(v * 5)] ?? path[5], f = v * 5, j = Math.min(4, Math.floor(f)), t = f - j, p = path[j], q = path[j + 1]; const yy = lerp(p[1], q[1], t), hang = Math.max(0, -yy); return [x + (u - 0.5) * ww * (1 - hang * 0.1) + skew * hang * (v > 0.4 ? 1 : 0), yy - (u * skew * 0.25) * (hang > 0.02 ? 1 : 0), z + lerp(p[0], q[0], t) + Math.sin(u * 7 + x * 9) * 0.006 * hang * 3]; }, { w: ww, h: front + back, tex: 'towel', color: tint, doubleSide: true, shade: (p, u, v) => 0.86 + 0.14 * Math.sin(u * 7 + 1) });
-    b.quad({ size: [ww * 0.92, 0.022], at: [x + skew * front * 0.86, -front * 0.86 - skew * 0.12, z + 0.0275], color: dim(tint, 1.2), rot: [0.02, 0, -skew * 0.25] });
+    const at = (u, v) => { const f = Math.min(v * 5, 4.999), j = Math.floor(f), p = path[j], q = path[j + 1], y = lerp(p[1], q[1], f - j), hang = Math.max(0, -y); return [x + (u - 0.5) * ww * (1 - hang * 0.1) + skew * hang * (v > 0.4 ? 1 : 0), y - u * skew * 0.25 * (hang > 0.02 ? 1 : 0), z + lerp(p[0], q[0], f - j) + Math.sin(u * 7 + x * 9) * 0.018 * hang]; };
+    b.surf(3, 5, at, { w: ww, h: front + back, tex: 'towel', color: tint, doubleSide: true, shade: (p, u) => 0.86 + 0.14 * Math.sin(u * 7 + 1) });
   };
   towel(-0.13, 0.3, 0.52, 0.42, 0xd8a890, 0.02); towel(0.18, 0.22, 0.33, 0.44, 0x90a8b8, -0.1);
   return finish(b.done({ name: 'towel_rail' }));

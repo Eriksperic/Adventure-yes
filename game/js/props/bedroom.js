@@ -17,7 +17,7 @@ export function bed(rig, { made = true, blanket = 'a' } = {}) {
   for (const s of [-1, 1]) b.box({ size: [0.03, 0.13, L], at: [s * (w / 2 - 0.0), 0.2, 0], tex: W, color: 0xd4c0ac, faces: 'xXYy' });
   b.box({ size: [w - 0.03, 0.22, L - 0.02], at: [0, 0.24, 0], tex: 'sheet', color: 0xd8d0c4, faces: 'xXzZ' });
   g.add(b.done({ ground: 0.3 }));
-  const puff = (s, { at, rot, pw = 0.62, pd = 0.36, h = 0.13, dent = 0, tint = 0xffffff }) => { const top = (u, v) => { const U = u * 2 - 1, V = v * 2 - 1, e = ((1 - Math.abs(U) ** 5) * (1 - Math.abs(V) ** 4)) ** 0.6; return [U * pw / 2 * (1 - 0.07 * V * V), h * e - dent * Math.exp(-(((U + 0.08) / 0.42) ** 2 + (V / 0.55) ** 2)), -V * pd / 2 * (1 - 0.1 * U * U)]; }; s.surf(7, 5, top, { at, rot, w: pw, h: pd, tex: 'pillow', color: tint, shade: (p, u, v) => { const k = top(u, v)[1]; return lerp(0.6, 1, smooth(0, h * 0.5, k)) - (dent ? 0.42 * Math.exp(-((((u * 2 - 1) + 0.08) / 0.38) ** 2 + ((v * 2 - 1) / 0.5) ** 2)) : 0); } }); };
+  const puff = (s, { at, rot, pw = 0.62, pd = 0.36, h = 0.13, dent = 0, tint = 0xffffff }) => { const top = (u, v) => { const U = u * 2 - 1, V = v * 2 - 1, e = ((1 - Math.abs(U) ** 5) * (1 - Math.abs(V) ** 4)) ** 0.6; return [U * pw / 2 * (1 - 0.07 * V * V), h * e - dent * Math.exp(-(((U + 0.08) / 0.42) ** 2 + (V / 0.55) ** 2)), -V * pd / 2 * (1 - 0.1 * U * U)]; }; s.surf(7, 5, top, { at, rot, uv: 'fit', tex: 'pillow', color: tint, shade: (p, u, v) => { const k = top(u, v)[1]; return lerp(0.6, 1, smooth(0, h * 0.5, k)) - (dent ? 0.42 * Math.exp(-((((u * 2 - 1) + 0.08) / 0.38) ** 2 + ((v * 2 - 1) / 0.5) ** 2)) : 0); } }); };
 
   // ---- made: pulled tight, folded back once, the pillow squared up
   const m = new Shaper(rig), hw = w / 2 + 0.012, y = ym + 0.035;
@@ -31,18 +31,21 @@ export function bed(rig, { made = true, blanket = 'a' } = {}) {
   // ---- unmade: someone got up and did not come back
   const n = new Shaper(rig);
   n.surf(6, 8, (u, v) => { const U = u * 2 - 1, z = lerp(zf - 0.03, zh + 0.03, v), lie = Math.exp(-(((U + 0.1) / 0.45) ** 2)) * smooth(0.05, 0.4, v) * (1 - smooth(0.75, 0.95, v)); return [U * (w / 2 - 0.01), ym + 0.02 - 0.035 * U ** 8 - 0.04 * lie + 0.014 * Math.sin(U * 11 + z * 6) * (1 - lie * 0.6), z]; }, { w, h: L, tex: 'sheet', shade: (p, u, v) => { const U = u * 2 - 1; return 1 - 0.28 * Math.exp(-(((U + 0.1) / 0.4) ** 2)) * smooth(0.05, 0.4, v) * (1 - smooth(0.75, 0.95, v)) + 0.09 * Math.sin(U * 11 + p.z * 6); } });
-  // covers thrown toward the foot and off one side: a ridge, a turned-back corner, a corner on the floor
-  const fold = (u, v) => { // u across (left..right), v from the foot up toward the pillow
-    const U = u * 2 - 1, edge = lerp(0.38, -0.12, u) + 0.05 * Math.sin(u * 8), z = lerp(zf - 0.035, edge, v);
-    const ridge = Math.exp(-(((v - 0.82) / 0.16) ** 2)) * (0.15 + 0.045 * Math.sin(u * 9 + 1)), ripple = 0.024 * Math.sin(U * 8 + v * 9) * v, x = U * hw;
-    return [x, y + 0.012 + ridge + ripple - (v > 0.97 ? 0.05 : 0), z];
+  // covers thrown toward the foot and off one side: lumpy, turned back on themselves, one corner reaching the floor
+  const span = hw * 2, off = (e) => 0.15 + 0.27 * smooth(0.1, 0.7, e); // how far it hangs on the right at e = 0 foot .. 1 edge
+  const edge = (x) => lerp(0.5, -0.3, smooth(-hw, hw, x)) + 0.045 * Math.sin(x * 11);
+  const lump = (x, z, v) => 0.012 + 0.11 * Math.exp(-(((x - 0.18) / 0.3) ** 2 + ((v - 0.68) / 0.2) ** 2)) + 0.07 * Math.exp(-(((x + 0.25) / 0.16) ** 2 + ((v - 0.55) / 0.25) ** 2)) + 0.022 * Math.sin(x * 9 + z * 13) * smooth(0, 0.35, v);
+  const cover = (u, v) => {
+    const U = lerp(-0.12, 1.3, u); // under 0 and over 1 it has gone over the side
+    const x = clamp(U, 0, 1) * span - hw, z = lerp(zf - 0.035, edge(x), v), top = y + lump(x, z, v);
+    if (U < 0) return [-hw - 0.012, top - 0.02 - (-U / 0.12) * 0.15, z];
+    if (U > 1) { const t = (U - 1) / 0.3; return [hw + 0.02 + 0.014 * Math.sin(z * 17) * t, top - 0.02 - t * off(v), z - 0.03 * t * v]; }
+    return [x, top, z];
   };
-  const wrinkle = (p, u, v) => 0.86 + 0.16 * Math.sin((u * 2 - 1) * 8 + v * 9 + 0.8) + 0.05 * Math.sin(v * 21) - 0.3 * smooth(0.92, 1, v);
-  n.surf(8, 8, fold, { w: 1, h: 1.1, tex: B, shade: wrinkle });
-  n.surf(8, 2, (u, v) => { const e = fold(u, 1), r = fold(u, 0.86); return [e[0], lerp(e[1], ym + 0.018, v), e[2] - v * 0.012 * (1 + Math.sin(u * 7))]; }, { w: 1, h: 0.1, tex: B, color: 0x9c948c });
-  n.surf(5, 2, (u, v) => { const p = fold(u * 0.62 + 0.3, 0.8), out = v * 0.17; return [p[0], p[1] + 0.02 + Math.sin(v * PI) * 0.02 - v * 0.05, p[2] + out]; }, { w: 0.6, h: 0.17, tex: 'sheet', color: 0xe8e2d8, doubleSide: true }); // its pale underside, folded over
-  for (const s of [-1, 1]) n.surf(6, 4, (u, v) => { const z = lerp(zf - 0.04, s > 0 ? -0.05 : 0.34, s > 0 ? u : 1 - u), long = s > 0 ? 0.24 + 0.24 * smooth(0.2, 0.9, u) + 0.02 * Math.sin(u * 14) : 0.16 + 0.03 * Math.sin(u * 9), bul = Math.min(1, v * 2); return [s * (hw + (0.012 + 0.012 * Math.sin(u * 15)) * bul), y + 0.012 - v * long + (v === 0 ? 0.0 : 0) - 0.0, z]; }, { w: 1, h: 0.4, tex: B, shade: (p, u, v) => 0.72 + 0.2 * Math.sin(u * 15) });
-  puff(n, { at: [-0.05, y - 0.012, -0.74], rot: [0.08, 0.2, 0.0], h: 0.14, pw: 0.66, pd: 0.38, dent: 0.085 });
+  n.surf(12, 8, cover, { w: 1.3, h: 1.1, tex: B, shade: (p, u, v) => { const x = u * 1.42 - 0.12; return (x > 1 ? lerp(0.8, 0.6, (x - 1) / 0.3) : 0.9) + 0.13 * Math.sin(p.x * 9 + p.z * 13 + 0.7) + 0.05 * Math.sin(p.z * 31); } });
+  // the turned-back edge: a fat roll showing the pale lining
+  n.surf(9, 5, (u, v) => { const e = cover(lerp(0.085, 0.8, u), 1), a = lerp(-0.5, 1.15, v) * PI, r = 0.055 + 0.018 * Math.sin(u * 9 + 1), f = v > 0.85 ? 0.05 : 0; return [e[0], e[1] - 0.005 + r + Math.sin(a) * r * (a < 0 ? 1.2 : 1), e[2] + 0.035 - Math.cos(a) * r * 1.35 + f]; }, { w: 1, h: 0.25, tex: 'sheet', color: blanket === 'a' ? 0xd4dce4 : 0xf0d8c8, shade: (p, u, v) => lerp(0.62, 1.05, smooth(0, 0.5, v)) * (0.95 + 0.07 * Math.sin(u * 23)) });
+  puff(n, { at: [-0.05, y - 0.012, -0.76], rot: [0.08, 0.16, 0.0], h: 0.15, pw: 0.66, pd: 0.38, dent: 0.1 });
   const messy = n.done({ ground: 0.2 }); g.add(messy);
   const set = (v) => { neat.visible = !!v; messy.visible = !v; };
   set(made);
@@ -64,7 +67,7 @@ export function nightstand(rig) {
 }
 
 export function alarm_clock(rig) {
-  const b = new Shaper(rig), w = 0.19, h = 0.078, d = 0.11, prof = [[-d / 2, 0], [d / 2, 0], [d / 2 - 0.016, h], [-d / 2 + 0.012, h - 0.008]]; // side profile, front leaning back
+  const b = new Shaper(rig), w = 0.2, h = 0.1, d = 0.11, prof = [[-d / 2, 0], [d / 2, 0], [d / 2 - 0.016, h], [-d / 2 + 0.012, h - 0.008]]; // side profile, front leaning back
   b.extrude(prof.map(([z, y]) => [-z, y]).reverse(), w, { rot: [0, -PI / 2, 0], tex: 'wood_dark', caps: 'fb', cap: { color: 0xe0d0c0 } });
   const lean = Math.atan(0.016 / h);
   b.quad({ size: [w - 0.012, h - 0.012], at: [0, h / 2, d / 2 - 0.007], rot: [-lean, 0, 0], color: 0x1c1614 });
@@ -73,10 +76,10 @@ export function alarm_clock(rig) {
   const g = b.done({ ground: 0.02, name: 'alarm_clock' }), face = new THREE.Group();
   face.position.set(0, h / 2, d / 2 - 0.005); face.rotation.x = -lean; g.add(face);
   const s = new Shaper(rig); s.quad({ size: [w - 0.022, h - 0.022], at: [0, 0, 0], tex: 'alarm_clock', emissive: 1 }); face.add(s.build());
-  const c = new Shaper(rig); c.quad({ size: [0.013, h - 0.03], at: [0, 0, 0.0012], color: 0x120806, emissive: 1 }); // covers the colon every other second
+  const c = new Shaper(rig); c.quad({ size: [0.0125, 0.032], at: [-0.0095, 0, 0.0012], color: 0x3a100c, emissive: 1 }); // covers the painted colon every other second
   const lid = c.build(); face.add(lid); lid.visible = false;
-  let k = 0;
-  return finish(g, { parts: { face }, update(dt) { k = (k + dt) % 2; lid.visible = k > 1; } });
+  const st = { k: 0 };
+  return finish(g, { parts: { face }, update(dt) { st.k = (st.k + dt) % 2; lid.visible = st.k > 1; } });
 }
 
 export function dresser(rig, { open = 0 } = {}) {
@@ -106,19 +109,18 @@ export function dresser(rig, { open = 0 } = {}) {
   const drawer = new THREE.Group(); g.add(drawer);
   const s = new Shaper(rig), [y, hh] = rows[2], in0 = y + 0.012, zt = zf + 0.006, D = 0.38;
   front(s, y, hh, 0, w - 0.07, zt, 0xffffff);
-  const z0 = zt - 0.011, z1 = z0 - D, x = w / 2 - 0.06, wall = 0.15, dark = (p) => lerp(0.45, 1, smooth(z1, z0, p.z)), o = { w: 0.5, h: 0.2, color: 0xc4b096 };
-  s.face([[-x, in0, z0], [x, in0, z0], [x, in0, z1], [-x, in0, z1]], { ...o, seg: [2, 2], shade: (p) => 0.8 * dark(p), color: 0xb8a68c });
+  const z0 = zt - 0.011, z1 = z0 - D, x = w / 2 - 0.06, wall = 0.15, dark = (p) => lerp(0.62, 1.15, smooth(z1, z0, p.z)), o = { w: 0.5, h: 0.2, color: 0xdccaae };
+  s.face([[-x, in0, z0], [x, in0, z0], [x, in0, z1], [-x, in0, z1]], { ...o, seg: [2, 2], shade: dark, color: 0xe4d8c4 });
   for (const e of [-1, 1]) { const q = [[e * x, in0, z0], [e * x, in0, z1], [e * x, in0 + wall, z1], [e * x, in0 + wall, z0]]; s.face(e < 0 ? q : [q[1], q[0], q[3], q[2]], { ...o, shade: dark }); s.face((e > 0 ? q : [q[1], q[0], q[3], q[2]]).map(([a, c, z]) => [a + e * 0.012, c, z]), { ...o }); s.face([[e * x - (e < 0 ? 0.012 : 0), in0 + wall, z0], [e * x + (e > 0 ? 0.012 : 0), in0 + wall, z0], [e * x + (e > 0 ? 0.012 : 0), in0 + wall, z1], [e * x - (e < 0 ? 0.012 : 0), in0 + wall, z1]], { ...o, color: 0xdcc8ac }); }
   s.face([[-x, in0, z1], [x, in0, z1], [x, in0 + wall, z1], [-x, in0 + wall, z1]], { ...o, shade: dark });
-  // two rolled pairs of socks, a small folded shirt
-  const zz = z0 - 0.13;
+  // two rolled pairs of socks, a small folded shirt with something laid on top
+  const zz = z0 - 0.15;
   s.lathe([[0, -0.05], [0.032, -0.035], [0.034, 0.03], [0, 0.05]], { sides: 7, at: [0.3, in0 + 0.034, zz - 0.02], rot: [PI / 2, 0, 0.4], color: 0x7c8ca0 }); s.lathe([[0, -0.045], [0.028, -0.03], [0.03, 0.03], [0, 0.045]], { sides: 7, at: [0.38, in0 + 0.03, zz + 0.03], rot: [PI / 2, 0, -0.5], color: 0xc8a8a0 });
-  s.box({ size: [0.24, 0.035, 0.2], at: [-0.32, in0, zz - 0.01], rot: [0, 0.08, 0], color: 0xd0c498, taper: 0.94 }); s.box({ size: [0.2, 0.012, 0.014], at: [-0.32, in0 + 0.035, zz + 0.02], rot: [0, 0.08, 0], color: 0xb09c70 });
+  s.box({ size: [0.27, 0.05, 0.23], at: [0.01, in0, z0 - 0.165], rot: [0, 0.08, 0], color: 0x8c9cac, taper: 0.94 }); s.box({ size: [0.22, 0.03, 0.2], at: [-0.33, in0, zz - 0.02], rot: [0, -0.06, 0], color: 0xd0c498, taper: 0.94 });
   drawer.add(s.done());
   // the note: folded in half, standing open a little, big enough to be found
-  const p = new Shaper(rig), N = [0.0, in0 + 0.004, z0 - 0.12];
-  const half = (sg) => p.surf(2, 1, (u, v) => { const t = sg > 0 ? v : 1 - v; return [(u - 0.5) * 0.17, t * 0.045 * 0 + (1 - t) * 0.04 + 0.002, sg * (sg > 0 ? (1 - v) * 0 + v * 0 : 0) + (sg > 0 ? t * 0.095 : -t * 0.095) * 1]; }, { tex: 'note_c', uvRect: sg > 0 ? [0, 0.5, 1, 0] : [0, 1, 1, 0.5], doubleSide: true, color: sg > 0 ? 0xffffff : 0xe0d8c8 });
-  half(1); half(-1);
+  const p = new Shaper(rig), N = [0.0, in0 + 0.052, z0 - 0.17];
+  for (const [y0, y1, z0, z1, uvRect, color] of [[0.002, 0.042, 0.095, 0, [0, 0, 1, 0.5], 0xffffff], [0.042, 0.002, 0, -0.095, [0, 0.5, 1, 1], 0xe4dccc]]) p.surf(2, 1, (u, v) => [(u - 0.5) * 0.16, lerp(y0, y1, v), lerp(z0, z1, v)], { tex: 'note_b', uvRect, doubleSide: true, color });
   const note = p.done(); note.position.set(...N); note.rotation.y = 0.28; drawer.add(note);
 
   let v0 = -1; const slide = (v) => { v = clamp(+v || 0); if (v === v0) return; v0 = v; drawer.position.z = v * 0.29; drawer.rotation.x = v * 0.018; note.visible = v > 0.02; };
@@ -151,10 +153,9 @@ export function baby_monitor(rig, { half = 'receiver', on = true } = {}) {
 }
 
 export function calendar(rig) {
-  const b = new Shaper(rig), w = 0.32, h = 0.44;
+  const b = new Shaper(rig), w = 0.33, h = 0.44;
   for (let i = 3; i >= 1; i--) b.quad({ size: [w, h], at: [0.002 * i, -0.003 * i, 0.001 + (3 - i) * 0.0015], rot: [0, 0, i * 0.004], color: dim(0xe4d8c0, 0.7 + (3 - i) * 0.1) });
   b.surf(4, 6, (u, v) => { const y = (v - 0.5) * h, curl = Math.max(0, u - 0.45) * Math.max(0, 0.4 - v); return [(u - 0.5) * w - curl * 0.04, y + curl * 0.05, 0.007 + curl * 0.34]; }, { tex: 'calendar', uv: 'fit', shade: (p, u, v) => 1 - 0.8 * Math.max(0, u - 0.45) * Math.max(0, 0.4 - v) });
-  for (let i = 0; i < 9; i++) b.box({ size: [0.007, 0.018, 0.012], at: [-w / 2 + 0.03 + (i * (w - 0.06)) / 8, h / 2 - 0.011, 0.008], color: 0x8c8880, faces: 'xXYZ' });
   b.lathe([[0.004, 0], [0.004, 0.012], [0.009, 0.014], [0, 0.017]], { sides: 6, at: [0, h / 2 + 0.02, 0], rot: [PI / 2, 0, 0], color: 0x9c9488 }); for (const s of [-1, 1]) b.tube([[0, h / 2 + 0.02, 0.008], [s * 0.05, h / 2 - 0.002, 0.008]], 0.002, { sides: 3, color: 0x8c8880, caps: false });
   return finish(b.done({ name: 'calendar' }));
 }
@@ -178,13 +179,13 @@ export function desk(rig) {
 
 export function drawing(rig) {
   const b = new Shaper(rig);
-  b.surf(3, 3, (u, v) => { const c = Math.max(0, u - 0.6) * Math.max(0, v - 0.6); return [(u - 0.5) * 0.3, 0.004 + c * 0.16, (0.5 - v) * 0.22 + c * 0.05]; }, { tex: 'drawing', uv: 'fit', matrix: Shaper.matrix([0, 0, 0], [0, 0.09, 0]) });
+  b.surf(3, 3, (u, v) => { const c = Math.max(0, u - 0.6) * Math.max(0, v - 0.6); return [(u - 0.5) * 0.3, 0.004 + c * 0.16, (0.5 - v) * 0.225 + c * 0.05]; }, { tex: 'drawing', uv: 'fit', matrix: Shaper.matrix([0, 0, 0], [0, 0.09, 0]) });
   return finish(b.done({ name: 'drawing' }));
 }
 
 export function stars_ceiling(rig, { size: [w, d] = [4.6, 4] } = {}) {
   const b = new Shaper(rig);
-  b.quad({ size: [w, d], rot: [PI / 2, 0, 0], seg: [6, 5], tex: 'stars', emissive: 1, transparent: true, fog: 0.3 });
+  b.quad({ size: [w, d], rot: [PI / 2, 0, 0], seg: [6, 5], tex: 'stars', emissive: 1, alphaTest: 0.5, fog: 0.3 });
   const g = b.build(); g.name = 'stars_ceiling';
   return finish(g);
 }
@@ -192,16 +193,20 @@ export function stars_ceiling(rig, { size: [w, d] = [4.6, 4] } = {}) {
 /** Someone standing in fogged glass. No face, no edges worth trusting. `height` in metres; proportions follow it. */
 export function figure(rig, { height = 1.6 } = {}) {
   const g = new THREE.Group(); g.name = 'figure';
-  const shell = (grow, opacity, color) => {
-    const f = { emissive: 0.25, fog: 1, ...(opacity < 1 ? { opacity } : {}) }, b = new Shaper(rig), h = new Shaper(rig), G = grow;
-    b.lathe([[0.1 + G, 0], [0.12 + G, 0.25], [0.15 + G, 0.52], [0.145 + G, 0.62], [0.2 + G, 0.86], [0.205 + G, 0.93], [0.13 + G, 0.985 + G * 0.5], [0.045 + G, 1.0 + G * 0.5]], { sides: 10, sz: 0.62, color, ...f });
-    for (const s of [-1, 1]) b.tube([[s * 0.19, 0.9, 0], [s * 0.225, 0.68, 0.01], [s * 0.2, 0.47, 0.035]], () => 0.042 + G, { sides: 6, color, ...f });
-    h.lathe([[0.045 + G, -0.13], [0.05 + G, -0.09], [0.1 + G, -0.02], [0.115 + G, 0.06], [0.09 + G, 0.12 + G], [0, 0.145 + G]], { sides: 10, sz: 1.05, color, ...f });
+  // body is built with the neck at y = 1 and stretched to fit; the head keeps its own size, so a small figure is a child and not a shrunk adult
+  const shell = (G, opacity, tint, n) => {
+    const f = { emissive: 0.3, ...(opacity < 1 ? { opacity } : {}) }, b = new Shaper(rig), h = new Shaper(rig), c = (k) => dim(tint, k);
+    b.lathe([[0.125 + G, 0.42, c(0.86)], [0.128 + G, 0.5, c(0.92)], [0.115 + G, 0.64, c(1)], [0.15 + G, 0.8, c(1.05)], [0.165 + G, 0.875, c(1.08)], [0.125 + G, 0.94, c(1.08)], [0.055 + G, 0.975, c(1)], [0.046 + G, 1.03, c(0.95)]], { sides: n, sx: 1.16, sz: 0.66, ...f });
+    for (const s of [-1, 1]) {
+      b.tube([[s * 0.075, 0, 0.01], [s * 0.078, 0.25, 0.005], [s * 0.07, 0.48, 0]], (t) => lerp(0.05, 0.075, t) + G, { sides: n - 4, color: c(0.82), caps: false, ...f });
+      b.tube([[s * 0.165, 0.895, 0], [s * 0.2, 0.72, 0.005], [s * 0.205, 0.52, 0.03], [s * 0.2, 0.44, 0.045]], (t) => lerp(0.05, 0.034, t) + G, { sides: n - 4, color: c(0.96), ...f });
+    }
+    h.lathe([[0.04 + G, -0.118, c(1)], [0.066 + G, -0.085, c(1.06)], [0.08 + G, -0.03, c(1.1)], [0.088 + G, 0.03, c(0.9)], [0.078 + G, 0.078, c(0.78)], [0.045 + G, 0.108, c(0.74)], [0, 0.118 + G, c(0.74)]], { sides: n, sz: 1.14, ...f });
     return [b.build(), h.build()];
   };
   const body = new THREE.Group(), head = new THREE.Group(); g.add(body, head);
-  for (const [grow, o, c] of [[0, 1, 0x6c6870], [0.03, 0.3, 0x8c8890]]) { const [b, h] = shell(grow, o, c); body.add(b); head.add(h); }
-  const set = (v) => { const H = clamp(+v || 1.6, 0.6, 2.2), k = smooth(0.8, 1.7, H), hs = lerp(0.88, 1, k) * lerp(0.92, 1.02, k), hh = 0.145 * hs, neck = H - hh - 0.11 * hs; body.scale.set(lerp(0.66, 1, k), neck, lerp(0.7, 1, k)); head.scale.setScalar(hs); head.position.y = H - hh; };
+  for (const [grow, o, c, n] of [[0, 1, 0x7c7678, 10], [0.018, 0.4, 0x8c8688, 8], [0.038, 0.25, 0x989294, 8]]) { const [b, h] = shell(grow, o, c, n); body.add(b); head.add(h); }
+  const set = (v) => { const H = clamp(+v || 1.6, 0.6, 2.2), k = smooth(0.75, 1.75, H), hs = lerp(0.93, 1.02, k), neck = H - 0.118 * hs - 0.1 * hs; body.scale.set(lerp(0.6, 1.02, k), neck, lerp(0.68, 1.02, k)); head.scale.setScalar(hs); head.position.set(0, H - 0.118 * hs, 0.01); };
   set(height);
-  return finish(g, { states: { height: set }, parts: { head, body }, update(dt, t) { body.rotation.z = Math.sin(t * 0.6) * 0.008; } });
+  return finish(g, { states: { height: set }, parts: { head, body }, update(dt, t) { body.rotation.z = Math.sin(t * 0.6) * 0.008; head.rotation.z = Math.sin(t * 0.43) * 0.03; } });
 }

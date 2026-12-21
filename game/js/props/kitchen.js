@@ -5,28 +5,31 @@ import { mug } from './living.js';
 
 const SINK = { x0: -0.3, x1: 0.3, z0: -0.12, z1: 0.22, depth: 0.17 };
 
+// `cabinet` is a painting of one panelled door: whole on door fronts, a strip of its plain frame everywhere else.
+const PANEL = { uvRect: [0, 0, 1, 1] }, EDGE = { uvRect: [0.03, 0.2, 0.1, 0.8] };
+
 export function counter_sink(rig) {
   const b = new Shaper(rig), W = 3.0, C = 'cabinet', top = 0.9, zf = 0.27, zb = -0.32, K = 'counter';
   // carcass, toe kick, ends
   b.box({ size: [W - 0.04, 0.1, 0.5], at: [0, 0, -0.03], faces: 'Z', color: 0x2c2420 });
-  b.face([[-W / 2 + 0.01, 0.1, zf], [W / 2 - 0.01, 0.1, zf], [W / 2 - 0.01, 0.86, zf], [-W / 2 + 0.01, 0.86, zf]], { w: W, h: 0.76, seg: [6, 2], tex: C, color: 0xb0a090 });
-  for (const s of [-1, 1]) { const x = s * (W / 2 - 0.01), q = [[x, 0, zf], [x, 0, zb], [x, 0.86, zb], [x, 0.86, zf]]; b.face(s > 0 ? q : [q[1], q[0], q[3], q[2]], { w: 0.6, h: 0.86, tex: C, color: 0xc8b8a8 }); }
+  b.face([[-W / 2 + 0.01, 0.1, zf], [W / 2 - 0.01, 0.1, zf], [W / 2 - 0.01, 0.86, zf], [-W / 2 + 0.01, 0.86, zf]], { w: W, h: 0.76, seg: [6, 2], tex: C, color: 0xa09080, ...EDGE });
+  for (const s of [-1, 1]) { const x = s * (W / 2 - 0.01), q = [[x, 0, zf], [x, 0, zb], [x, 0.86, zb], [x, 0.86, zf]]; b.face(s > 0 ? q : [q[1], q[0], q[3], q[2]], { w: 0.6, h: 0.86, tex: C, color: 0xc8b8a8, ...EDGE }); }
   // doors and drawers; the one under the sink never quite shuts
   const bay = W / 6;
   for (let i = 0; i < 6; i++) {
     const x = -W / 2 + bay * (i + 0.5), sink = i === 2 || i === 3, dh = sink ? 0.68 : 0.53, w = bay - 0.035;
-    const ajar = i === 3 ? 0.13 : 0, hinge = i % 2 ? 1 : -1, tint = dim(0xffffff, 0.94 + rand(i) * 0.08);
+    const ajar = i === 3 ? 0.06 : 0, hinge = i % 2 ? 1 : -1, tint = dim(0xffffff, 0.94 + rand(i) * 0.08);
     const m = new THREE.Matrix4().makeTranslation(x + (hinge * w) / 2, 0.13, zf).multiply(new THREE.Matrix4().makeRotationY(hinge * ajar));
     const X = (-hinge * w) / 2;
-    b.box({ size: [w, dh, 0.022], at: [X, 0, 0.011], matrix: m, tex: C, color: tint, faces: 'xXYyZ' });
-    b.box({ size: [w - 0.12, dh - 0.12, 0.004], at: [X, 0.06, 0.024], matrix: m, tex: C, color: dim(tint, 0.86), taper: 0.98, faces: 'xXYyZ' });
-    b.box({ size: [0.014, 0.075, 0.018], at: [-hinge * (w - 0.05), dh - 0.13, 0.031], matrix: m, color: 0x9c8450 });
-    if (!sink) { b.box({ size: [w, 0.125, 0.022], at: [x, 0.7, zf + 0.011], tex: C, color: tint, faces: 'xXYyZ' }); b.box({ size: [0.085, 0.014, 0.018], at: [x, 0.755, zf + 0.031], color: 0x9c8450 }); }
+    b.box({ size: [w, dh, 0.022], at: [X, 0, 0.011], matrix: m, tex: C, color: tint, faces: 'xXYyZ', ...EDGE, per: { Z: PANEL } });
+    b.box({ size: [0.014, 0.075, 0.018], at: [-hinge * (w - 0.032), dh - 0.17, 0.031], matrix: m, color: 0x9c8450 });
+    if (!sink) { b.box({ size: [w, 0.125, 0.022], at: [x, 0.7, zf + 0.011], tex: C, color: tint, faces: 'xXYyZ', ...EDGE, per: { Z: { uvRect: [0.02, 0.86, 0.98, 0.985] } } }); b.box({ size: [0.085, 0.014, 0.018], at: [x, 0.755, zf + 0.031], color: 0x9c8450 }); }
   }
   // worktop in four pieces round the sink, metal strip along the front edge
   const y = top, zt = 0.32, slab = (x0, x1, z0, z1, seg) => b.face([[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], { w: x1 - x0, h: z1 - z0, seg, tex: K, uvRect: [x0 / 0.6, -z1 / 0.6, x1 / 0.6, -z0 / 0.6], shade: (p) => lerp(0.78, 1, smooth(-0.32, -0.1, p.z)) });
-  slab(-W / 2, SINK.x0, zb, zt, [3, 2]); slab(SINK.x1, W / 2, zb, zt, [3, 2]); slab(SINK.x0, SINK.x1, zb, SINK.z0, [1, 1]); slab(SINK.x0, SINK.x1, SINK.z1, zt, [1, 1]);
-  b.box({ size: [W, 0.045, 0.01], at: [0, y - 0.045, zt - 0.006], faces: 'Zy', color: 0xb4ac9c }); b.quad({ size: [W, 0.05], at: [0, y - 0.045, zt - 0.03], rot: [PI / 2, 0, 0], color: 0x4a4038 });
+  for (const [z0, z1] of [[zb, SINK.z0], [SINK.z0, SINK.z1], [SINK.z1, zt]]) { slab(-W / 2, SINK.x0, z0, z1, [3, 1]); slab(SINK.x1, W / 2, z0, z1, [3, 1]); } // rows meet the sink's corners: no T-junctions to sparkle
+  slab(SINK.x0, SINK.x1, zb, SINK.z0, [1, 1]); slab(SINK.x0, SINK.x1, SINK.z1, zt, [1, 1]);
+  b.box({ size: [W, 0.048, 0.016], at: [0, y - 0.045, zt - 0.008], faces: 'ZYy', color: 0xb4ac9c }); b.quad({ size: [W, 0.05], at: [0, y - 0.045, zt - 0.03], rot: [PI / 2, 0, 0], tex: K, color: 0xd0c8bc });
   for (const s of [-1, 1]) b.quad({ size: [0.63, 0.045], at: [s * (W / 2 - 0.0005), y - 0.0225, 0], rot: [0, s * PI / 2, 0], color: 0xa49c8c });
   b.box({ size: [W, 0.1, 0.016], at: [0, y, zb + 0.008], faces: 'xXYZ', tex: K, color: 0xe0dcd0 });
   // steel sink
@@ -79,27 +82,27 @@ export function faucet(rig, { on = false, small = false } = {}) {
   q.lathe([[0, -0.014], [0.0085, -0.003], [0.005, 0.008], [0, 0.017]], { sides: 5, emissive: 0.5, color: 0xdceef8 });
   const bead = q.build(); g.add(bead);
 
-  let running = !!on, flow = on ? 1 : 0, turn = flow, drip = Infinity, falling = -1, ring = 9;
+  const st = { running: !!on, flow: on ? 1 : 0, turn: on ? 1 : 0, drip: Infinity, falling: -1, ring: 9 };
   const su = stream.children[0].material.uniforms, pu = splash.children[0].material.uniforms;
   const pose = (t) => {
-    handle.rotation.y = -turn * 2.3; handle.position.y = 0.058 + turn * 0.006;
-    stream.visible = flow > 0.01;
-    if (stream.visible) { const a = Math.sin(t * 7.3) * 0.6 + Math.sin(t * 12.1) * 0.4; stream.scale.set(lerp(0.25, 1, flow) * (1 + a * 0.06), 1, lerp(0.25, 1, flow) * (1 - a * 0.06)); stream.rotation.x = -0.012 - a * 0.006; stream.rotation.z = Math.sin(t * 5.1) * 0.006; su.uOpacity.value = 0.72 * smooth(0, 0.3, flow); }
-    const r = ring < 0.5 ? ring / 0.5 : -1;
-    splash.visible = flow > 0.05 || r >= 0;
-    if (flow > 0.05) { const p = 1 + 0.16 * Math.sin(t * 17) + 0.1 * Math.sin(t * 29); splash.scale.set(p * flow, 1 + p * 0.5, p * flow); pu.uOpacity.value = 0.4; } else if (r >= 0) { splash.scale.set(0.15 + r * 0.6, 0.3, 0.15 + r * 0.6); pu.uOpacity.value = 0.5 * (1 - r); }
-    if (falling >= 0) { bead.visible = true; bead.position.set(0, y1 - 0.02 - 4.9 * falling * falling, z); bead.scale.setScalar(1); } else { const swell = drip < 1.6 ? 1 - drip / 1.6 : 0; bead.visible = !running && swell > 0.02; bead.position.set(0, y1 - 0.004 - swell * 0.014, z); bead.scale.setScalar(0.3 + swell * 0.7); }
+    handle.rotation.y = -st.turn * 2.3; handle.position.y = 0.058 + st.turn * 0.006;
+    stream.visible = st.flow > 0.01;
+    if (stream.visible) { const a = Math.sin(t * 7.3) * 0.6 + Math.sin(t * 12.1) * 0.4; stream.scale.set(lerp(0.25, 1, st.flow) * (1 + a * 0.06), 1, lerp(0.25, 1, st.flow) * (1 - a * 0.06)); stream.rotation.x = -0.012 - a * 0.006; stream.rotation.z = Math.sin(t * 5.1) * 0.006; su.uOpacity.value = 0.72 * smooth(0, 0.3, st.flow); }
+    const r = st.ring < 0.5 ? st.ring / 0.5 : -1;
+    splash.visible = st.flow > 0.05 || r >= 0;
+    if (st.flow > 0.05) { const p = 1 + 0.16 * Math.sin(t * 17) + 0.1 * Math.sin(t * 29); splash.scale.set(p * st.flow, 1 + p * 0.5, p * st.flow); pu.uOpacity.value = 0.4; } else if (r >= 0) { splash.scale.set(0.15 + r * 0.6, 0.3, 0.15 + r * 0.6); pu.uOpacity.value = 0.5 * (1 - r); }
+    if (st.falling >= 0) { bead.visible = true; bead.position.set(0, y1 - 0.02 - 4.9 * st.falling * st.falling, z); bead.scale.setScalar(1); } else { const swell = st.drip < 1.6 ? 1 - st.drip / 1.6 : 0; bead.visible = !st.running && swell > 0.02; bead.position.set(0, y1 - 0.004 - swell * 0.014, z); bead.scale.setScalar(0.3 + swell * 0.7); }
   };
   pose(0);
   return finish(g, {
-    states: { on: (v) => { if (!!v === running) return; running = !!v; drip = running ? Infinity : 1.4; falling = -1; } },
+    states: { on: (v) => { if (!!v === st.running) return; st.running = !!v; st.drip = st.running ? Infinity : 1.4; st.falling = -1; } },
     parts: { handle, stream },
     update(dt, t) {
-      const to = running ? 1 : 0;
-      turn += (to - turn) * (1 - Math.exp(-dt / 0.16)); if (Math.abs(to - turn) < 0.002) turn = to;
-      flow += (to - flow) * (1 - Math.exp(-dt / (running ? 0.1 : 0.22))); if (Math.abs(to - flow) < 0.01) flow = to;
-      ring += dt;
-      if (falling >= 0) { falling += dt; if (4.9 * falling * falling > len - 0.03) { falling = -1; ring = 0; drip = 2.6 + rand(Math.floor(t * 10)) * 1.3; } } else if (drip < 1e6 && !running) { drip -= dt; if (drip <= 0) { falling = 0; } }
+      const to = st.running ? 1 : 0;
+      st.turn += (to - st.turn) * (1 - Math.exp(-dt / 0.16)); if (Math.abs(to - st.turn) < 0.002) st.turn = to;
+      st.flow += (to - st.flow) * (1 - Math.exp(-dt / (st.running ? 0.1 : 0.22))); if (Math.abs(to - st.flow) < 0.01) st.flow = to;
+      st.ring += dt;
+      if (st.falling >= 0) { st.falling += dt; if (4.9 * st.falling * st.falling > len - 0.03) { st.falling = -1; st.ring = 0; st.drip = 2.6 + rand(Math.floor(t * 10)) * 1.3; } } else if (st.drip < 1e6 && !st.running) { st.drip -= dt; if (st.drip <= 0) { st.falling = 0; } }
       pose(t);
     },
   });
@@ -118,7 +121,7 @@ export function stove(rig) {
   // coil burners
   for (const [x, z, r] of [[-0.18, 0.12, 0.1], [0.18, 0.13, 0.078], [-0.18, -0.13, 0.078], [0.18, -0.13, 0.1]]) {
     b.cylinder({ r: r + 0.018, h: 0.003, sides: 12, at: [x, 0.915, z], color: 0x9c988c }); b.cylinder({ r: r + 0.004, h: 0.004, sides: 12, at: [x, 0.915, z], color: 0x34302c });
-    for (let k = 0; k < 3; k++) { const rr = r - k * r * 0.32; b.lathe([[rr, 0.004], [rr - 0.005, 0.012], [rr - r * 0.17, 0.012]], { sides: 12, at: [x, 0.915, z], color: 0x585450 }); }
+    for (let k = 0; k < 2; k++) { const rr = r - k * r * 0.42; b.lathe([[rr, 0.011], [rr - r * 0.24, 0.013]], { sides: 10, at: [x, 0.915, z], color: 0x585450 }); }
   }
   // oven door, window, bar handle with a dish towel, storage drawer
   b.box({ size: [w - 0.03, 0.53, 0.03], at: [0, 0.27, zf + 0.012], tex: M, color: c, faces: 'xXYyZ' });
@@ -145,19 +148,18 @@ export function fridge(rig, { on = false, open = 0 } = {}) {
   const lip = 0.045, y0 = 0.1, y1 = split - 0.03, x = w / 2, xi = x - lip, F = zf;
   const gasket = [[[-x, 0.05], [x, 0.05], [xi, y0], [-xi, y0]], [[x, 0.05], [x, split], [xi, y1], [xi, y0]], [[x, split], [-x, split], [-xi, y1], [xi, y1]], [[-x, split], [-x, 0.05], [-xi, y0], [-xi, y1]]];
   for (const q of gasket) b.face(q.map(([a, c]) => [a, c, F]), { w: 0.5, h: 0.05, color: 0xc8bea4 });
-  b.quad({ size: [w - 0.04, h - split - 0.03], at: [0, (h + split) / 2 - 0.015, F], color: 0x6c6452 });
+  b.poly(rounded(w, h - split, 0.06, { base: true, bottom: 0, steps: 2 }).map(([a, c]) => [a, c + split, F]), { color: 0x8a7f68 });
   g.add(b.done({ ground: 0.2 }));
 
   // doors: pillowy front, thick edge; handles on the right, hinges on the left against the wall
   const door = (s, hh, yHandle, hl) => {
     const T = 0.07;
-    s.extrude(rounded(w, hh, 0.05, { base: true, steps: 2 }), T, { at: [w / 2, 0, T / 2 + 0.004], front: 1, tex: M, color: dim(cream, 0.92), caps: '' });
-    s.surf(6, hh > 0.7 ? 6 : 3, (u, v) => { const U = u * 2 - 1, V = v * 2 - 1, k = (1 - U ** 8) * (1 - V ** 12), cut = 1 - 0.1 * Math.max(0, Math.abs(V) * hh / 2 - (hh / 2 - 0.05)) / 0.05 * Math.abs(U) ** 6; return [w / 2 + (U * w) / 2 * cut, hh / 2 + (V * hh) / 2, T + 0.002 + k * 0.016]; }, { w, h: hh, tex: M, color: cream });
+    s.slab(w, hh, 0.05, T, { at: [w / 2, 0, -0.004], back: true, tex: M, color: cream, edge: { color: dim(cream, 0.92) }, seg: hh > 0.7 ? [4, 5] : [4, 2] });
     // handle: a chromed bow with a dark back plate
     s.quad({ size: [0.03, hl], at: [w - 0.075, yHandle, T + 0.019], color: 0x8a8272 });
     s.tube([[w - 0.075, yHandle - hl / 2, T + 0.016], [w - 0.075, yHandle - hl / 2 + 0.03, T + 0.05], [w - 0.075, yHandle + hl / 2 - 0.03, T + 0.05], [w - 0.075, yHandle + hl / 2, T + 0.016]], 0.013, { sides: 5, color: 0xd8d6cc });
   };
-  const f = new Shaper(rig), fh = h - split - 0.02; door(f, fh, 0.17, 0.2);
+  const f = new Shaper(rig), fh = h - split - 0.01; door(f, fh, 0.17, 0.2);
   f.quad({ size: [0.16, 0.035], at: [0.17, fh - 0.09, 0.0885], color: 0xb09c70 }); f.quad({ size: [0.12, 0.008], at: [0.17, fh - 0.09, 0.0895], color: 0x5c5038 }); // name plate, worn blank
   const freezer = f.done(); freezer.position.set(-w / 2, split + 0.01, F); g.add(freezer);
 
@@ -168,12 +170,11 @@ export function fridge(rig, { on = false, open = 0 } = {}) {
   for (const y of [0.2, 0.62]) d.box({ size: [w - 0.14, 0.07, 0.06], at: [w / 2, y, -0.04], faces: 'xXYzy', color: 0xd4dcd4 });
   d.lathe([[0.03, 0], [0.03, 0.12], [0.012, 0.17], [0.012, 0.2]], { sides: 7, at: [0.2, 0.25, -0.045], color: 0x9c5a30 });
   hinge.add(d.done({ ground: 0.12 }));
-  // notes on the door, held with magnets
-  const n = new Shaper(rig), nz = 0.0905;
-  n.quad({ size: [0.36, 0.36], at: [0.27, 0.79, nz], rot: [0, 0, 0.02], seg: [2, 2], tex: 'fridge_notes', alphaTest: 0.5 });
-  const note = (tex, nx, ny, r, s = 0.12) => n.quad({ size: [s, s], at: [nx, ny, nz + 0.001], rot: [-0.06, 0, r], tex, alphaTest: 0.5 });
-  note('note_b', 0.16, 0.47, 0.09, 0.13);
-  for (const [mx, my, c] of [[0.15, 0.95, 0xb84838], [0.39, 0.94, 0x4878a0], [0.165, 0.53, 0xd0a838], [0.36, 0.5, 0x4c8858]]) n.lathe([[0.017, 0], [0.013, 0.01], [0, 0.012]], { sides: 6, at: [mx, my, nz + 0.001], rot: [PI / 2, 0, 0], color: c });
+  // the painted patch of notes covers most of the door; one more has come loose and curls, under a magnet of its own
+  const n = new Shaper(rig), nz = 0.0865;
+  n.quad({ size: [0.56, 0.56], at: [w / 2 - 0.012, 0.735, nz], seg: [3, 3], tex: 'fridge_notes', color: cream });
+  n.surf(1, 3, (u, v) => [0.19 + (u - 0.5) * 0.12 - v * 0.012, 0.42 - (1 - v) * 0.15, nz + 0.002 + (1 - v) ** 2 * 0.03], { tex: 'note_a', uv: 'fit', doubleSide: true });
+  for (const [mx, my, c] of [[0.18, 0.41, 0xb84838], [0.44, 0.36, 0x4878a0], [0.485, 0.39, 0xd0a838]]) n.lathe([[0.017, 0], [0.013, 0.01], [0, 0.012]], { sides: 6, at: [mx, my, nz + 0.001], rot: [PI / 2, 0, 0], color: c });
   const notes = n.done(); hinge.add(notes);
 
   // interior, only drawn once the door moves
@@ -195,32 +196,32 @@ export function fridge(rig, { on = false, open = 0 } = {}) {
   s.lathe([[0, 0], [0.02, 0.012], [0.02, 0.026], [0, 0.046]], { sides: 7, at: [0.14, 0.43, 0.04], color: 0xe8d0b0, ...E });
   const box = s.done(); inside.add(box);
   // the shelf of notes: stacked, leaning, one propped where the milk should be
-  const p = new Shaper(rig), paper = (tex, at, rot, sz = 0.15) => p.quad({ size: [sz, sz], at, rot, tex, emissive: 0.8, alphaTest: 0.5, doubleSide: true });
-  paper('note_a', [-0.14, 0.812, 0.03], [-0.3, 0.16, 0.05], 0.17); paper('note_c', [0.045, 0.806, 0.06], [-0.36, -0.12, -0.07], 0.155); paper('note_b', [-0.2, 0.735, 0.11], [-PI / 2 + 0.05, 0, 0.4], 0.14);
-  paper('note_c', [0.02, 0.436, 0.08], [-PI / 2 + 0.04, 0, -0.3], 0.14); paper('note_a', [-0.05, 0.44, 0.04], [-PI / 2 + 0.03, 0, 0.7], 0.14);
+  const ASPECT = { note_a: 0.8, note_b: 0.8, note_c: 1.43 };
+  const p = new Shaper(rig), paper = (tex, at, rot, h) => p.quad({ size: [h * ASPECT[tex], h], at, rot, tex, emissive: 0.8, doubleSide: true });
+  paper('note_a', [-0.15, 0.82, 0.03], [-0.3, 0.16, 0.05], 0.19); paper('note_b', [0.03, 0.812, 0.06], [-0.36, -0.12, -0.07], 0.175); paper('note_c', [-0.2, 0.735, 0.12], [-PI / 2 + 0.05, 0, 0.3], 0.1);
+  paper('note_c', [0.02, 0.437, 0.09], [-PI / 2 + 0.04, 0, -0.3], 0.1); paper('note_a', [-0.06, 0.441, 0.04], [-PI / 2 + 0.03, 0, 0.7], 0.16);
   const inner = p.build(); inside.add(inner);
 
-  let powered = !!on, door01 = -1, level = powered ? 1 : 0;
-  const mats = [...box.children, ...inner.children], swing = (v) => { v = clamp(+v || 0); if (v === door01) return; door01 = v; hinge.rotation.y = -v * 1.62; inside.visible = v > 0.004; };
-  const light = () => { for (const m of mats) glow(m, 0.85 * level, lerp(0.45, 1, level)); g.userData.glow = level * smooth(0, 0.4, door01); };
+  const st = { powered: !!on, door01: -1, level: on ? 1 : 0 };
+  const mats = [...box.children, ...inner.children], swing = (v) => { v = clamp(+v || 0); if (v === st.door01) return; st.door01 = v; hinge.rotation.y = -v * 1.62; inside.visible = v > 0.004; };
+  const light = () => { for (const m of mats) glow(m, 0.85 * st.level, lerp(0.45, 1, st.level)); g.userData.glow = st.level * smooth(0, 0.4, st.door01); };
   swing(open); light();
   return finish(g, {
-    states: { on: (v) => { powered = !!v; }, open: (v) => { swing(v); light(); } },
+    states: { on: (v) => { st.powered = !!v; }, open: (v) => { swing(v); light(); } },
     parts: { door: hinge, notes, innerNotes: inner, freezer, inside },
     update(dt, t) {
-      const to = powered ? 1 : 0; if (level !== to) { level += (to - level) * (1 - Math.exp(-dt / 0.08)); if (Math.abs(to - level) < 0.01) level = to; light(); }
-      g.children[0].position.x = powered ? Math.sin(t * 50) * 0.0004 : 0; // compressor shiver, barely there
+      const to = st.powered ? 1 : 0; if (st.level !== to) { st.level += (to - st.level) * (1 - Math.exp(-dt / 0.08)); if (Math.abs(to - st.level) < 0.01) st.level = to; light(); }
+      g.children[0].position.x = st.powered ? Math.sin(t * 50) * 0.0004 : 0; // compressor shiver, barely there
     },
   });
 }
 
 export function upper_cabinet(rig, { width = 0.8 } = {}) {
   const b = new Shaper(rig), C = 'cabinet', h = 0.72, d = 0.31, n = Math.max(1, Math.round(width / 0.4)), dw = width / n;
-  b.box({ size: [width, h, d - 0.02], at: [0, 0, -0.01], tex: C, color: 0xcfc0b0, faces: 'xXYyzZ' });
+  b.box({ size: [width, h, d - 0.02], at: [0, 0, -0.01], tex: C, color: 0xc0b0a0, faces: 'xXYyzZ', ...EDGE });
   for (let i = 0; i < n; i++) {
     const x = -width / 2 + dw * (i + 0.5), s = i % 2 ? 1 : -1, w = dw - 0.02, tint = dim(0xffffff, 0.95 + rand(i + width) * 0.06);
-    b.box({ size: [w, h - 0.03, 0.02], at: [x, 0.015, d / 2 - 0.01], tex: C, color: tint, faces: 'xXYyZ' });
-    b.box({ size: [w - 0.11, h - 0.14, 0.004], at: [x, 0.07, d / 2 + 0.002], tex: C, color: dim(tint, 0.86), faces: 'xXYyZ', taper: 0.98 });
+    b.box({ size: [w, h - 0.03, 0.02], at: [x, 0.015, d / 2 - 0.01], tex: C, color: tint, faces: 'xXYyZ', ...EDGE, per: { Z: PANEL } });
     b.lathe([[0.007, 0], [0.016, 0.014], [0, 0.022]], { sides: 6, at: [x - s * (w / 2 - 0.035), 0.09, d / 2], rot: [PI / 2, 0, 0], color: 0x9c8450 });
   }
   return finish(b.done({ name: 'upper_cabinet' }));

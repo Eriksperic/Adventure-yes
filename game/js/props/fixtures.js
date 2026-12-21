@@ -7,17 +7,17 @@ const disc = (r, n) => Array.from({ length: n }, (_, i) => { const a = (i / n) *
 // ---- lights -------------------------------------------------------------------------------------------------------
 /** Eased on/off level shared by every lamp. flicker(t) may shape the first moments after switching on. */
 function lamp(g, mats, { on, warm = 0.12, cool = 0.25, off = 0.5, bright = 1, flicker = null }) {
-  let lit = !!on, level = lit ? 1 : 0, since = 9;
+  const st = { lit: !!on, level: on ? 1 : 0, since: 9 };
   const show = (k) => { for (const m of mats) glow(m, k * (m.userData.max ?? 1), lerp(m.userData.off ?? off, bright, k)); g.userData.glow = k; };
-  show(level);
+  show(st.level);
   return {
-    set: (v) => { if (!!v === lit) return; lit = !!v; since = 0; },
+    set: (v) => { if (!!v === st.lit) return; st.lit = !!v; st.since = 0; },
     update(dt) {
-      since += dt;
-      const target = lit ? (flicker ? flicker(since) : 1) : 0;
-      if (level === target && since > 2 && !flicker) return;
-      level += (target - level) * (1 - Math.exp(-dt / (target > level ? warm : cool))); if (Math.abs(target - level) < 0.004) level = target;
-      show(level);
+      st.since += dt;
+      const target = st.lit ? (flicker ? flicker(st.since) : 1) : 0;
+      if (st.level === target && st.since > 2 && !flicker) return;
+      st.level += (target - st.level) * (1 - Math.exp(-dt / (target > st.level ? warm : cool))); if (Math.abs(target - st.level) < 0.004) st.level = target;
+      show(st.level);
     },
   };
 }
@@ -58,7 +58,7 @@ export function fluorescent_light(rig, { on = false } = {}) {
   for (const s of [-1, 1]) b.extrude(rounded(0.25, 0.075, 0.03), 0.035, { at: [s * (L / 2 - 0.018), -0.066, 0], rot: [0, PI / 2, 0], caps: 'fb', color: 0xe4e0d4 });
   const g = b.done({ name: 'fluorescent_light' }), s = new Shaper(rig);
   const arc = (u, v) => { const a = v * PI; return [(u - 0.5) * (L - 0.07) * 1, -0.03 - Math.sin(a) ** 0.6 * 0.066, Math.cos(a) * -0.115]; };
-  s.surf(6, 5, (u, v) => arc(u, 1 - v), { emissive: 1, color: (u, v) => { const tube = Math.max(Math.exp(-(((v - 0.33) / 0.1) ** 2)), Math.exp(-(((v - 0.67) / 0.1) ** 2))), end = Math.min(1, Math.min(u, 1 - u) * 7 + 0.62); const c = new THREE.Color(0xd4e0cc).lerp(new THREE.Color(0xffffff), tube).multiplyScalar(end); return c.getHex(); } });
+  s.surf(6, 5, arc, { emissive: 1, color: (u, v) => { const tube = Math.max(Math.exp(-(((v - 0.33) / 0.1) ** 2)), Math.exp(-(((v - 0.67) / 0.1) ** 2))), end = Math.min(1, Math.min(u, 1 - u) * 7 + 0.62); const c = new THREE.Color(0xd4e0cc).lerp(new THREE.Color(0xffffff), tube).multiplyScalar(end); return c.getHex(); } });
   const tube = s.build().children[0]; tube.userData.off = 0.55; g.add(tube);
   // starts the way they do: a blink, a think, then on; afterwards only a barely visible unevenness
   const l = lamp(g, [tube], { on, warm: 0.02, cool: 0.08, flicker: (t) => (t < 0.09 ? 0.7 : t < 0.42 ? 0.12 : t < 0.5 ? 0.8 : t < 0.86 ? 0.25 : 0.965 + 0.035 * Math.sin(t * 9.1) * Math.sin(t * 2.3)) });
@@ -73,11 +73,11 @@ export function light_switch(rig, { on = false } = {}) {
   const g = b.done({ name: 'light_switch' }), l = new Shaper(rig);
   l.box({ size: [0.017, 0.032, 0.02], at: [0, 0, 0], rot: [PI / 2, 0, 0], taper: 0.8, color: 0xfff6e0, faces: 'xXYzZ' });
   const lever = l.done(); lever.position.z = 0.005; g.add(lever);
-  let state = !!on, a = on ? -0.55 : 0.55;
-  lever.rotation.x = a;
+  const st = { state: !!on, a: on ? -0.55 : 0.55 };
+  lever.rotation.x = st.a;
   return finish(g, {
-    states: { on: (v) => { state = !!v; } },
-    update(dt) { const to = state ? -0.55 : 0.55; if (a === to) return; a += (to - a) * (1 - Math.exp(-dt / 0.03)); if (Math.abs(to - a) < 0.01) a = to; lever.rotation.x = a; },
+    states: { on: (v) => { st.state = !!v; } },
+    update(dt) { const to = st.state ? -0.55 : 0.55; if (st.a === to) return; st.a += (to - st.a) * (1 - Math.exp(-dt / 0.03)); if (Math.abs(to - st.a) < 0.01) st.a = to; lever.rotation.x = st.a; },
     parts: { lever },
   });
 }
@@ -161,13 +161,13 @@ export function stand_fan(rig, { on = false } = {}) {
   for (const o of blur.children) o.renderOrder = 1;
   const bu = blur.children[0].material.uniforms.uOpacity;
   const spin = new Spinner(13, 0.9, 2.2); spin.set(on, true);
-  let sweep = 0;
-  const pose = () => { const k = spin.level; bu.value = 0.42 * smooth(0.25, 1, k); blur.visible = k > 0.25; head.rotation.y = Math.sin(sweep) * 0.62; };
+  const st = { sweep: 0 };
+  const pose = () => { const k = spin.level; bu.value = 0.42 * smooth(0.25, 1, k); blur.visible = k > 0.25; head.rotation.y = Math.sin(st.sweep) * 0.62; };
   pose();
   return finish(g, {
     states: { on: (v) => spin.set(v) },
     parts: { head, blades },
-    update(dt, t) { blades.rotation.z = -spin.update(dt); blur.rotation.z = blur.rotation.z - dt * 1.7; if (spin.on || spin.level > 0.4) sweep = (sweep + dt * 0.55 * spin.level) % TAU; pose(); head.rotation.x = -0.06 + Math.sin(t * 31) * 0.0025 * spin.level; },
+    update(dt, t) { blades.rotation.z = -spin.update(dt); blur.rotation.z = blur.rotation.z - dt * 1.7; if (spin.on || spin.level > 0.4) st.sweep = (st.sweep + dt * 0.55 * spin.level) % TAU; pose(); head.rotation.x = -0.06 + Math.sin(t * 31) * 0.0025 * spin.level; },
   });
 }
 
@@ -193,27 +193,26 @@ export function wall_clock(rig) {
   b.lathe([[R - 0.012, 0.018], [R - 0.012, 0.04]], { sides: 14, rot: [PI / 2, 0, 0], inside: true, color: 0x4a3220 });
   const n = 14, face = Array.from({ length: n }, (_, i) => { const a = (i / n) * TAU; return [Math.sin(a) * -(R - 0.01), Math.cos(a) * (R - 0.01), 0.019]; });
   const g0 = b;
-  g0.quad({ size: [(R - 0.01) * 2 * 0.98, (R - 0.01) * 2 * 0.98], at: [0, 0, 0.0185], tex: 'clock_face', alphaTest: 0.5 });
-  g0.poly(face.map(([x, y]) => [x, y, 0.012]), { color: 0xe8dcc0 });
+  g0.poly(face, { tex: 'clock_face', fit: [0, 0, 0.314, 0.314] });
   const g = b.done({ name: 'wall_clock' }), h = new Shaper(rig), hand = (len, w, z, a, color, tail = 0.02) => h.quad({ size: [w, len + tail], at: [Math.sin(a) * (len - tail) / 2, Math.cos(a) * (len - tail) / 2, z], rot: [0, 0, -a], color });
-  hand(0.07, 0.013, 0.024, (3 + 7 / 60) * TAU / 12, 0x221c18); hand(0.108, 0.009, 0.026, 7 * TAU / 60, 0x221c18); // 3:07
+  hand(0.066, 0.013, 0.024, (3 + 47 / 60) * TAU / 12, 0x221c18); hand(0.1, 0.009, 0.026, 47 * TAU / 60, 0x221c18); // 3:47, like the alarm clock
   g.add(h.done());
   const s = new Shaper(rig); s.quad({ size: [0.005, 0.15], at: [0, 0.045, 0], color: 0xa83428 }); s.lathe([[0.009, -0.002], [0.009, 0.004], [0, 0.005]], { sides: 6, rot: [PI / 2, 0, 0], color: 0xa83428 });
   const second = s.done(); second.position.z = 0.03; g.add(second);
-  const rest = -41 * (TAU / 60);
-  let next = 0.6, k = 0, clock = 0;
+  const rest = -23 * (TAU / 60);
+  const st = { next: 0.6, k: 0, clock: 0 };
   second.rotation.z = rest;
   return finish(g, {
     parts: { second },
-    update(dt) { // gathers itself for the next second, reaches it, falls back
-      clock += dt; if (clock >= next) { clock = 0; k = 1; next = 0.92 + rand(second.rotation.z * 1e3) * 0.16; }
-      k *= Math.exp(-dt / 0.09); second.rotation.z = rest - k * 0.1 * Math.cos(clock * 38);
+    update(dt) { // gathers itself for the st.next second, reaches it, falls back
+      st.clock += dt; if (st.clock >= st.next) { st.clock = 0; st.k = 1; st.next = 0.92 + rand(second.rotation.z * 1e3) * 0.16; }
+      st.k *= Math.exp(-dt / 0.09); second.rotation.z = rest - st.k * 0.1 * Math.cos(st.clock * 38);
     },
   });
 }
 
 export function photo(rig, { picture = 'photo_blank' } = {}) {
-  const i = Number(picture.at(-1)), id = Number.isNaN(i) ? 7 : i, W = 0.34, H = 0.28, fw = 0.028;
+  const i = Number(picture.at(-1)), id = Number.isNaN(i) ? 7 : i, W = 0.42, H = 0.33, fw = 0.028;
   const g = new THREE.Group(), pivot = new THREE.Group(), b = new Shaper(rig); g.name = 'photo'; g.add(pivot);
   const tone = [0x6c4c34, 0x4e3a2c, 0x7c6040, 0x5c4438, 0x8a7250][id % 5] ?? 0x5c4a3c, d = 0.022, x = W / 2, y = H / 2;
   const bar = (o, inn) => { for (let k = 0; k < 4; k++) { const n = (k + 1) % 4; b.face([[...o[k], d], [...o[n], d], [...inn[n], d - 0.006], [...inn[k], d - 0.006]], { w: 0.3, h: fw, color: k === 2 ? dim(tone, 1.25) : k === 0 ? dim(tone, 0.95) : tone }); } };
@@ -237,7 +236,7 @@ export function photo(rig, { picture = 'photo_blank' } = {}) {
 
 export function height_marks(rig) {
   const b = new Shaper(rig);
-  b.quad({ size: [0.24, 1.0], at: [0, 1.05, 0.002], seg: [1, 4], tex: 'height_marks', alphaTest: 0.5 });
+  b.quad({ size: [0.29, 1.16], at: [0, 0.88, 0.002], seg: [1, 4], tex: 'height_marks', alphaTest: 0.5 });
   return finish(b.done({ name: 'height_marks' }));
 }
 

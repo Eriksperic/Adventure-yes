@@ -26,9 +26,10 @@ export function tv(rig, { on = false } = {}) {
 
   // cabinet
   const y0 = 0.41, H = 0.64;
-  b.extrude(rounded(0.88, H, 0.03, { base: true }), 0.34, { at: [0, y0, 0.05], caps: '', tex: W, back: 0.99 });
+  b.extrude(rounded(0.88, H, 0.012, { base: true }), 0.36, { at: [0, y0, 0.06], caps: '', tex: W, back: 0.99 });
   b.extrude(rounded(0.8, H - 0.1, 0.07, { base: true }), 0.2, { at: [0, y0 + 0.03, -0.2], back: 0.72, front: 1.04, caps: 'b', color: 0x342c28 }); // the tube's hump behind
   const F = sz - 0.012, fx = 0.44, top = y0 + H, zf = 0.22;
+  b.face([[-fx + 0.03, y0 + 0.03, 0.18], [fx - 0.03, y0 + 0.03, 0.18], [fx - 0.03, top - 0.03, 0.18], [-fx + 0.03, top - 0.03, 0.18]], { w: 1, h: 1, color: 0x14100e }); // nothing shows through the seams
   // front frame: veneer lip, then a dark plate the tube is set into
   const ring = (o, i, zo, zi, opt) => { for (let k = 0; k < 4; k++) { const n = (k + 1) % 4; b.face([[...o[k], zo], [...o[n], zo], [...i[n], zi], [...i[k], zi]], { w: 0.6, h: 0.03, ...opt }); } };
   const rect = (l, r, bt, tp) => [[l, bt], [r, bt], [r, tp], [l, tp]];
@@ -69,30 +70,30 @@ export function tv(rig, { on = false } = {}) {
   const led = l.build(); g.add(led);
 
   const u = picture.children[0].material.uniforms, frames = [0, 1, 2, 3].map((i) => getTexture(`tv_static_${i}`));
-  let power = !!on, phase = 1, clock = 0, frame = 0; // phase 0..1 through the current switch-on or switch-off
+  const st = { power: !!on, phase: 1, clock: 0, frame: 0 }; // phase 0..1 through the current switch-on or switch-off
   const draw = () => {
-    led.visible = power;
-    if (power) { // the picture warms up from a bright line
-      const w = smooth(0, 0.35, phase), h = smooth(0.2, 1, phase);
-      picture.visible = phase > 0.02; picture.scale.set(lerp(0.3, 1, w), lerp(0.02, 1, h), 1); u.uColor.value.setScalar(lerp(1.6, 1, h));
+    led.visible = st.power;
+    if (st.power) { // the picture warms up from a bright line
+      const w = smooth(0, 0.35, st.phase), h = smooth(0.2, 1, st.phase);
+      picture.visible = st.phase > 0.02; picture.scale.set(lerp(0.3, 1, w), lerp(0.02, 1, h), 1); u.uColor.value.setScalar(lerp(1.6, 1, h));
     } else { // and dies to a line, then a dot, that takes its time to go out
-      const h = 1 - smooth(0, 0.16, phase), w = 1 - smooth(0.12, 0.34, phase), fade = 1 - smooth(0.4, 1, phase);
+      const h = 1 - smooth(0, 0.16, st.phase), w = 1 - smooth(0.12, 0.34, st.phase), fade = 1 - smooth(0.4, 1, st.phase);
       picture.visible = fade > 0.01; picture.scale.set(lerp(0.028, 1, w) * lerp(0.5, 1, fade), lerp(0.03, 1, h) * lerp(0.5, 1, fade), 1);
       u.uColor.value.setScalar(lerp(1, 2.4, 1 - w) * fade); u.uHasMap.value = w > 0.05 ? 1 : 0;
     }
-    if (power) u.uHasMap.value = 1;
+    if (st.power) u.uHasMap.value = 1;
     picture.position.z = sz - 0.027 + (1 - Math.min(picture.scale.x, picture.scale.y)) * 0.012;
-    g.userData.glow = power ? smooth(0.2, 1, phase) * (0.9 + 0.1 * rand(frame)) : 0.5 * (1 - smooth(0, 0.3, phase));
+    g.userData.glow = st.power ? smooth(0.2, 1, st.phase) * (0.9 + 0.1 * rand(st.frame)) : 0.5 * (1 - smooth(0, 0.3, st.phase));
   };
   finish(g, {
-    states: { on: (v) => { if (!!v === power) return; power = !!v; phase = 0; draw(); } },
+    states: { on: (v) => { if (!!v === st.power) return; st.power = !!v; st.phase = 0; draw(); } },
     parts: { screen: picture, glass },
     update(dt) {
-      if (phase < 1) phase = Math.min(1, phase + dt / (power ? 0.8 : 1.5));
-      clock += dt;
-      if (power && clock > 0.075) { // four frames, mirrored at random, so the loop never shows
-        clock = 0; frame = (frame + 1) % 997;
-        u.map.value = frames[frame % 4]; u.uRepeat.value.set(rand(frame) > 0.5 ? 1 : -1, rand(frame + 0.5) > 0.5 ? 1 : -1);
+      if (st.phase < 1) st.phase = Math.min(1, st.phase + dt / (st.power ? 0.8 : 1.5));
+      st.clock += dt;
+      if (st.power && st.clock > 0.075) { // four frames, mirrored at random, so the loop never shows
+        st.clock = 0; st.frame = (st.frame + 1) % 997;
+        u.map.value = frames[st.frame % 4]; u.uRepeat.value.set(rand(st.frame) > 0.5 ? 1 : -1, rand(st.frame + 0.5) > 0.5 ? 1 : -1);
       }
       draw();
     },
@@ -106,7 +107,7 @@ export function tv(rig, { on = false } = {}) {
 function cushion(b, { w, d, h, at, rot, dents = [], ...o }) {
   const dent = (U, V) => { let k = 0; for (const q of dents) k += q.depth * Math.exp(-(((U - q.x) / q.r) ** 2 + ((V - (q.z ?? 0.05)) / (q.r * 1.15)) ** 2)); return k; };
   const top = (u, v) => { const U = u * 2 - 1, V = v * 2 - 1, e = (1 - U ** 6) * (1 - V ** 6); return [(U * w) / 2, h * (0.72 + 0.28 * e) - dent(U, V), (-V * d) / 2]; };
-  b.surf(8, 5, top, { w, h: d, at, rot, ...o, shade: (p, u, v) => 1 - clamp(dent(u * 2 - 1, v * 2 - 1) * 7) * 0.5 });
+  b.surf(8, 5, top, { w, h: d, at, rot, ...o, shade: (p, u, v) => 1 - clamp(dent(u * 2 - 1, v * 2 - 1) * 7) * 0.6 });
   const y = h * 0.72, x = w / 2, z = d / 2;
   const M = { at, rot };
   b.surf(3, 1, (u, v) => [lerp(-x, x, u), v * y, z + Math.sin(v * PI) * 0.018], { w, h: y, ...M, ...o, shade: (p, u, v) => lerp(0.55, 0.95, v) });
@@ -178,36 +179,29 @@ export function mug(b, [x, y, z], color, a = 0) {
 }
 
 export function rug(rig, { size: [w, d] = [2.6, 1.8] } = {}) {
-  const b = new Shaper(rig), f = 0.07;
-  b.quad({ size: [w - f * 2, d], rot: [-PI / 2, 0, 0], seg: [8, 6], tex: 'rug', at: [0, 0.004, 0], shade: (p, u, v) => 0.94 + 0.06 * Math.sin(u * 9 + v * 4) });
-  const n = 18; // fringe, combed one way by years of feet
-  for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
-    const z = -d / 2 + (d * (i + 0.5)) / n, lean = (rand(i * 7 + s) - 0.4) * 0.05, x = s * (w / 2 - f), e = d / n;
-    const q = [[x, 0.003, z + e * 0.4], [x + s * f, 0.003, z + lean + e * 0.18], [x + s * f, 0.003, z + lean - e * 0.18], [x, 0.003, z - e * 0.4]];
-    b.face(s > 0 ? q : q.reverse(), { w: f, h: e, color: i % 3 ? 0xcfbf9f : 0xb8a684 });
-  }
+  const b = new Shaper(rig);
+  b.quad({ size: [w, d], rot: [-PI / 2, 0, 0], seg: [8, 6], tex: 'rug', at: [0, 0.004, 0], shade: (p, u, v) => 0.94 + 0.06 * Math.sin(u * 9 + v * 4) });
   return finish(b.done({ name: 'rug' }));
 }
 
 export function bookshelf(rig) {
   const b = new Shaper(rig), W = 'wood_dark', w = 1.08, h = 1.72, d = 0.3, t = 0.032;
   for (const s of [-1, 1]) b.box({ size: [t, h, d], at: [s * (w / 2 - t / 2), 0, 0], tex: W, faces: 'xXzZ', color: 0xe8dcd0 });
-  b.box({ size: [w + 0.02, 0.035, d + 0.02], at: [0, h, 0], tex: W });
+  b.box({ size: [w + 0.02, 0.035, d + 0.02], at: [0, h, 0], tex: W, faces: 'xXYyzZ' });
   b.quad({ size: [w, h], at: [0, h / 2, -d / 2 + 0.01], color: 0x3a2a20, shade: (p) => 0.75 + 0.25 * (p.y / h) });
   b.box({ size: [w, 0.07, d - 0.03], at: [0, 0, 0], tex: W, color: 0xa89888, faces: 'Z' });
   const ys = [0.07, 0.45, 0.8, 1.12, 1.42];
   ys.forEach((y, i) => b.box({ size: [w - t * 2, 0.024, d - 0.02], at: [0, y, 0], tex: W, faces: 'YZy', shade: (p) => (i && Math.abs(p.y - y) < 0.001 ? 0.6 : 1) }));
-  // rows of spines, each a slice of the same texture at another height and tint
-  const row = (x0, x1, y, hh, tint, uv, z = 0.06) => {
-    b.quad({ size: [x1 - x0, hh], at: [(x0 + x1) / 2, y + hh / 2, z], tex: 'book_spines', uvRect: uv, color: tint });
-    b.face([[x0, y + hh, z], [x1, y + hh, z], [x1, y + hh - 0.012, -0.12], [x0, y + hh - 0.012, -0.12]], { w: 1, h: 0.2, color: 0xa8987c });
-    b.box({ size: [0.004, hh, 0.17], at: [x1, y, z - 0.086], faces: 'X', color: 0x5c4434 }); b.box({ size: [0.004, hh, 0.17], at: [x0, y, z - 0.086], faces: 'x', color: 0x54504c });
+  // rows of spines, each another slice of the same texture (128 x 48, so 2.67 times as wide as it is high)
+  const row = (x0, x1, y, hh, tint, u0, z = 0.07) => {
+    b.quad({ size: [x1 - x0, hh], at: [(x0 + x1) / 2, y + hh / 2, z], tex: 'book_spines', uvRect: [u0, 0, u0 + (x1 - x0) / (hh * 2.67), 1], color: tint });
+    for (const [x, f] of [[x1, 'X'], [x0, 'x']]) b.box({ size: [0.004, hh * 0.7, 0.17], at: [x, y, z - 0.086], faces: f, color: 0x5c4434 });
   };
   const o = 0.024;
-  row(-0.5, 0.18, ys[0] + o, 0.3, 0xe8dccc, [0, 0, 0.66, 1]);
-  row(-0.18, 0.5, ys[1] + o, 0.255, 0xffffff, [0.3, 0, 0.96, 1]);
-  row(-0.5, -0.06, ys[2] + o, 0.225, 0xf0d8c0, [0.5, 0, 0.95, 1]);
-  row(0.02, 0.36, ys[3] + o, 0.215, 0xd8dce8, [0.05, 0, 0.4, 1]);
+  row(-0.5, 0.18, ys[0] + o, 0.32, 0xe8dccc, 0.1);
+  row(-0.18, 0.5, ys[1] + o, 0.28, 0xffffff, 0.45);
+  row(-0.5, -0.06, ys[2] + o, 0.25, 0xf0d8c0, 0);
+  row(0.02, 0.36, ys[3] + o, 0.24, 0xd8dce8, 0.3);
   // leaning books
   const lean = (x, y, a, hh, c) => b.box({ size: [0.035, hh, 0.17], at: [x, y, -0.02], rot: [0, 0, a], color: c });
   lean(0.225, ys[0] + o, 0.16, 0.27, 0x5c7068); lean(0.275, ys[0] + o, 0.22, 0.25, 0x8a4a3c);
@@ -246,7 +240,7 @@ export function side_table(rig) {
   b.lathe([[0.008, 0], [0.018, 0.018], [0, 0.026]], { sides: 6, at: [0, 0.467, 0.222], rot: [PI / 2, 0, 0], color: 0xb89858 });
   b.box({ size: [0.39, 0.018, 0.39], at: [0, 0.14, 0], tex: W, color: 0xb8a898, faces: 'xXYzZy' });
   for (const x of [-1, 1]) for (const z of [-1, 1]) b.box({ size: [0.042, 0.42, 0.042], at: [x * 0.2, 0, z * 0.2], tex: W, color: 0xc0b0a0, faces: 'xXzZ' });
-  b.box({ size: [0.22, 0.045, 0.27], at: [0.04, 0.158, 0.02], rot: [0, 0.14, 0], color: 0xd8c878, per: { Z: { color: 0xc8c0a8 }, X: { color: 0xc8c0a8 } } }); // phone directory
+  b.box({ size: [0.22, 0.045, 0.27], at: [0.04, 0.158, 0.02], rot: [0, 0.14, 0], color: 0xa8984c, per: { Z: { color: 0xa09880 }, X: { color: 0xa09880 } } }); // phone directory
   return finish(b.done({ ground: 0.15, name: 'side_table' }));
 }
 
@@ -284,13 +278,13 @@ export function answering_machine(rig, { blink = true } = {}) {
   h.poly(Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * TAU; return [Math.cos(a) * 0.026, Math.sin(a) * 0.026, 0]; }), { color: 0xff3018, emissive: 1, opacity: 0.38, matrix: Shaper.matrix([lx, T(0, lz, 0.012), lz + 0.004], [-PI / 2 + tilt + 0.5, 0, 0]) });
   const halo = h.build(); g.add(halo);
   const u = led.children[0].material.uniforms;
-  let active = !!blink, t = 0;
+  const st = { active: !!blink, t: 0 };
   const show = (lit) => { u.uColor.value.setScalar(lit ? 1 : 0.28); halo.visible = lit; g.userData.glow = lit ? 1 : 0; };
-  show(active);
+  show(st.active);
   return finish(g, {
-    states: { blink: (v) => { if (!!v === active) return; active = !!v; t = 0; show(active); } },
+    states: { blink: (v) => { if (!!v === st.active) return; st.active = !!v; st.t = 0; show(st.active); } },
     parts: { light: led },
-    update(dt) { if (!active) return; t = (t + dt) % 1.9; show(t < 0.24 || (t > 0.46 && t < 0.7)); }, // two short, then a wait: two messages
+    update(dt) { if (!st.active) return; st.t = (st.t + dt) % 1.9; show(st.t < 0.24 || (st.t > 0.46 && st.t < 0.7)); }, // two short, then a wait: two messages
   });
 }
 
@@ -312,7 +306,7 @@ export function plant(rig) {
   for (const [si, count, L0] of [[0, 9, 0.27], [1, 5, 0.23], [2, 4, 0.22]]) for (let i = 0; i < count; i++, n++) {
     const t = lerp(0.35, 1, i / (count - 1)), p = at(stems[si], t);
     let yaw = n * 2.4, L = L0 * (0.85 + rand(n) * 0.3);
-    const ex = p[0] + Math.sin(yaw) * L, ez = p[2] + Math.cos(yaw) * L, over = Math.max(Math.abs(ex), Math.abs(ez)) / 0.245; if (over > 1) L = Math.max(0.12, L * (1 / over)); // stay clear of the walls
+    const ex = p[0] + Math.sin(yaw) * L, ez = p[2] + Math.cos(yaw) * L, over = Math.max(Math.abs(ex), Math.abs(ez)) / 0.175; if (over > 1) L = Math.max(0.1, L * (1 / over)); // stay clear of the walls
     leaf(p, yaw, L, 0.13 + rand(n + 3) * 0.03, lerp(0.5, 1.5, t * rand(n + 8)), lerp(1.7, 0.7, t), n === 4 || n === 11 ? 0xd8b060 : dim(0xffffff, 0.8 + rand(n + 1) * 0.2));
   }
   leaf([0.1, 0.02, 0.12], 0.9, 0.13, 0.08, 0.05, 0, 0xa87840); // one has fallen
@@ -322,6 +316,6 @@ export function plant(rig) {
 export function carpet_dents(rig) {
   // Local frame faces west like the furniture did: couch behind (-z), table in the middle, TV in front (+z).
   const b = new Shaper(rig);
-  b.quad({ size: [2.6, 2.6], rot: [-PI / 2, 0, 0], seg: [4, 4], tex: 'carpet_dents', transparent: true });
+  b.quad({ size: [4.2, 4.2], rot: [-PI / 2, 0, 0], seg: [6, 6], tex: 'carpet_dents', alphaTest: 0.5 }); // painted to scale, 4.2 m across
   return finish(b.done({ name: 'carpet_dents' }));
 }

@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8"><title>props</title>
 <!--
   One prop:      props.html?prop=fridge&open=1&yaw=0.6&dist=3[&height=0.6][&cam=x,y,z&look=yaw,pitch][&t=5]   (any other parameter is an opt or a state)
-  All props:     props.html?sheet=0[&cols=5&rows=3][&only=tv,couch]      a page of the contact sheet
+  All props:     props.html?sheet=0[&cols=5&rows=3][&only=tv,couch][&player=1]   a page of the contact sheet
   A room:        props.html?room=main&cam=5.4,1.55,2.5&look=1.57,-0.1     props from LAYOUT with its lights and flat stand-in walls
 -->
 <script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
@@ -11,14 +11,22 @@ import * as THREE from 'three';
 import { createViewer, params } from './viewer.js';
 import { LightRig } from '../js/ps1/material.js';
 import { MeshBuilder } from '../js/ps1/kit.js';
+import { getPixels, getTexture } from '../js/ps1/textures.js';
 import { LAYOUT } from '../js/house/layout.js';
 import { buildProp, PROP_NAMES } from '../js/props/index.js';
 
+// Until the painted textures arrive: plain colours close to what they will be, so tints can be judged.
+{
+  const { width, data } = getPixels('photo_0'), seen = new Set(); for (let i = 0; i < data.length; i += 4) seen.add(data[i] << 16 | data[i + 1] << 8 | data[i + 2]);
+  const GUESS = { wood_dark: 0x6e4a32, wood_light: 0xb48c5c, wood_panel: 0x7a5438, fabric_couch: 0x9c7a5c, fabric_blanket_a: 0x6c88a8, fabric_blanket_b: 0xb87868, sheet: 0xd8d0c4, pillow: 0xe4dcd0, towel: 0xd8d0c0, curtain: 0xd0c0a0, rug: 0x9c5a48, metal_fridge: 0xe0dccc, plastic_beige: 0xccc0a4, plastic_white: 0xe4e0d4, counter: 0xc8b898, cabinet: 0xa87848, chrome: 0xb0b4b4, brass: 0xb08c48, porcelain: 0xe8e8e0, screen_off: 0x283030, tv_static_0: 0x888c98, tv_static_1: 0x9094a0, tv_static_2: 0x80848c, tv_static_3: 0x8c909c, calendar: 0xe0d8c4, clock_face: 0xe8e0cc, book_spines: 0x8c5c48, height_marks: 0xe0d4bc, note_a: 0xe8d878, note_b: 0xe8e0d0, note_c: 0xd8e0e8, drawing: 0xf0e8d8, fridge_notes: 0xe8d8b0, alarm_clock: 0x601410, microwave_panel: 0x302c28, plant_leaf: 0x4c7c44, water: 0xb8d0e0, carpet_dents: 0x907860, stars: 0x98a878, wallpaper_hall: 0xc8b088, wallpaper_living: 0xc0a47c, wallpaper_bed: 0xb8b0b8, wallpaper_kitchen: 0xd8cc98, tile_bath: 0xb8ccc4, carpet_living: 0x9c7c60, carpet_hall: 0x8c6050, carpet_bed: 0x8890a0, lino_kitchen: 0xb8a878, tile_floor_bath: 0x9cb0ac, ceiling: 0xd8d0c0, photo_0: 0xa88c6c, photo_blank: 0xa88c6c };
+  if (width === 32 && seen.size === 2) for (const [k, c] of Object.entries(GUESS)) { const px = getTexture(k).image.data; for (let i = 0; i < px.length; i += 4) { const f = (((i / 4) % 32 >> 3) + (i / 128 >> 3)) & 1 ? 1.03 : 0.95; px[i] = Math.min(255, (c >> 16) * f); px[i + 1] = Math.min(255, (c >> 8 & 255) * f); px[i + 2] = Math.min(255, (c & 255) * f); } getTexture(k).needsUpdate = true; }
+}
 const value = (s) => (s === 'true' ? true : s === 'false' ? false : s.includes(',') ? s.split(',').map(Number) : s !== '' && !Number.isNaN(+s) ? +s : s);
-const reserved = new Set(['prop', 'yaw', 'pitch', 'dist', 'height', 'cam', 'look', 'spin', 'sheet', 'cols', 'rows', 'only', 'room', 't', 'then']);
+const reserved = new Set(['prop', 'yaw', 'pitch', 'dist', 'height', 'cam', 'look', 'spin', 'sheet', 'cols', 'rows', 'only', 'room', 't', 'then', 'player']);
 const opts = Object.fromEntries([...params].filter(([k]) => !reserved.has(k)).map(([k, v]) => [k, value(v)]));
 const run = (g, seconds) => { for (let t = 0; t < seconds; t += 1 / 30) g.userData.update?.(1 / 30, t); };
 const stats = (g) => { let tris = 0, calls = 0; g.traverseVisible((o) => { if (o.isMesh) { calls++; tris += o.geometry.index.count / 3; } }); return { tris, calls }; };
+const lerpEye = (eye, y) => eye + (y - eye) * 0.85;
 const floor = (rig, scene, tex = 'carpet_living', size = 6) => scene.add(new MeshBuilder(rig).quad({ size: [size, size], rot: [-Math.PI / 2, 0, 0], seg: [8, 8], uv: 'tile', color: 0xc8c0b8, tex }).build());
 const all = Object.entries(LAYOUT).flatMap(([space, s]) => s.props.map((p) => ({ ...p, space })));
 const CEIL = new Set(['ceiling_fan', 'ceiling_light', 'fluorescent_light', 'exhaust_fan', 'stars_ceiling']);
@@ -51,7 +59,12 @@ if (params.has('room')) {
     const g = buildProp(name, rig, { ...(all.find((p) => p.prop === name)?.opts ?? {}), ...opts }); run(g, 1); scene.add(g);
     const box = new THREE.Box3().setFromObject(g), c = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).length() / 2, up = CEIL.has(name) ? -0.45 : WALL.has(name) ? 0.05 : 0.35, yaw = +(params.get('yaw') ?? 0.5), dist = r / Math.sin(0.31);
     cam.position.set(c.x + Math.sin(yaw) * Math.cos(up) * dist, c.y + Math.sin(up) * dist, c.z + Math.cos(yaw) * Math.cos(up) * dist); cam.lookAt(c);
-    if (!CEIL.has(name) && !WALL.has(name)) floor(rig, scene);
+    if (params.has('player')) { // as the game shows it: placed at its real height, seen from standing eye level
+      const at = all.find((p) => p.prop === name)?.pos[1] ?? 0, d = Math.max(1.15, r * 1.9) * +params.get('player'), eye = 1.55; g.position.y = at; c.y += at;
+      cam.fov = 62; cam.updateProjectionMatrix(); cam.position.set(c.x + Math.sin(yaw) * d, eye, c.z + Math.cos(yaw) * d); cam.lookAt(c.x, lerpEye(eye, c.y), c.z);
+      floor(rig, scene); if (WALL.has(name)) scene.add(new MeshBuilder(rig).quad({ size: [6, 2.45], at: [0, 1.225, name === 'upper_cabinet' ? -0.156 : -0.015], seg: [6, 3], uv: 'tile', tex: 'wallpaper_hall' }).build());
+      if (CEIL.has(name)) scene.add(new MeshBuilder(rig).quad({ size: [6, 6], at: [0, 2.45, 0], rot: [Math.PI / 2, 0, 0], seg: [6, 6], uv: 'tile', tex: 'ceiling' }).build());
+    } else if (!CEIL.has(name) && !WALL.has(name)) floor(rig, scene);
     ps1.render(scene, cam);
     const x = (i % cols) * W, y = Math.floor(i / cols) * H, k = stats(g); ctx.drawImage(gl, x, y, W, H); ctx.fillStyle = '#000'; ctx.fillText(`${name} ${k.tris}t ${k.calls}d`, x + 6, y + 14); ctx.fillStyle = '#fff'; ctx.fillText(`${name} ${k.tris}t ${k.calls}d`, x + 5, y + 13);
   });
