@@ -167,10 +167,10 @@ export class Game {
   }
 
   setOpen(id, open) {
-    const from = this._openLevel?.[id] ?? 0, to = open ? 1 : 0;
-    this._openLevel ??= {};
+    const from = this._openLevel?.[id] ?? 0, to = open ? 1 : 0, turn = this._openTurn = (this._openTurn ?? 0) + 1;
+    this._openLevel ??= {}; (this._openBy ??= {})[id] = turn; // only the latest push moves it
     this.openState.set(id, open);
-    this.tween(0.75, (t) => { if (this.openState.get(id) !== open) return; const v = from + (to - from) * smooth(t); this._openLevel[id] = v; this.props.get(id).userData.set('open', v); });
+    this.tween(0.75, (t) => { if (this._openBy[id] !== turn) return; const v = from + (to - from) * smooth(t); this._openLevel[id] = v; this.props.get(id).userData.set('open', v); });
   }
 
   wipeMirror() { const from = this.mirror.fog; this.tween(0.9, (t) => { this.mirror.fog = from + (0.18 - from) * smooth(t); }); }
@@ -214,7 +214,8 @@ export class Game {
     this.ui.fade(1, 0, cover);
     this.audio.play('door_close', { volume: 0.6 });
     this.mode = 'play';
-    await this.ui.fade(0, 0.7, cover);
+    this.ui.fade(0, 0.7, cover);
+    await this.wait(0.7); // game time, so that nothing is said behind the journal
     const name = `${spaceId}/${doorId}`;
     if (DOOR_LINES[name] && !this.state.flags[name]) { this.flag(name); DOOR_LINES[name](this); }
   }
@@ -236,9 +237,17 @@ export class Game {
     for (const id of ['fridge', 'dresser']) { this.openState.set(id, false); this._openLevel = { ...this._openLevel, [id]: 0 }; this.props.get(id).userData.set('open', 0); }
     this.props.get('chair_b').rotation.y = LAYOUT.main.props.find((p) => p.id === 'chair_b').yaw + c.chairAngle;
     this.props.get('phone').userData.set('blink', !this.state.flags.heardMessage);
+    this.props.get('empty_phone').userData.set('blink', true);
     this.figure.userData.set('height', c.figureHeight);
     this.mirror.fog = 0.9;
+    for (const id of LAST_HUMS) this.emitters.get(id).setOn(true);
     this.audio.setInnerHum(0); this.innerHum = 0; this.humTime = 0; this._quiet = undefined;
+  }
+
+  /** On the way back to the title: the picture fades, and nothing in the house can be started or finished any more. */
+  leave() {
+    this.mode = 'scene'; this.pose = null;
+    this.timers = []; this.tweens = [];
   }
 
   /** The title screen drifts through the living room. */
@@ -335,12 +344,13 @@ export class Game {
   // ---- every frame ---------------------------------------------------------------------------------------------
 
   update(dt) {
-    const paused = this.ui.modal && this.mode === 'play';
+    const unseen = this.ui.blocked && this.mode !== 'title'; // phone held upright: nothing happens until it is turned
+    const paused = unseen || (this.ui.modal && this.mode === 'play');
     if (!paused) this.time += dt;
     this._runTimers(paused ? 0 : dt);
     globals.uTime.value = this.time % 3600;
 
-    if (this.mode === 'door') {
+    if (unseen) { /* wait */ } else if (this.mode === 'door') {
       if (this.input.pressed('interact') || this.input.pressed('back')) this._hurry = true;
       const steps = this._hurry ? 3 : 1;
       for (let i = 0; i < steps && this._doorDark; i++) if (this.transition.update(dt) !== 'running') { const f = this._doorDark; this._doorDark = null; this._hurry = false; f(); }

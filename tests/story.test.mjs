@@ -17,6 +17,14 @@ test('fragments are noticed once and survive a reload', () => {
   assert.equal(GameState.hasSave(store), true);
 });
 
+test('there is something to continue even if it could not be stored', () => {
+  const angry = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); } }, s = new GameState(angry);
+  s.load(); assert.equal(s.begun, false);
+  s.notice('tv'); assert.equal(s.begun, true);
+  s.reset(); assert.equal(s.begun, false);
+  s.sleep(); assert.equal(s.begun, true);
+});
+
 test('corrupt, foreign or unavailable saves start a new game', () => {
   for (const bad of ['{', 'null', '[]', '7', '{"version":99}', '{"version":1,"fragments":"x","switches":[1],"visit":-3}']) {
     const s = new GameState(memory({ [KEY]: bad })); s.load();

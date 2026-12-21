@@ -182,10 +182,10 @@ export class UI {
     const { input } = this;
     if (input.device !== this._device) { this._device = input.device; this.root.dataset.device = input.device; }
     if (NUDGE.some(this._isPressed ??= (a) => input.pressed(a))) this._gesture(); // a controller press counts as a gesture in Chrome
-    this._runFade(dt);
     if (this.blocked) {
       if (input.pressed('interact')) this.immersive.enter();
     } else {
+      this._runFade(dt);
       const top = this.stack[this.stack.length - 1];
       if (top) { top.age += dt; top.update(dt, input); }
       const c = this._caption;

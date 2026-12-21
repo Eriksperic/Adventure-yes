@@ -42,7 +42,7 @@ async function boot() {
     input.setTouchVisible(false);
     game.showTitle();
     ui.fade(0, 2.5, '#000');
-    const choice = await ui.title({ hasSave: GameState.hasSave(), backdrop: false });
+    const choice = await ui.title({ hasSave: state.begun, backdrop: false });
     audio.start();
     input.setTouchVisible(true);
     await game.begin(choice);
@@ -50,7 +50,7 @@ async function boot() {
   game.onJournal = async () => {
     const result = await ui.journal(state.journal());
     saveSettings(settings); apply();
-    if (result === 'title') { await ui.fade(1, 0.8, '#000'); runTitle(); }
+    if (result === 'title') { game.leave(); await ui.fade(1, 0.8, '#000'); runTitle(); }
   };
 
   addEventListener('resize', () => game.resize());

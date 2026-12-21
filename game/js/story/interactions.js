@@ -41,6 +41,7 @@ const tap = (id) => appliance(id, 'the tap', 'faucet_squeak', async (g, on) => {
   if (on) return;
   g.audio.duck(0.95, 3.2); // for a moment, so does everything else
   await g.wait(1.4);
+  if (g.isOn(id)) return; // turned on again meanwhile
   if (id !== 'faucet' || g.state.has('faucet')) g.say(LINES.faucetOff); else g.notice('faucet');
 });
 
@@ -71,7 +72,7 @@ const bed = (id) => ({
 /** Keyed by the prop ids in layout.js. */
 export const PROP_ACTIONS = {
   couch: { verb: 'Sit on', label: 'the couch', run: async (g) => { await g.sit(); g.notice('couch'); } },
-  tv: appliance('tv', 'the television', ['tv_on', 'tv_off'], async (g, on) => { if (!on) { await g.wait(1.2); g.notice('tv'); } }),
+  tv: appliance('tv', 'the television', ['tv_on', 'tv_off'], async (g, on) => { if (!on) { await g.wait(1.2); if (!g.isOn('tv')) g.notice('tv'); } }),
   phone: { ...machine('phone', 'phone'), label: 'on the answering machine', verb: 'Press play' },
   living_lamp: appliance('living_lamp', 'the lamp', 'switch'),
   bookshelf: look('the shelf', 'bookshelf'),
@@ -122,7 +123,7 @@ export const PROP_ACTIONS = {
     run: async (g) => {
       const position = g.worldPos('dresser');
       if (!g.isOpen('dresser')) { g.audio.play('drawer', { position }); g.setOpen('dresser', true); await g.wait(0.7); if (!g.state.flags.readList) g.say(LINES.drawerNote); return; }
-      if (!g.state.flags.readList) { g.audio.play('paper', { position }); g.flag('readList'); await g.examine({ pixels: getPixels('note_c'), title: '', back: null }); g.notice('drawer'); return; }
+      if (!g.state.flags.readList) { g.audio.play('paper', { position }); await g.examine({ pixels: getPixels('note_c'), title: '', back: null }); g.flag('readList'); g.notice('drawer'); return; }
       g.audio.play('drawer', { position, pitch: 0.92 }); g.setOpen('dresser', false);
     },
   },

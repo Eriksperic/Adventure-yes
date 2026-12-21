@@ -16,9 +16,12 @@ export class GameState {
     this.visit = 1; // how many times you have woken up on the couch
   }
 
+  /** There is something to come back to, whether or not it could be stored. */
+  get begun() { return this.fragments.length > 0 || this.visit > 1; }
+
   static hasSave(storage = safeStorage()) {
     const s = new GameState(storage);
-    return s.load() && (s.fragments.length > 0 || s.visit > 1);
+    return s.load() && s.begun;
   }
 
   /** @returns {boolean} false (and a fresh state) if there is nothing usable to load */
