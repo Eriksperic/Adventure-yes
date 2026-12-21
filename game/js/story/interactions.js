@@ -57,7 +57,7 @@ const machine = (fragment, id) => ({
     g.audio.play('machine_beep', { position });
     g.prop(id)?.userData.set?.('blink', false);
     await g.wait(1.1);
-    if (fragment === 'phone') { g.audio.play('machine_tape', { position }); await g.wait(4.5); }
+    if (fragment === 'phone') { g.flag('heardMessage'); g.audio.play('machine_tape', { position }); await g.wait(4.5); }
     g.notice(fragment);
     g.clear(`playing_${id}`);
   },
