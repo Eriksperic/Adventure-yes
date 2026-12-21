@@ -315,11 +315,11 @@ export function pillow() {
   return p.out({ colors: 10, dither: 0.7 });
 }
 
-export function towel() {
-  const r = rng('towel'), p = new Px(32, 32, 0xb98f86, { wrap: true });
+export function towel() { // undyed, because props tint it
+  const r = rng('towel'), p = new Px(32, 32, 0xd4ccbc, { wrap: true });
   p.each((c, x, y) => add(c, ((x + (y % 2)) % 2 ? 5 : -5) + (r() - 0.5) * 9)); // loops
-  for (const [y, h, c] of [[20, 1, 0x8e655f], [21, 4, 0xd3b8a4], [25, 1, 0x8e655f]]) p.rect(0, y, 32, h, c);
-  for (let x = 0; x < 32; x += 4) p.rect(x, 22, 2, 1, 0xa9766d).rect(x + 1, 23, 2, 1, 0xa9766d);
+  for (const [y, h, c] of [[20, 1, 0xa89d8c], [21, 4, 0xe6dfd0], [25, 1, 0xa89d8c]]) p.rect(0, y, 32, h, c);
+  for (let x = 0; x < 32; x += 4) p.rect(x, 22, 2, 1, 0xbcb09c).rect(x + 1, 23, 2, 1, 0xbcb09c);
   return p.out({ colors: 10, dither: 0.4 });
 }
 
