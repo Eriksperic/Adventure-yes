@@ -1,6 +1,6 @@
 <!doctype html><meta charset="utf-8"><title>render room</title>
 <!-- A small furnished-with-boxes room to judge the whole pipeline.
-     ?view=living|hall|bath|night|window|kitchen  or viewer's ?cam=x,y,z&look=yaw,pitch   ?haze= ghost= dither= bright= scan= wobble= affine= fog= (mirror) ?walk=1 -->
+     ?view=living|hall|bath|night|kitchen|bed|empty|stars  or viewer's ?cam=x,y,z&look=yaw,pitch   ?haze= ghost= dither= bright= scan= wobble= affine= fog= (mirror) ?walk=1 -->
 <script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
 <canvas></canvas>
 <script type="module">
@@ -19,6 +19,8 @@ const V = {
   kitchen: { cam: '3.6,1.5,3.6', look: '0.6,-0.25', size: [5, 4.2], wall: 'wallpaper_kitchen', floor: 'lino_kitchen' },
   bath: { cam: '1.35,1.55,1.5', look: '0.05,-0.02', size: [2.8, 2.6], wall: 'tile_bath', floor: 'tile_floor_bath' },
   bed: { cam: '3.6,1.45,3.6', look: '0.6,-0.12', size: [5, 4.4], wall: 'wallpaper_bed', floor: 'carpet_bed' },
+  empty: { cam: '4.6,1.55,4.4', look: '0.75,-0.35', size: [6, 5], wall: 'wallpaper_living', floor: 'carpet_living' },
+  stars: { cam: '2.5,0.7,4.2', look: '0,0.5', size: [5, 4.4], wall: 'wallpaper_bed', floor: 'carpet_bed', night: true },
 }, name = params.get('view') ?? 'living', v = V[name];
 if (!params.has('cam')) { params.set('cam', v.cam); params.set('look', v.look); }
 const [W, D] = v.size, H = 2.45, PI = Math.PI;
@@ -58,7 +60,7 @@ if (name === 'living') {
   b.box({ size: [1, 1.7, 0.3], at: [0.25, 0, 0.9], rot: [0, PI / 2, 0], tex: 'wood_dark', faces: 'xXY' }); for (let i = 0; i < 4; i++) b.quad({ size: [0.95, 0.36], at: [0.38, 0.26 + i * 0.42, 0.9], rot: [0, PI / 2, 0], tex: 'book_spines' });
   for (let i = 0; i < 4; i++) { const g = new MeshBuilder(rig).quad({ size: [0.62, 0.46], at: [0.66, 0.76, 2.4], rot: [0, PI / 2, 0], tex: `tv_static_${i}`, emissive: 1 }).build(); scene.add(g); tv.push(g); }
 }
-if (name === 'hall' || v.night) {
+if (name === 'hall' || name === 'night') {
   for (let i = 0; i < 5; i++) { const x = 2 + i * 1.7; b.quad({ size: [0.42, 0.315], at: [x, 1.5, 1.565], rot: [0, PI, 0], tex: v.night ? 'photo_blank' : `photo_${i}` }); b.box({ size: [0.48, 0.37, 0.02], at: [x, 1.315, 1.585], tex: 'wood_dark' }); }
   for (const x of [3.2, 7.2]) { b.quad({ size: [0.86, 2.05], at: [x, 1.025, 0.02], tex: 'door_white', seg: [2, 4] }); for (const s of [-0.47, 0.47]) b.box({ size: [0.08, 2.1, 0.05], at: [x + s, 0, 0.02], color: 0xd8ceb8 }); b.box({ size: [1.02, 0.08, 0.05], at: [x, 2.05, 0.02], color: 0xd8ceb8 }); }
   b.quad({ size: [0.86, 2.05], at: [W - 0.02, 1.025, 0.8], rot: [0, -PI / 2, 0], tex: 'door_white', seg: [2, 4] });
@@ -69,6 +71,12 @@ if (name === 'kitchen') {
   b.quad({ size: [0.3, 0.4], at: [0.02, 1.5, 2.8], rot: [0, PI / 2, 0], tex: 'calendar' });
 }
 if (name === 'bed') { b.box({ size: [1, 0.5, 2], at: [1, 0, 1.2], tex: 'fabric_blanket_a', seg: 0.6 }); b.box({ size: [1, 0.5, 2], at: [3.4, 0, 1.2], tex: 'fabric_blanket_b', seg: 0.6 }); b.box({ size: [0.7, 0.12, 0.4], at: [1, 0.5, 0.4], tex: 'pillow', uv: 'fit' }); b.quad({ size: [0.86, 2.05], at: [0.02, 1.025, 3], rot: [0, PI / 2, 0], tex: 'door_closet', seg: [2, 4] }); }
+if (name === 'empty') { // cut-outs: dents in the carpet, pencil marks, a leaf
+  b.quad({ size: [4.2, 4.2], at: [2.6, 0.012, 2.4], rot: [-PI / 2, 0, 0], tex: 'carpet_dents', alphaTest: 0.5, seg: [6, 6] });
+  b.quad({ size: [0.4, 1.6], at: [3.9, 0.8, 0.02], tex: 'height_marks', alphaTest: 0.5 });
+  for (let i = 0; i < 7; i++) b.quad({ size: [0.3, 0.6], at: [0.6 + Math.sin(i * 0.9) * 0.2, 0.7 + (i % 3) * 0.2, 0.6 + Math.cos(i * 0.9) * 0.2], rot: [-0.7, i * 0.9, 0], tex: 'plant_leaf', alphaTest: 0.5, doubleSide: true });
+}
+if (name === 'stars') { b.quad({ size: [4.6, 4], at: [2.5, H - 0.015, 2.2], rot: [PI / 2, 0, 0], tex: 'stars', alphaTest: 0.5, emissive: 1, fog: 0 }); b.quad({ size: [1.1, 1], at: [2.45, 1.55, 0.02], tex: 'window_night', emissive: 1, fog: 0.2 }); }
 let mirror = null;
 if (name === 'bath') {
   b.box({ size: [0.5, 0.16, 0.42], at: [1.2, 0.7, 0.25], taper: 1.15, tex: 'porcelain' }); b.cylinder({ r: 0.1, h: 0.7, at: [1.2, 0, 0.25], tex: 'porcelain' }); b.box({ size: [0.78, 0.55, 1.7], at: [2.4, 0, 0.95], tex: 'porcelain', seg: 0.6 });

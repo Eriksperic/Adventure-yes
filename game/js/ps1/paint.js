@@ -210,7 +210,7 @@ export class Px {
   out({ colors = 16, dither = 0.6, palette = null, alphaLevels = 1, keep = [] } = {}) {
     if (this.ss > 1) return this.down().out({ colors, dither, palette, alphaLevels, keep });
     const { w, h, d } = this, n = w * h, data = new Uint8Array(n * 4);
-    palette ??= [...makePalette(d, colors - keep.length), ...keep.map((c) => rgb(c).map(to15))];
+    palette = palette ? palette.map((c) => c.map(to15)) : [...makePalette(d, colors - keep.length), ...keep.map((c) => rgb(c).map(to15))];
     // dither strength follows how far apart the palette's neighbours are
     let gap = 0;
     for (const p of palette) { let best = 1e9; for (const q of palette) if (q !== p) best = Math.min(best, dist(p, q)); gap += best < 1e9 ? Math.sqrt(best) : 0; }

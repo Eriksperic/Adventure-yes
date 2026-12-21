@@ -295,15 +295,15 @@ export function height_marks() {
 }
 export function carpet_dents() {
   // plan of the room that was, seen from above: couch along the top, television along the bottom, 4.2 m across
-  const r = rng('dents'), W = 128, p = clear(W, W, 0x7d6c54), m = W / 4.2, D = 0x7a684f, L = 0xcbb898;
+  const r = rng('dents'), W = 128, p = clear(W, W, 0x7d6c54), m = W / 4.2, D = 0x92805f, L = 0xc4b192, n = noise(r, 9);
   const alpha = new Float32Array(W * W), put = (x, y, c, a) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= W || y >= W) return; const i = y * W + x; if (alpha[i]) return; alpha[i] = 1; p.d.set([...(typeof c === 'number' ? rgb(c) : c), a], i * 4); };
-  const dent = (x, y, w) => { for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) put(x - w / 2 + i, y - w / 2 + j, i === 0 || j === 0 ? 0x5f5040 : D, 1); for (let i = 0; i <= w; i++) { put(x - w / 2 + i, y + w / 2, L, 1); put(x + w / 2, y - w / 2 + i, L, 1); } };
+  const dent = (x, y, w) => { for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) if (w < 4 || (i % (w - 1)) + (j % (w - 1))) put(x - w / 2 + i, y - w / 2 + j, i < 1 || j < 1 || (i < 2 && j < 2) ? 0x7b6a50 : D, 1); for (let i = 0; i <= w; i++) { put(x - w / 2 + i, y + w / 2, L, 1); put(x + w / 2, y - w / 2 + i, L, 1); } };
   const legs = (cx, cy, w, d, k) => { for (const a of [-1, 1]) for (const b of [-1, 1]) dent(64 + (cx + (a * w) / 2) * m, 64 + (cy + (b * d) / 2) * m, k); };
   legs(0, -1.45, 1.9, 0.7, 4); legs(0, 0.05, 0.85, 0.36, 3); legs(0, 1.65, 0.9, 0.42, 4); legs(-1.4, -1.6, 0.36, 0.36, 2);
-  // where the rug kept the light off: a dithered edge, the pile a little darker inside
+  for (const s of [-0.45, 0.45]) for (let i = 0; i < 40; i++) { const a = r() * 6.28, q = Math.sqrt(r()); put(64 + (s + Math.cos(a) * q * 0.2) * m, 64 + (-0.62 + Math.sin(a) * q * 0.12) * m, 0x94825f, 1); } // feet, in front of the couch, two places
+  // where the rug kept the light off: the pile a shade deeper, its edge worn unevenly
   const x0 = 64 - 1.3 * m, x1 = 64 + 1.3 * m, y0 = 64 - 0.9 * m, y1 = 64 + 0.9 * m;
-  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) if (x >= x0 && x < x1 && y >= y0 && y < y1) { const e = Math.min(x - x0, y - y0, x1 - x, y1 - y); if (e < 1 ? x % 4 < 2 === y % 4 < 2 : (x + y) % 2 === 0) put(x, y, e < 1 ? 0x97846a : mix(0xa8957a, 0xa08c70, r()), 1); }
-  for (const s of [-0.45, 0.45]) for (let i = 0; i < 40; i++) { const a = r() * 6.28, q = Math.sqrt(r()); put(64 + (s + Math.cos(a) * q * 0.2) * m, 64 + (-0.62 + Math.sin(a) * q * 0.12) * m, 0x8e7b60, 1); } // feet, in front of the couch, two places
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) if (x >= x0 && x < x1 && y >= y0 && y < y1) { const e = Math.min(x - x0, y - y0, x1 - x, y1 - y); if (e >= 1 || r() < 0.6) put(x, y, scale(0xa7957a, 1 + n(x / W, y / W) * 0.025 + (r() - 0.5) * 0.05 - (e < 2 ? 0.05 : 0)), 1); }
   return p.out({ colors: 8, dither: 0 });
 }
 

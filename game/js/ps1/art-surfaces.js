@@ -153,13 +153,17 @@ export function tile_bath() {
 /** Cut pile: soft two-pixel tufts, a slow mottling, and the nap laid in alternating vacuum passes. */
 function carpet(seed, base, { streak = 5, pile = 7, bands = 2, tint = [1, 1, 1] } = {}) {
   const r = rng(seed), p = new Px(64, 64, base, { wrap: true });
-  const tuft = noise(r, 32), clump = noise(r, 16), slow = noise(r, 4), edge = noise(r, 5, 10);
+  const clump = noise(r, 13), slow = noise(r, 4), edge = noise(r, 5, 10);
   p.each((c, x, y) => {
     const u = x / 64, v = y / 64;
     const pass = Math.sin((u + edge(u, v) * 0.035) * TAU * bands), nap = clamp(pass * 5, -1, 1) * streak; // brushed one way, then the other
-    add(c, tuft(u, v) * pile + clump(u, v) * pile * 0.7 + slow(u, v) * 3 + nap + (r() - 0.5) * pile * 0.9, ...tint);
-    if (r() < 0.035) add(c, -pile * 1.1); else if (r() < 0.03) add(c, pile);
+    add(c, clump(u, v) * pile * 0.55 + slow(u, v) * 3 + nap + (r() - 0.5) * pile * 0.5, ...tint);
   });
+  // tufts, in loose brick rows: a lit crown and the dark it leaves underneath
+  for (let y = 0; y < 64; y += 2) for (let x = 0; x < 64; x += 3) {
+    const X = x + ((y >> 1) % 2) + (r() < 0.3 ? 1 : 0), k = r.range(0.4, 1.5) * pile / 255;
+    p.rect(X, y, 2, 1, 0xffffff, k * 1.1).rect(X + (r() < 0.5 ? 0 : 1), y + 1, 2, 1, 0x000000, k * 1.2);
+  }
   return p;
 }
 export const carpet_living = () => carpet('cl', 0xb29f84).out({ colors: 10, dither: 0.6 });

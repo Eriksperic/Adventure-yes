@@ -92,7 +92,7 @@ function scratch(p, r, cx, cy, rad) {
     const wild = r() < 0.22, a = lean + (wild ? r.range(0.9, 1.9) : r.range(-0.3, 0.3)), o = r.range(-0.95, 0.95) * rad, reach = rad * Math.sqrt(1 - (o / rad) ** 2 * 0.8), l0 = reach * r.range(0.6, 1.5), l1 = reach * r.range(0.6, 1.5);
     const mx = cx - Math.sin(a) * o, my = cy + Math.cos(a) * o * 1.15, x0 = mx - Math.cos(a) * l0, y0 = my - Math.sin(a) * l0, x1 = mx + Math.cos(a) * l1, y1 = my + Math.sin(a) * l1, b = r.range(-1.2, 1.2);
     const pts = [[x0, y0], [mx - Math.sin(a) * b, my + Math.cos(a) * b], [x1, y1]];
-    p.path(pts.map(([x, y]) => [x + 1, y + 1]), 0x9a7a60, 0.5); p.path(pts, r.pick([0xf4ead8, 0xeadac2, 0xe4d2b6]), 0.9);
+    p.path(pts.map(([x, y]) => [x + 1, y + 1]), 0xa88a70, 0.4); p.path(pts, r.pick([0xf4ead8, 0xeadac2, 0xe4d2b6]), 0.9);
   }
 }
 
@@ -188,7 +188,7 @@ export function photo_0() {
   p.poly([[26, 69.5], [32, 67], [34, 70], [28, 71]], 0x8a5638); // one slice gone already
   for (const [x, y, c] of [[43, 65, 0xc25a4c], [85, 64, 0xd9b04c], [116, 74, 0x6d8fa8]]) { p.poly([[x - 2.6, y - 3], [x + 2.6, y - 3], [x + 2, y + 4], [x - 2, y + 4]], c); p.ellipse(x, y - 3, 2.6, 0.9, scale(c, 1.25)); }
   // cake
-  p.ellipse(63, 80.5, 19, 5.6, 0x6a5444, 0.4); p.ellipse(62, 79, 18, 5.2, 0xf1eadb); p.rect(48, 68, 28, 9.5, 0xeed9c4); p.ellipse(62, 77.5, 14, 4, 0xeed9c4); p.rect(48, 72, 28, 1.4, 0xb8655c); p.ellipse(62, 68, 14, 4, 0xfbf3e4);
+  p.ellipse(63, 80.5, 19, 5.6, 0x6a5444, 0.4); p.ellipse(62, 79, 18, 5.2, 0xf1eadb); p.rect(48, 68, 28, 9.5, 0xd8a88e).rect(67, 68, 9, 9.5, 0xb9846e, 0.5); p.ellipse(62, 77.5, 14, 4, 0xd8a88e); p.rect(48, 72, 28, 1.4, 0xb8655c); p.ellipse(62, 68, 14, 4, 0xfbf3e4);
   for (let k = 0; k <= 14; k++) p.ellipse(48 + k * 2, 68 + Math.sqrt(Math.max(0, 1 - ((k - 7) / 7) ** 2)) * 4, 1.3, 1.2, 0xd68f84);
   for (const [x, y] of [[54, 66], [58, 64.8], [62, 67.6], [66, 64.8], [70, 66]]) { p.rect(x - 0.45, y - 6, 1, 6, 0x9fc0c8); p.glow(x, y - 8, 4, 4.5, 0xffd070, 0.7, 1.3); p.ellipse(x, y - 7.6, 0.8, 1.6, 0xfff6cc); }
   p.poly([[128, 40], [119, 46], [112, 60], [117, 76], [128, 82]], 0x6e7550); p.ellipse(121, 38, 8, 10, 0x4e3626); // someone at the edge of the frame, turned away
