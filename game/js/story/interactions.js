@@ -20,17 +20,17 @@ const appliance = (id, label, sounds, after) => ({
 const photo = (id, picture) => ({
   verb: 'Look at', label: 'the photograph', priority: 0.5,
   run: async (g) => {
-    const shown = g.changes.blankPhoto === picture ? 'photo_blank' : picture;
+    const shown = g.changes.blankPhoto === picture ? picture.replace('photo', 'photo_blank') : picture;
     g.audio.play('paper', {});
     const { flipped } = await g.ui.examine({ pixels: getPixels(shown), title: '', back: PHOTO_BACKS[picture] });
     if (flipped) g.notice(picture);
   },
 });
 
-const blankPhoto = {
+const blankPhoto = (i) => ({
   verb: 'Look at', label: 'the photograph', priority: 0.5,
-  run: async (g) => { g.audio.play('paper', {}); await g.ui.examine({ pixels: getPixels('photo_blank'), title: '', back: null }); g.notice('blank_photos'); },
-};
+  run: async (g) => { g.audio.play('paper', {}); await g.ui.examine({ pixels: getPixels(`photo_blank_${i}`), title: '', back: null }); g.notice('blank_photos'); },
+});
 
 const picture = (label, texture, fragment) => ({
   verb: 'Look at', label, priority: 0.4,
@@ -133,7 +133,7 @@ export const PROP_ACTIONS = {
 
 /** Overrides per space: the upstairs copy of the bedroom behaves differently. */
 export const SPACE_ACTIONS = {
-  hall2: { n_photo_0: blankPhoto, n_photo_1: blankPhoto, n_photo_2: blankPhoto, n_photo_3: blankPhoto, n_photo_4: blankPhoto },
+  hall2: { n_photo_0: blankPhoto(0), n_photo_1: blankPhoto(1), n_photo_2: blankPhoto(2), n_photo_3: blankPhoto(3), n_photo_4: blankPhoto(4) },
   bed2: {
     bed_left: { verb: 'Lie down', label: '', run: (g) => (g.state.tired ? g.sleep() : g.say(LINES.notTired[g.count('notTired') % 2])) },
     bed_right: { verb: 'Look at', label: 'the bed', run: (g) => g.notice('bed_made') },

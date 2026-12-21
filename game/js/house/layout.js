@@ -189,11 +189,11 @@ export const LAYOUT = {
       { id: 'hall2_door', position: [0.9, 0.3, 0.8], color: 0xffb060, intensity: 0.7, radius: 2.6 }, // glow under the bedroom door; moves with the end-cap
     ],
     props: [
-      { id: 'n_photo_0', prop: 'photo', pos: [9.4, 1.5, 1.585], yaw: FACE.N, opts: { picture: 'photo_blank' } },
-      { id: 'n_photo_1', prop: 'photo', pos: [7.7, 1.5, 1.585], yaw: FACE.N, opts: { picture: 'photo_blank' } },
-      { id: 'n_photo_2', prop: 'photo', pos: [6.0, 1.5, 1.585], yaw: FACE.N, opts: { picture: 'photo_blank' } },
-      { id: 'n_photo_3', prop: 'photo', pos: [4.3, 1.5, 1.585], yaw: FACE.N, opts: { picture: 'photo_blank' } },
-      { id: 'n_photo_4', prop: 'photo', pos: [2.6, 1.5, 1.585], yaw: FACE.N, opts: { picture: 'photo_blank' } },
+      { id: 'n_photo_0', prop: 'photo', pos: [9.4, 1.5, 1.585], yaw: FACE.N, opts: { picture: 'photo_blank_0' } },
+      { id: 'n_photo_1', prop: 'photo', pos: [7.7, 1.5, 1.585], yaw: FACE.N, opts: { picture: 'photo_blank_1' } },
+      { id: 'n_photo_2', prop: 'photo', pos: [6.0, 1.5, 1.585], yaw: FACE.N, opts: { picture: 'photo_blank_2' } },
+      { id: 'n_photo_3', prop: 'photo', pos: [4.3, 1.5, 1.585], yaw: FACE.N, opts: { picture: 'photo_blank_3' } },
+      { id: 'n_photo_4', prop: 'photo', pos: [2.6, 1.5, 1.585], yaw: FACE.N, opts: { picture: 'photo_blank_4' } },
       { id: 'n_hall_light_a', prop: 'ceiling_light', pos: [8.6, CEILING, 0.8], yaw: 0, opts: { on: false } },
       { id: 'n_hall_light_b', prop: 'ceiling_light', pos: [3.0, CEILING, 0.8], yaw: 0, opts: { on: false } },
     ],
