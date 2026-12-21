@@ -1,6 +1,6 @@
 // The living room: things that sat in one place long enough to leave dents.
 import { getTexture } from '../ps1/textures.js';
-import { Shaper, finish, rounded, glow, clamp, lerp, smooth, rand, dim, PI, TAU } from './shapes.js';
+import { Shaper, finish, rounded, glow, clamp, lerp, smooth, rand, dim, PI, TAU, tint } from './shapes.js';
 
 // ---- TV -----------------------------------------------------------------------------------------------------------
 const SCREEN = { w: 0.53, h: 0.41, x: -0.12, y: 0.735, z: 0.232, bulge: 0.045 };
@@ -69,17 +69,17 @@ export function tv(rig, { on = false } = {}) {
   l.quad({ size: [0.016, 0.016], at: [0.295, y0 + 0.265, zf + 0.004], color: 0xff5030, emissive: 1 });
   const led = l.build(); g.add(led);
 
-  const u = picture.children[0].material.uniforms, frames = [0, 1, 2, 3].map((i) => getTexture(`tv_static_${i}`));
+  const screen = picture.children[0], u = screen.material.uniforms, frames = [0, 1, 2, 3].map((i) => getTexture(`tv_static_${i}`));
   const st = { power: !!on, phase: 1, clock: 0, frame: 0 }; // phase 0..1 through the current switch-on or switch-off
   const draw = () => {
     led.visible = st.power;
     if (st.power) { // the picture warms up from a bright line
       const w = smooth(0, 0.35, st.phase), h = smooth(0.2, 1, st.phase);
-      picture.visible = st.phase > 0.02; picture.scale.set(lerp(0.3, 1, w), lerp(0.02, 1, h), 1); u.uColor.value.setScalar(lerp(1.6, 1, h));
+      picture.visible = st.phase > 0.02; picture.scale.set(lerp(0.3, 1, w), lerp(0.02, 1, h), 1); tint(screen, lerp(1.6, 1, h));
     } else { // and dies to a line, then a dot, that takes its time to go out
       const h = 1 - smooth(0, 0.16, st.phase), w = 1 - smooth(0.12, 0.34, st.phase), fade = 1 - smooth(0.4, 1, st.phase);
       picture.visible = fade > 0.01; picture.scale.set(lerp(0.028, 1, w) * lerp(0.5, 1, fade), lerp(0.03, 1, h) * lerp(0.5, 1, fade), 1);
-      u.uColor.value.setScalar(lerp(1, 2.4, 1 - w) * fade); u.uHasMap.value = w > 0.05 ? 1 : 0;
+      tint(screen, lerp(1, 2.4, 1 - w) * fade); u.uHasMap.value = w > 0.05 ? 1 : 0;
     }
     if (st.power) u.uHasMap.value = 1;
     picture.position.z = sz - 0.027 + (1 - Math.min(picture.scale.x, picture.scale.y)) * 0.012;
@@ -277,9 +277,9 @@ export function answering_machine(rig, { blink = true } = {}) {
   const h = new Shaper(rig);
   h.poly(Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * TAU; return [Math.cos(a) * 0.026, Math.sin(a) * 0.026, 0]; }), { color: 0xff3018, emissive: 1, opacity: 0.38, matrix: Shaper.matrix([lx, T(0, lz, 0.012), lz + 0.004], [-PI / 2 + tilt + 0.5, 0, 0]) });
   const halo = h.build(); g.add(halo);
-  const u = led.children[0].material.uniforms;
+  const bead = led.children[0];
   const st = { active: !!blink, t: 0 };
-  const show = (lit) => { u.uColor.value.setScalar(lit ? 1 : 0.28); halo.visible = lit; g.userData.glow = lit ? 1 : 0; };
+  const show = (lit) => { tint(bead, lit ? 1 : 0.28); halo.visible = lit; g.userData.glow = lit ? 1 : 0; };
   show(st.active);
   return finish(g, {
     states: { blink: (v) => { if (!!v === st.active) return; st.active = !!v; st.t = 0; show(st.active); } },

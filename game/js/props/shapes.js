@@ -227,8 +227,12 @@ export function rounded(w, h, r, { base = false, steps = 1, top = r, bottom = r 
   return pts;
 }
 
-/** Colour and emission live in uniforms; this flips them without touching the geometry. */
-export const glow = (mesh, emissive, color = 1) => { const u = mesh.material.uniforms; u.uEmissive.value = emissive; if (typeof color === 'number') u.uColor.value.setScalar(color); };
+/**
+ * Brightness of a mesh. The game highlights things by scaling uColor from userData.baseColor and puts that back afterwards,
+ * so the current value is always recorded there: a light that went out while you looked at it must not come back when you look away.
+ */
+export const tint = (mesh, k) => { (mesh.userData.baseColor ??= new THREE.Color()).setScalar(k); mesh.material.uniforms.uColor.value.setScalar(k); };
+export const glow = (mesh, emissive, k = 1) => { mesh.material.uniforms.uEmissive.value = emissive; tint(mesh, k); };
 
 /** Speed that follows its target with inertia; frame-rate independent. */
 export class Spinner {

@@ -119,9 +119,9 @@ export function dresser(rig, { open = 0 } = {}) {
   s.lathe([[0, -0.05], [0.032, -0.035], [0.034, 0.03], [0, 0.05]], { sides: 7, at: [0.3, in0 + 0.034, zz - 0.02], rot: [PI / 2, 0, 0.4], color: 0x7c8ca0 }); s.lathe([[0, -0.045], [0.028, -0.03], [0.03, 0.03], [0, 0.045]], { sides: 7, at: [0.38, in0 + 0.03, zz + 0.03], rot: [PI / 2, 0, -0.5], color: 0xc8a8a0 });
   s.box({ size: [0.27, 0.05, 0.23], at: [0.01, in0, z0 - 0.165], rot: [0, 0.08, 0], color: 0x8c9cac, taper: 0.94 }); s.box({ size: [0.22, 0.03, 0.2], at: [-0.33, in0, zz - 0.02], rot: [0, -0.06, 0], color: 0xd0c498, taper: 0.94 });
   drawer.add(s.done());
-  // the note: folded in half, standing open a little, big enough to be found
-  const p = new Shaper(rig), N = [0.0, in0 + 0.052, z0 - 0.17];
-  for (const [y0, y1, z0, z1, uvRect, color] of [[0.002, 0.042, 0.095, 0, [0, 0, 1, 0.5], 0xffffff], [0.042, 0.002, 0, -0.095, [0, 0.5, 1, 1], 0xe4dccc]]) p.surf(2, 1, (u, v) => [(u - 0.5) * 0.16, lerp(y0, y1, v), lerp(z0, z1, v)], { tex: 'note_b', uvRect, doubleSide: true, color });
+  // the note: an old envelope with a list on the back, bent once and lying on top where it will be found
+  const p = new Shaper(rig), N = [0.0, in0 + 0.053, z0 - 0.17];
+  p.surf(2, 2, (u, v) => [(u - 0.5) * 0.19, 0.004 + 0.022 * Math.abs(u - 0.5) * 2 + v * 0.03, (0.5 - v) * 0.13], { tex: 'note_c', uv: 'fit', doubleSide: true });
   const note = p.done(); note.position.set(...N); note.rotation.y = 0.28; drawer.add(note);
 
   let v0 = -1; const slide = (v) => { v = clamp(+v || 0); if (v === v0) return; v0 = v; drawer.position.z = v * 0.29; drawer.rotation.x = v * 0.018; note.visible = v > 0.02; };

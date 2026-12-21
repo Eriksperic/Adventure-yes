@@ -131,6 +131,16 @@ test('states do what they say', () => {
   const clock = buildProp('wall_clock', rig()), { second } = clock.userData.parts, at = second.rotation.z; let moved = 0; run(clock, 20, 1 / 60, () => { moved = Math.max(moved, Math.abs(second.rotation.z - at)); }); assert.ok(moved > 0.05 && moved < 0.15, 'the second hand twitches but never advances');
 });
 
+test('a light that goes out while highlighted stays out when the highlight is removed', () => {
+  // the same thing game.js does to whatever the player is looking at
+  const highlight = (g, k) => g.traverse((m) => { const u = m.material?.uniforms?.uColor; if (u) u.value.copy(m.userData.baseColor ??= u.value.clone()).multiplyScalar(1 + k); });
+  for (const [name, part, state] of [['answering_machine', 'light', 'blink'], ['table_lamp', 'shade', 'on'], ['ceiling_light', 'dome', 'on'], ['tv', 'screen', 'on']]) {
+    const g = buildProp(name, rig(), { on: true, blink: true }), color = () => { let c = 0; g.userData.parts[part].traverse((m) => { if (m.isMesh) c = m.material.uniforms.uColor.value.r; }); return c; };
+    run(g, 1); highlight(g, 0.3); g.userData.set(state, false); run(g, 4); const out = color(); highlight(g, 0); run(g, 0.5);
+    assert.ok(Math.abs(color() - out) < 1e-6 && out < 0.8, `${name}: ${out} -> ${color()}`);
+  }
+});
+
 test('props survive long frames and zero-length frames', () => {
   for (const n of PROP_NAMES) { const g = buildProp(n, rig(), { on: true }); for (const dt of [0, 5, 0.0001, 1, 0]) g.userData.update?.(dt, 100); const b = bounds(g); assert.ok(Number.isFinite(b.min.x + b.max.x + b.min.y + b.max.y), n); }
 });
