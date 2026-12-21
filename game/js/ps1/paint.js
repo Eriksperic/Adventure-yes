@@ -44,6 +44,13 @@ const FONT = {
 };
 Object.assign(FONT, { 0: '75557', 1: '26227', 2: '71747', 3: '71317', 4: '55711', 5: '74717', 6: '74757', 7: '71122', 8: '75757', 9: '75717' });
 
+// Lower case as somebody writes it, for the few notes that can be read: rows 0-1 ascenders, 2-5 body, 6-7 descenders
+const HAND = {
+  a: '000 000 011 101 101 011', b: '100 100 110 101 101 110', c: '000 000 011 100 100 011', d: '001 001 011 101 101 011', e: '000 000 010 101 110 011', f: '011 010 111 010 010 010',
+  g: '000 000 011 101 101 011 001 110', h: '100 100 110 101 101 101', i: '1 0 1 1 1 1', k: '100 100 101 110 110 101', l: '1 1 1 1 1 1', n: '000 000 110 101 101 101', o: '000 000 010 101 101 010',
+  p: '000 000 110 101 101 110 100 100', r: '000 000 101 110 100 100', s: '000 000 011 100 001 110', t: '010 010 111 010 010 001', u: '000 000 101 101 101 011', w: '00000 00000 10101 10101 10101 01010', y: '000 000 101 101 101 011 001 110', "'": '1 1', '.': '0 0 0 0 0 1', ' ': '00',
+};
+
 export class Px {
   /** ss > 1 = supersampled: draw in logical units on a finer grid, then .down(). wrap = drawing wraps around the edges (tiling). */
   constructor(w, h, fill = 0x000000, { ss = 1, wrap = false, alpha = 1 } = {}) {
@@ -149,6 +156,17 @@ export class Px {
   text(x, y, str, c, a = 1) {
     [...str].forEach((ch, i) => [...(FONT[ch] ?? '00000')].forEach((bits, j) => { for (let k = 0; k < 3; k++) if (bits & (4 >> k)) this.rect(x + i * 4 + k, y + j, 1, 1, c, a); }));
     return this;
+  }
+
+  /** Legible handwriting. y is the top of the ascenders. */
+  hand(r, x, y, str, c, a = 1) {
+    let slip = 0;
+    for (const ch of str) {
+      const g = HAND[ch].split(' '); if (ch === ' ') slip = r.int(0, 1);
+      g.forEach((bits, j) => [...bits].forEach((b, i) => { if (b === '1') this.rect(x + i, y + j + slip, 1, 1, c, a); }));
+      x += g[0].length + 1;
+    }
+    return x;
   }
 
   /** Handwriting too small to read: one "word" of roughly w pixels sitting on baseline y. Returns its end x. */

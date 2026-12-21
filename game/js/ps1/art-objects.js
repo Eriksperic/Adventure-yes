@@ -73,7 +73,8 @@ export function screen_off() {
   const r = rng('off'), p = new Px(64, 48, 0x2b322f);
   p.each((c, x, y) => { const u = x / 64 - 0.5, v = y / 48 - 0.5; add(c, 14 - Math.hypot(u, v) * 40, 0.9, 1, 0.95); });
   p.poly([[40, 8], [53, 10], [52, 23], [39, 21]], 0x9d9a80, 0.42); p.poly([[46, 8.6], [47, 8.8], [46, 22], [45, 22]], 0x2b322f, 0.8); p.poly([[39, 14], [53, 16], [53, 17], [39, 15]], 0x2b322f, 0.8); // the window behind you
-  p.poly([[0, 38], [64, 36], [64, 48], [0, 48]], 0x5a4f42, 0.3); p.glow(20, 26, 7, 14, 0x111614, 0.35, 1);
+  p.poly([[0, 37], [64, 35], [64, 48], [0, 48]], 0x5a4f42, 0.3); // the floor
+  p.poly([[12, 23], [36, 22], [36, 32], [12, 33]], 0x6d6a50, 0.5).poly([[10, 32], [38, 31], [39, 39], [9, 40]], 0x5c5842, 0.6).poly([[8, 27], [12, 27], [12, 40], [8, 40]], 0x767257, 0.5).poly([[36, 26], [40, 26], [40, 39], [36, 39]], 0x4e4b39, 0.6).rect(24, 23, 1, 10, 0x20241e, 0.5).rect(12, 32, 24, 1, 0x20241e, 0.4); // the couch, with nobody on it
   p.each((c, x, y) => { const k = tube(x, y, 64, 48); for (let i = 0; i < 3; i++) c[i] *= 1 - k * 0.85; add(c, (r() - 0.5) * 3); });
   return p.out({ colors: 14, dither: 0.8 });
 }
@@ -216,11 +217,15 @@ export function note_b() { // torn out of a ring binder, folded in four
   p.rect(31, 0, 1, 80, 0xb8ab94, 0.6).rect(32, 0, 1, 80, 0xf8f3e6, 0.6).rect(0, 39, 64, 1, 0xb8ab94, 0.6).rect(0, 40, 64, 1, 0xf8f3e6, 0.6);
   for (let x = 0; x < 64; x++) { const h = r.int(0, 2); p.rect(x, 80 - h, 1, h, 0xb8ab94); } return p.out({ colors: 16, dither: 0.4 });
 }
-export function note_c() { // list on the back of an envelope
-  const r = rng('note_c'), p = paper(80, 56, 0xd3bf98, r);
-  p.line(0, 0, 40, 24, 0xa58f68, 0.8).line(79, 0, 40, 24, 0xa58f68, 0.8).line(0, 1, 40, 25, 0xeadbb8, 0.6).line(79, 1, 40, 25, 0xeadbb8, 0.6);
-  for (let i = 0; i < 5; i++) { const y = 17 + i * 8, e = p.scrawl(r, 9, y, r.int(10, 22), 0x3e3630); if (i < 4) p.line(7, y - 1, e + 1, y, 0x3e3630, 0.9); } // all done but one
-  p.ellipse(62, 42, 9, 8, 0x9c7a50, 0.35).ellipse(62, 42, 7.6, 6.6, 0xd3bf98, 0.8); return p.out({ colors: 16, dither: 0.4 });
+export function note_c() { // the back of an envelope: tap, fridge door, hall light, fan, say goodnight. All ticked but the last.
+  const r = rng('note_c'), p = paper(80, 56, 0xd8c6a2, r);
+  p.line(0, 0, 40, 22, 0xb8a47e, 0.8).line(79, 0, 40, 22, 0xb8a47e, 0.8).line(0, 1, 40, 23, 0xe8dabb, 0.6).line(79, 1, 40, 23, 0xe8dabb, 0.6);
+  p.ellipse(67, 42, 9, 8, 0xa88a60, 0.3).ellipse(67, 42, 7.6, 6.6, 0xd8c6a2, 0.85); // a cup stood here
+  ['tap', 'fridge door', 'hall light', 'fan', 'say goodnight'].forEach((t, i) => {
+    const y = 4 + i * 10; p.hand(r, 15 + (i % 2), y, t, 0x3a3444);
+    if (i < 4) { const x = 5 + r.int(0, 1); p.line(x, y + 4, x + 2, y + 6, 0x8a3e38).line(x + 2, y + 6, x + 6, y, 0x8a3e38); }
+  });
+  return p.out({ colors: 16, dither: 0.4, keep: [0x8a3e38] });
 }
 
 /** Wax crayon: broken coverage, never quite inside the line. */
@@ -234,11 +239,14 @@ export function drawing() {
   for (let i = 0; i < 24; i++) L([[1 + i * 4, 70], [3 + i * 4, 61 + r() * 3]], 2, 0x6f9a54);
   for (let y = 33; y < 60; y += 2) L([[17, y], [49, y + 1]], 1, 0xd0a45c); // the house, coloured in
   L([[15, 32], [15, 61], [51, 61], [51, 32], [15, 32]], 2, 0x6a4632); L([[11, 33], [33, 13], [55, 33]], 3, 0xa84c40); for (let i = 0; i < 9; i++) L([[33 - i * 2.2, 17 + i * 1.9], [33 + i * 2.2, 17 + i * 1.9]], 1, 0xc0685a);
-  L([[29, 61], [29, 47], [37, 47], [37, 61]], 2, 0x5a4a86); for (const x of [20, 41]) { L([[x, 38], [x + 6, 38], [x + 6, 44], [x, 44], [x, 38]], 1, 0x3f5c88); } p.rect(30, 23, 6, 5, 0xf0d060); L([[30, 23], [36, 23], [36, 28], [30, 28], [30, 23]], 1, 0x6a4632); // the light upstairs is on
+  L([[29, 61], [29, 47], [37, 47], [37, 61]], 2, 0x5a4a86); p.rect(35, 54, 1, 1, 0xe4b440);
+  for (const [x, y] of [[19, 36], [41, 36], [19, 49], [41, 49]]) { p.rect(x, y, 7, 6, 0xf0dc84); L([[x, y], [x + 6, y], [x + 6, y + 6], [x, y + 6], [x, y]], 1, 0x3f5c88); L([[x + 3, y], [x + 3, y + 6]], 1, 0x3f5c88); } // four windows, all lit
   for (let a = 0; a < 6.3; a += 0.5) L([[86 + Math.cos(a) * 5, 13 + Math.sin(a) * 5], [86 + Math.cos(a) * 9, 13 + Math.sin(a) * 9]], 1, 0xe4b440); p.ellipse(86, 13, 4.6, 4.6, 0xe9c04c, 0.85);
-  const fig = (x, y, h, c, hair) => { p.ellipse(x, y - h, 3.4, 3.4, 0xe6c0a0, 0.8); L([[x - 3, y - h - 2], [x, y - h - 4], [x + 3, y - h - 2]], 2, hair); L([[x, y - h + 4], [x, y - h * 0.4]], 4, c); L([[x - 6, y - h * 0.62], [x + 6, y - h * 0.62]], 1, 0x4a3a34); L([[x - 1, y - h * 0.4], [x - 3, y]], 1, 0x4a3a34); L([[x + 1, y - h * 0.4], [x + 3, y]], 1, 0x4a3a34); };
-  fig(62, 64, 20, 0xb0524c, 0x5e4030); fig(75, 64, 20, 0x4c7a8c, 0x5e4030);
-  for (let i = 0; i < 36; i++) { const x = r.range(83, 93), y = r.range(43, 64); p.line(x, y, x + r.range(-3, 3), y + r.range(-2, 2), 0xd2c8b2, 0.8); } L([[88, 50], [88, 57]], 1, 0xc8bca4); L([[86, 64], [88, 57], [90, 64]], 1, 0xc8bca4); // a third, rubbed out
+  // and one person, too big for the door
+  const x = 70; p.ellipse(x, 27, 5.4, 5.6, 0xe6c0a0, 0.85); L([[x - 6, 25], [x - 4, 21], [x, 20], [x + 4, 21], [x + 6, 25]], 3, 0x5e4030);
+  for (let i = 0; i < 9; i++) L([[x - 5 - i * 0.2, 35 + i * 1.9], [x + 5 + i * 0.2, 34.5 + i * 1.9]], 2, 0xb0524c); // jumper, scribbled in
+  L([[x - 5, 37], [x - 11, 45]], 2, 0xb0524c); L([[x + 5, 37], [x + 12, 43]], 2, 0xb0524c); p.ellipse(x - 12, 46.5, 1.8, 1.8, 0xe6c0a0); p.ellipse(x + 13, 44.5, 1.8, 1.8, 0xe6c0a0);
+  for (const s of [-3, 3]) { L([[x + s, 53], [x + s * 1.2, 66]], 4, 0x4c6484); L([[x + s * 1.2 - 1, 67], [x + s * 1.2 + 3, 67]], 2, 0x4a3a34); }
   p.rect(48, 0, 1, 72, 0xc4b89e, 0.6).rect(49, 0, 1, 72, 0xf8f3e6, 0.5); return p.out({ colors: 28, dither: 0.35 });
 }
 export function fridge_notes() {
@@ -250,10 +258,11 @@ export function fridge_notes() {
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = (j * w + i) * 4; p.rect(x + i - Math.round((j - h / 2) * tilt), y + j + Math.round((i - w / 2) * tilt), 1, 1, [q.d[k], q.d[k + 1], q.d[k + 2]]); }
     p.ellipse(x + w / 2, y + 2, 2.4, 2.4, scale(mag, 0.7)).ellipse(x + w / 2 - 0.4, y + 1.6, 1.8, 1.8, mag).px(x + w / 2 - 1, y + 1, 0xfff0e0, 0.8);
   };
-  slip(8, 10, 30, 38, 0xe4dcc8, { tilt: 0.05 }); slip(44, 6, 26, 26, 0xe5d27c, { tilt: -0.07, mag: 0x4c7a8c }); slip(78, 12, 40, 28, 0xdfe0d4, { mag: 0x6a8a54 });
+  slip(8, 10, 30, 30, 0xe4dcc8, { tilt: 0.05 }); slip(44, 6, 26, 26, 0xe5d27c, { tilt: -0.07, mag: 0x4c7a8c }); slip(78, 12, 40, 28, 0xdfe0d4, { mag: 0x6a8a54 });
   slip(48, 38, 24, 24, 0xd9a8a0, { tilt: 0.08, mag: 0xd9b04c }); slip(12, 56, 26, 26, 0xe5d27c, { tilt: 0.06, mag: 0x6a8a54 }); slip(80, 46, 30, 44, 0xe8e0cc, { tilt: -0.04, step: 6, mag: 0xa8504a });
   slip(44, 68, 28, 34, 0xc9d4d4, { tilt: -0.05, mag: 0xd9b04c }); slip(10, 88, 32, 28, 0xe4dcc8, { tilt: -0.08, mag: 0x4c7a8c }); slip(82, 96, 24, 24, 0xe5d27c, { tilt: 0.07 }); slip(56, 108, 20, 14, 0xe8e0cc, { step: 4, mag: 0x6a8a54 });
-  slip(22, 40, 22, 22, 0xe5d27c, { tilt: -0.1, mag: 0xa8504a }); slip(66, 28, 22, 22, 0xe5d27c, { tilt: 0.1, mag: 0x8a6a9c });
+  slip(66, 26, 20, 20, 0xe5d27c, { tilt: 0.1, mag: 0x8a6a9c });
+  slip(20, 40, 44, 34, 0xefe8d6, { lines: false, mag: 0xa8504a }); ['back late.', "don't", 'wait up.'].forEach((t, i) => p.hand(r, 24, 46 + i * 9, t, 0x35354e, 0.95)); // the only one you can read
   for (const [x, y, w, h] of [[112, 100, 7, 1], [112, 100, 1, 5], [118, 122, 5, 1]]) p.rect(x, y, w, h, 0xbab096, 0.8); // tape that held something once
   return p.out({ colors: 28, dither: 0.35 });
 }
@@ -286,11 +295,10 @@ export function dust() {
   const p = clear(16, 16, 0xfff0d0); p.each((c, x, y) => { c[3] = clamp(1 - Math.hypot(x - 7.5, y - 7.5) / 7.5) ** 1.3; }); return p.out({ palette: [rgb(0xfff0d0)], dither: 0, alphaLevels: 6 });
 }
 export function height_marks() {
-  // pencil on the door frame, base at the floor. The marks go up, and then the last ones do not.
+  // pencil on the door frame, base at the floor. One a year. The marks go up. The dates go down.
   const r = rng('marks'), p = clear(32, 128, 0x5c5248);
   const mark = (y, s, c, w) => { p.rect(6, y, w, 1, c, 1); p.px(6 + w, y + (r() < 0.5 ? 1 : 0), c); p.px(5, y, c); p.text(11, y - 7, s, c); };
-  mark(98, '84', 0x5e5246, 18); mark(86, '85', 0x5e5246, 16); mark(75, '86', 0x4a4038, 20); mark(65, '87', 0x4a4038, 17); mark(56, '88', 0x3c4470, 19); mark(47, '89', 0x4a4038, 18); mark(38, '90', 0x4a4038, 20); mark(28, '91', 0x74382f, 21);
-  p.rect(20, 52, 9, 1, 0x7c4c44).px(29, 51, 0x7c4c44).text(22, 45, '94', 0x7c4c44); p.rect(18, 82, 11, 1, 0x7c4c44).text(21, 75, '95', 0x7c4c44);
+  mark(104, '95', 0x5e5246, 18); mark(90, '94', 0x5e5246, 16); mark(77, '93', 0x4a4038, 20); mark(66, '92', 0x4a4038, 17); mark(55, '91', 0x3c4470, 19); mark(45, '90', 0x4a4038, 18); mark(36, '89', 0x4a4038, 20); mark(27, '88', 0x74382f, 21);
   return p.out({ colors: 8, dither: 0 });
 }
 export function carpet_dents() {

@@ -84,7 +84,7 @@ const snapshot = (fill) => new Px(PW, PH, fill, { ss: S });
 
 /** The pin. Tight, repeated, over nothing but the face: the hair and the ears are left alone. */
 function scratch(p, r, cx, cy, rad) {
-  if (rad < 2) { p.px(cx, cy, 0xf0e4d0).px(cx + 1, cy - 1, 0xe2cfb4).px(cx - 1, cy + 1, 0xe2cfb4, 0.8); return; }
+  if (rad < 2) { p.px(cx, cy, 0xf0e4d0).px(cx + 1, cy - 1, 0xe2cfb4, 0.8); return; } // too far away for more than a prick
   // rubbed first: colour gone, a little print still showing
   for (let y = Math.floor(-rad * 1.2); y <= rad * 1.2; y++) for (let x = -Math.ceil(rad); x <= rad; x++) { const q = Math.hypot(x / rad, y / (rad * 1.15)); if (q < 1 && r() < 1.5 - q * 0.9) p.px(cx + x, cy + y, r.pick([0xdcc6a8, 0xd2b696, 0xe4d4ba]), 0.9); }
   const lean = r.range(-1.1, -0.35), n = Math.round(5 + rad * 1.3);
@@ -167,17 +167,21 @@ function bust(p, x, y, u, o) {
   return [hx, hy + u * 0.16, u * 0.44];
 }
 
-/** A birthday, indoors, on the flash. One plate has nobody behind it. */
-export function photo_0() {
+// Each snapshot can be printed without its people: the frames upstairs. Same negative, a little more faded.
+const BLANK = { warm: [1.0, 0.99, 0.92], fade: 0.24 };
+
+/** A birthday, indoors, on the flash. Seven candles. One plate has nobody behind it. */
+function birthday(people) {
   const r = rng('photo0'), p = snapshot(0xcdbb90);
   for (let x = 0; x < PW; x += 6) p.rect(x, 0, 1, 62, 0xb8a87e, 0.7); // the kitchen paper
   for (let x = 6; x < PW; x += 18) for (let y = 3; y < 60; y += 5) p.ellipse(x + Math.sin(y * 0.4) * 1.6 + (y % 2 ? 1.6 : -1.6), y, 1.3, 0.9, 0x8f9a6c, 0.8);
   p.rect(84, 6, 30, 32, 0xe8dcc0).rect(86, 8, 26, 28, 0x46506e).rect(86, 8, 26, 28, (x, y) => (y < 14 + Math.sin(x) ? rgb(0xc7a56a) : null)).rect(98.4, 8, 1, 28, 0xe8dcc0); // window, already dark
   p.glow(103, 20, 5, 6, 0xffffff, 0.75, 1.4); // the flash, caught in it
   for (const [x, y, c] of [[14, 15, 0xc25a4c], [23, 10, 0xd9b04c], [31, 17, 0x6d8fa8]]) { for (let t = 0; t < 20; t++) p.rect(x + (20 - x) * (t / 20) * 0.8, y + 7 + t * 1.8, 0.4, 1.8, 0xe8e0d0, 0.8); p.ellipse(x, y, 5.6, 7, c); p.ellipse(x + 1.4, y + 1.5, 3.8, 5, scale(c, 0.8), 0.6); p.ellipse(x - 2, y - 3, 1.2, 1.7, 0xfff4e0, 0.85); }
-  for (const [x, y] of [[38, 22], [65, 18], [89, 25]]) p.glow(x + 5, y + 14, 15, 22, 0x4a3a2c, 0.5, 0.7); // hard shadows on the wall
-  const faces = [bust(p, 34, 62, 10.5, { top: 0xa8504a, hair: 0x5a3b28, stripe: 0xe0cfa8, tilt: 0.12 }), bust(p, 62, 61, 11.5, { top: 0x5f7f92, hair: 0x7d5a38, long: true, collar: 0xe6dcc8, tilt: -0.06 })];
-  // the fourth chair
+  for (const [x, y] of people ? [[38, 22], [65, 18], [89, 25]] : [[89, 25]]) p.glow(x + 5, y + 14, 15, 22, 0x4a3a2c, 0.5, 0.7); // hard shadows on the wall
+  const faces = !people ? [] : [bust(p, 34, 62, 10.5, { top: 0xa8504a, hair: 0x5a3b28, stripe: 0xe0cfa8, tilt: 0.12 }), bust(p, 62, 61, 11.5, { top: 0x5f7f92, hair: 0x7d5a38, long: true, collar: 0xe6dcc8, tilt: -0.06 })];
+  if (!people) for (const x of [25, 52]) { p.rect(x, 34, 2.4, 30, 0x7d5836).rect(x + 19, 34, 2.4, 30, 0x7d5836).rect(x, 34, 21, 4, 0x8f6840).rect(x, 43, 21, 3, 0x8f6840); for (let k = 0; k < 4; k++) p.rect(x + 4.5 + k * 4, 38, 1.4, 24, 0x7d5836); }
+  // the empty chair
   p.rect(82, 34, 2.4, 30, 0x7d5836).rect(101, 34, 2.4, 30, 0x7d5836).rect(82, 34, 21, 4, 0x8f6840).rect(82, 43, 21, 3, 0x8f6840); for (let k = 0; k < 4; k++) p.rect(86.5 + k * 4, 38, 1.4, 24, 0x7d5836);
   // table
   p.poly([[8, 62], [116, 60], [140, 98], [-14, 98]], 0xe5dcc8); p.poly([[8, 62], [116, 60], [118, 62.6], [6, 64.6]], 0xfff8e6, 0.7);
@@ -190,11 +194,13 @@ export function photo_0() {
   // cake
   p.ellipse(63, 80.5, 19, 5.6, 0x6a5444, 0.4); p.ellipse(62, 79, 18, 5.2, 0xf1eadb); p.rect(48, 68, 28, 9.5, 0xd8a88e).rect(67, 68, 9, 9.5, 0xb9846e, 0.5); p.ellipse(62, 77.5, 14, 4, 0xd8a88e); p.rect(48, 72, 28, 1.4, 0xb8655c); p.ellipse(62, 68, 14, 4, 0xfbf3e4);
   for (let k = 0; k <= 14; k++) p.ellipse(48 + k * 2, 68 + Math.sqrt(Math.max(0, 1 - ((k - 7) / 7) ** 2)) * 4, 1.3, 1.2, 0xd68f84);
-  for (const [x, y] of [[54, 66], [58, 64.8], [62, 67.6], [66, 64.8], [70, 66]]) { p.rect(x - 0.45, y - 6, 1, 6, 0x9fc0c8); p.glow(x, y - 8, 4, 4.5, 0xffd070, 0.7, 1.3); p.ellipse(x, y - 7.6, 0.8, 1.6, 0xfff6cc); }
-  p.poly([[128, 40], [119, 46], [112, 60], [117, 76], [128, 82]], 0x6e7550); p.ellipse(121, 38, 8, 10, 0x4e3626); // someone at the edge of the frame, turned away
+  for (const [x, y, c] of [[52, 67, 0x9fc0c8], [55.4, 65.2, 0xd68f84], [59, 68.8, 0xd6b45c], [62, 64.8, 0x9fc0c8], [65, 68.8, 0xd68f84], [68.6, 65.2, 0xd6b45c], [72, 67, 0x9fc0c8]]) { p.rect(x - 0.5, y - 6, 1, 6, c); p.glow(x, y - 8, 3, 4, 0xffc860, 0.55, 1.3); p.ellipse(x, y - 7.6, 0.8, 1.7, 0xfff6cc); }
+  if (people) p.poly([[128, 40], [119, 46], [112, 60], [117, 76], [128, 82]], 0x6e7550).ellipse(121, 38, 8, 10, 0x4e3626); // someone at the edge of the frame, turned away
   p.glow(62, 58, 60, 42, 0xfff2d0, 0.16, 1);
-  return develop(p, r, { faces, warm: [1.06, 0.99, 0.86] });
+  return develop(p, r, people ? { faces, warm: [1.06, 0.99, 0.86] } : BLANK);
 }
+export const photo_0 = () => birthday(true);
+export const photo_blank_0 = () => birthday(false);
 
 /** Out front. photo_1 has two people in it and photo_blank has not. */
 function frontYard(r, people) {
@@ -206,7 +212,8 @@ function frontYard(r, people) {
   p.poly([[44, 60], [51, 60], [58, 96], [28, 96]], 0xcabda4); p.poly([[80, 60], [106, 60], [132, 78], [100, 78]], 0xc2b6a0);
   for (const [x, w] of [[16, 6], [24, 5], [31, 5], [60, 5], [68, 5], [75, 4]]) { p.ellipse(x, 58, w, 4.4, 0x5f6c44); p.ellipse(x - 1, 56.6, w * 0.7, 2.6, 0x7f8a56); }
   for (let i = 0; i < 260; i++) { const y = 60 + r() ** 1.4 * 36; p.rect(r() * PW, y, 0.5 + (y - 58) * 0.03, 1 + (y - 58) * 0.05, r() < 0.5 ? 0x8f9a5a : 0x6b7844, 0.45); }
-  const faces = [];
+  const faces = [], box = (x, y, w, h) => { p.poly([[x, y - h], [x + w, y - h], [x + w, y], [x, y]], 0xb48a5a); p.poly([[x + w, y - h], [x + w + 3, y - h - 2.4], [x + w + 3, y - 2.4], [x + w, y]], 0x8a6640); p.poly([[x, y - h], [x + 3, y - h - 2.4], [x + w + 3, y - h - 2.4], [x + w, y - h]], 0xcfa878); p.rect(x + w / 2 - 0.8, y - h, 1.6, h * 0.4, 0xdcc49c); };
+  box(88, 72, 9, 7); box(98.5, 74, 7.5, 6); box(89.5, 63.6, 7, 5); // still to be carried in
   if (people) {
     // long light from the left, and whoever held the camera
     for (const x of [53, 72]) p.poly([[x - 3, 86], [x + 3, 86], [x + 46, 78], [x + 44, 75.5]], 0x3f4a2c, 0.42);
@@ -222,11 +229,13 @@ export function photo_1() {
 }
 export function photo_blank() {
   const r = rng('photo1'), [p] = frontYard(r, false);
-  return develop(p, r, { warm: [1.0, 0.99, 0.92], fade: 0.24, leak: [128, 40, 30, 60, 0xf0a060, 0.45, 1] });
+  return develop(p, r, { ...BLANK, leak: [128, 40, 30, 60, 0xf0a060, 0.45, 1] });
 }
 
-/** The couch, evening. Feet off the floor, a cardigan with too much sleeve. */
-export function photo_2() {
+export const photo_blank_1 = photo_blank;
+
+/** The couch, evening. Somebody asleep on it, small enough to leave half of it over, or just curled up. */
+function asleep(people) {
   const r = rng('photo2'), p = snapshot(0xc09c84);
   for (let x = 0; x < PW; x += 14) p.rect(x, 0, 7, 60, 0xa67f70).rect(x + 7, 0, 0.7, 60, 0x8e6c58);
   p.rect(88, 8, 26, 20, 0x6a4a30).rect(90, 10, 22, 16, 0xb9b08c).rect(90, 19, 22, 7, 0x7d8a5c).poly([[92, 20], [98, 14], [104, 20]], 0x8f7a72); // a picture of somewhere
@@ -237,23 +246,29 @@ export function photo_2() {
   p.poly([[18, 56], [112, 56], [116, 70], [14, 70]], plaid); p.rect(16, 56, 98, 1.5, 0xe6cfa2, 0.3); p.rect(14, 69, 102, 11, plaid).rect(14, 69, 102, 11, 0x4a382c, 0.45).rect(14, 69, 102, 1.4, 0x3e2e24, 0.6); p.rect(64.5, 57, 1, 13, 0x3e2e24, 0.6);
   for (const x of [4, 108]) { p.poly([[x, 46], [x + 4, 42], [x + 14, 42], [x + 17, 46], [x + 17, 80], [x, 80]], plaid); p.rect(x + 13, 46, 4, 34, 0x2e221c, 0.3); }
   p.rect(8, 80, 5, 4, 0x3e2a1c).rect(114, 80, 5, 4, 0x3e2a1c); p.rect(4, 82, 120, 3, 0x3c2e22, 0.35);
-  // the one sitting there
-  const x = 46, u = 9.4;
-  p.glow(x + 6, 50, 19, 22, 0x2e2018, 0.5, 0.8);
-  for (const s of [-1, 1]) { p.limb(x + s * 4, 58, 4.4, x + s * 5.4, 66, 3.8, 0x5c6884); p.limb(x + s * 5.4, 66, 3.4, x + s * 5, 76, 2.6, s > 0 ? 0x49546c : 0x55607a); p.ellipse(x + s * 5.4, 79, 3.4, 2, 0xe2dac8); p.rect(x + s * 5 - 2.4, 75.6, 4.8, 1.4, 0xb8655c); }
-  const face = bust(p, x, 60, u, { top: 0x8c8f6a, hair: 0x74502f, collar: 0xd9cbb0, tilt: 0.16 });
-  for (const s of [-1, 1]) { p.limb(x + s * 9.6, 45, 3.5, x + s * 11, 54, 3.4, s > 0 ? 0x6c6f50 : 0x84875f); p.limb(x + s * 11, 54, 3.3, x + s * 4, 59, 3.1, s > 0 ? 0x72754f : 0x8c8f6a); } // sleeves past the hands
-  p.rect(x - 0.4, 44, 0.9, 14, 0x5c5e42); for (let k = 0; k < 3; k++) p.ellipse(x + 1.4, 46 + k * 4.4, 0.7, 0.7, 0xe0c890);
-  p.ellipse(x - 1, 59, 6, 3.6, 0xb79a78); p.ellipse(x - 5.6, 56.6, 2, 2, 0xb79a78); p.ellipse(x + 3, 60.4, 2, 1.8, 0xa58866); // something soft, held in the lap
-  // the cushion beside, still dented
-  p.ellipse(86, 60, 13, 3.6, 0x3a2a20, 0.4); p.ellipse(86, 45, 9, 9, 0x3a2a20, 0.16);
-  p.rect(18, 51, 94, 5, 0x3e2e24, 0.22).rect(18, 54, 94, 2, 0x3e2e24, 0.3).rect(17, 56, 96, 4, 0xf0dcb4, 0.16); p.glow(98, 58, 13, 4, 0x3a2a20, 0.4, 0.8); p.poly([[88, 47], [101, 44], [106, 56], [92, 60]], 0x7f93a4); p.poly([[88, 47], [101, 44], [104, 50], [91, 54]], 0x9db0ba, 0.6);
+  p.rect(18, 51, 94, 5, 0x3e2e24, 0.22).rect(18, 54, 94, 2, 0x3e2e24, 0.3).rect(17, 56, 96, 4, 0xf0dcb4, 0.16);
+  // cushion at the end, a head's worth of dent in it
+  p.glow(32, 57, 15, 5, 0x3a2a20, 0.45, 0.8); p.poly([[20, 46], [25, 42], [42, 45], [45, 55], [39, 60], [21, 59]], 0x8fa3b0); p.poly([[20, 46], [25, 42], [42, 45], [38, 48], [24, 48]], 0xb2c2c8, 0.7);
+  const faces = [], wool = (x, y) => mix(((x + y * 0.3) % 9) < 1.4 ? 0xe0d2ae : ((x + y * 0.3) % 9) < 5 ? 0x6f7f9c : 0x7f8fa6, y > 57 ? 0x3e465c : 0xc4ccd0, y > 57 ? 0.25 : clamp((52 - y) / 22));
+  if (people) {
+    p.glow(60, 58, 34, 7, 0x2e2018, 0.5, 0.8);
+    p.ellipse(89, 57.6, 4.2, 2.6, 0xe6dccb).ellipse(92, 58.4, 2.8, 2, 0xd4c8b4); // socks
+    p.poly([[42, 54], [44, 47], [50, 43.5], [58, 43.6], [66, 41.4], [73, 42.6], [80, 48], [87, 54], [90, 58], [88, 61], [80, 60.5], [76, 68], [66, 70], [54, 67.5], [47, 61], [42, 59]], wool);
+    p.poly([[66, 41.4], [73, 42.6], [80, 48], [87, 54], [90, 58], [82, 57], [74, 50]], 0x3e465c, 0.28); p.poly([[50, 52], [64, 50], [76, 54], [70, 56.6], [56, 56]], 0x3e465c, 0.22); // knees drawn up
+    for (let x = 53; x < 77; x += 2) p.rect(x, 68 - Math.abs(x - 65) * 0.12, 0.8, 2.6, 0xd8caa6); // fringe
+    p.limb(44, 52, 3.2, 47, 58, 2.8, 0x9a6a5c); p.limb(47, 58, 2.6, 46.4, 66, 2, 0x8a5c50); p.ellipse(46.4, 69, 1.7, 2.3, SKIN); // one arm has slipped off the edge
+    p.ellipse(34, 49.5, 6.4, 5.6, 0x74502f, 1, 0.2); p.ellipse(36, 51.4, 4.9, 4.4, SKIN, 1, 0.3); p.ellipse(32.4, 46.8, 5.4, 3, 0x7f5a36, 1, -0.3); p.ellipse(31, 45.6, 2.4, 1, 0xffe6b8, 0.22);
+    faces.push([36.4, 51.8, 3.9]);
+  } else { p.poly([[80, 40], [92, 38.6], [96, 56], [94, 66], [82, 66]], wool); p.poly([[88, 39], [92, 38.6], [96, 56], [94, 66], [89, 66]], 0x3e465c, 0.25); } // folded over the back, afterwards
+  for (const [x, y] of [[62, 86], [69, 86.6]]) { p.ellipse(x + 1, y + 1.4, 4, 1.4, 0x2e2018, 0.5); p.ellipse(x, y, 3.4, 1.7, 0x5c4234); p.ellipse(x - 0.8, y - 0.6, 1.7, 0.8, 0x2c1f18); } // shoes, put side by side
   p.glow(120, 26, 60, 60, 0xffdca0, 0.5, 1); p.glow(0, 56, 52, 60, 0x90a8d0, 0.42, 1); // lamp one side, television the other
-  return develop(p, r, { faces: [face], warm: [1.08, 1.02, 0.94], fade: 0.12 });
+  return develop(p, r, people ? { faces, warm: [1.08, 1.02, 0.94], fade: 0.12 } : BLANK);
 }
+export const photo_2 = () => asleep(true);
+export const photo_blank_2 = () => asleep(false);
 
-/** The garden. Sheets on the line, and somebody behind them. */
-export function photo_3() {
+/** The garden. Beans, sunflowers, a blue bucket. A sheet on the line, and somebody behind it. */
+function garden(people) {
   const r = rng('photo3'), p = snapshot(0xc8d0cc), n = noise(r, 5, 4);
   p.each((c, x, y) => { [c[0], c[1], c[2]] = ramp([0xb4c4c8, 0xd6d8c6, 0xefe0b8], y / 34 + n(x / PW, y / PH) * 0.1); });
   tree(p, r, 108, 48, 56, 64, [0x5e4c38, 0x5c6c42, 0x75824c, 0x93995c, 0xb0ae70], 46); tree(p, r, 2, 46, 34, 40, [0x5e4c38, 0x66744a, 0x828e58, 0xa2a66c], 24);
@@ -261,29 +276,41 @@ export function photo_3() {
   p.rect(0, 50, PW, 46, (x, y) => mix(0xa6ab68, 0x76864a, clamp((y - 50) / 40)));
   for (let i = 0; i < 320; i++) { const y = 51 + r() ** 1.4 * 45; p.rect(r() * PW, y, 0.5 + (y - 50) * 0.03, 1 + (y - 50) * 0.05, r() < 0.5 ? 0x929e58 : 0x64743e, 0.45); }
   // legs under the washing, then the washing
-  for (const [x, w] of [[78, 1], [85, 1]]) { p.limb(x, 58, 1.7, x, 69, 1.4, SKIN_D); p.ellipse(x - 0.6, 70, 2.5, 1.2, 0x6a5244); }
-  p.glow(84, 71, 24, 3, 0x3c4426, 0.5, 0.8);
+  if (people) for (const x of [78, 85]) { p.limb(x, 58, 1.7, x, 69, 1.4, SKIN_D); p.ellipse(x - 0.6, 70, 2.5, 1.2, 0x6a5244); }
+  p.glow(84, 71, 24, 3, 0x3c4426, people ? 0.5 : 0.25, 0.8);
   p.rect(53, 14, 1.8, 54, 0x8a8078).rect(49, 15, 10, 1.4, 0x8a8078); for (let x = 54; x < PW; x += 0.34) p.rect(x, 17 + Math.sin(((x - 54) / 74) * 3.1) * 3, 0.4, 0.5, 0xe8e4d8);
   const sheetOn = (x0, x1, y1, c) => { p.poly([[x0, 18.6], [(x0 + x1) / 2, 20.4], [x1, 19.6], [x1 + 1, y1 - 1], [(x0 * 2 + x1) / 3, y1 + 1.5], [x0 - 1, y1]], c); for (let k = 1; k < 6; k++) p.poly([[x0 + ((x1 - x0) * k) / 6, 20], [x0 + ((x1 - x0) * k) / 6 + 1.4, 20], [x0 + ((x1 - x0) * k) / 6 + 2.4, y1], [x0 + ((x1 - x0) * k) / 6 - 0.5, y1]], k % 2 ? 0x9aa0a0 : 0xfffaea, 0.3); };
-  sheetOn(63, 97, 60, 0xe4dfd0); sheetOn(101, 122, 52, 0xb9c4cc);
-  p.glow(81, 34, 7, 8.5, 0x8c8478, 0.42, 0.8); p.glow(82, 53, 12, 14, 0x8c8478, 0.36, 0.6); // the light comes through
+  sheetOn(63, 97, 60, 0xe4dfd0);
+  if (people) p.glow(81, 34, 7, 8.5, 0x8c8478, 0.42, 0.8).glow(82, 53, 12, 14, 0x8c8478, 0.36, 0.6); // the light comes through
+  // sunflowers along the fence, heads turned to the light; bean rows up their canes
+  for (const [x, y, k] of [[6, 25, 1], [15, 19, 1.15], [23, 29, 0.85]]) {
+    p.limb(x + 1, 74, 0.7, x, y, 0.6, 0x5c7040); for (const [o, s] of [[16, 1], [25, -1], [34, 1]]) p.ellipse(x + s * 3.4, y + o, 3.6, 1.7, o % 2 ? 0x748a4c : 0x65793f, 1, s * -0.5);
+    for (let a = 0; a < 6.28; a += 0.45) p.limb(x + Math.cos(a) * 2 * k, y + Math.sin(a) * 2 * k, 1.1 * k, x + Math.cos(a) * 5 * k, y + Math.sin(a) * 4.8 * k, 0.5, a > 2.6 && a < 5.4 ? 0xf2cc58 : 0xdca63c); p.ellipse(x, y, 2.6 * k, 2.5 * k, 0x5e4028);
+  }
+  p.glow(113, 86, 18, 4, 0x34381e, 0.45, 0.8);
+  for (const [x0, x1] of [[100, 111], [108, 113], [118, 113.6], [126, 115]]) { p.limb(x0, 86, 0.6, x1, 42, 0.5, 0xa58a60); for (let t = 0.02; t < 0.9; t += 0.045) { const x = x0 + (x1 - x0) * t, y = 86 - 44 * t; p.ellipse(x + r.range(-2.4, 2.4), y, r.range(1.2, 2.2), r.range(0.9, 1.5), r.pick([0x5f7a40, 0x6f8c4a, 0x86a058, 0x4f6636])); if (r() < 0.3) p.rect(x + r.range(-2, 2), y, 0.7, 3.4, 0x9ab05c); } }
   // flower bed and the one kneeling
   p.ellipse(24, 78, 34, 9, 0x6a5038); p.ellipse(22, 76.6, 32, 7.4, 0x7c6046);
   for (let i = 0; i < 46; i++) { const x = r.range(-6, 54), y = r.range(69, 83); p.rect(x, y - 3, 0.7, 4, 0x5e7040); p.ellipse(x, y - 3.4, r.range(1, 1.9), r.range(0.9, 1.6), r.pick([0xc8685c, 0xe0b45c, 0xe6d6cc, 0xb27a9c, 0x73844c])); }
-  const x = 37, y = 76;
-  p.glow(x + 5, y + 3, 20, 4, 0x34381e, 0.5, 0.8);
-  p.limb(x + 5, y - 9, 5, x - 4, y, 3.6, 0x66708a); p.limb(x - 4, y, 3.2, x + 8, y + 1.4, 2.8, 0x525c74); p.ellipse(x + 10, y + 1, 2.8, 1.7, 0x7a5a42); // folded legs
-  p.poly([[x + 11, y - 9], [x + 9.5, y - 21], [x + 3, y - 26], [x - 4, y - 24], [x - 5, y - 18], [x - 1, y - 7]], 0xd2a55a); p.poly([[x + 11, y - 9], [x + 9.5, y - 21], [x + 5, y - 25], [x + 4, y - 9]], 0xa67e42, 0.7);
-  p.limb(x - 3, y - 21, 2.8, x - 9, y - 12, 2.2, 0xc49850); p.limb(x - 9, y - 12, 1.9, x - 13, y - 4, 1.6, SKIN); p.ellipse(x - 13.4, y - 3.4, 1.9, 1.7, SKIN);
-  const hx = x - 6, hy = y - 31; // under a hat
-  p.ellipse(hx, hy, 4.7, 5.7, SKIN); p.ellipse(hx + 2.6, hy + 1, 3, 5, 0x6b4a30); p.ellipse(hx + 0.4, hy - 3.4, 9, 2.7, 0xdfc890, 1, 0.12); p.ellipse(hx + 1, hy - 5.8, 5, 3.6, 0xe9d6a4); p.poly([[hx - 4, hy - 5], [hx + 6, hy - 4], [hx + 6, hy - 2.8], [hx - 4, hy - 3.8]], 0x9a5c50);
-  p.ellipse(8, 68, 6, 4, 0x8d9a9c); p.rect(3, 62, 10, 6, 0x9caaa8); p.limb(13, 65, 0.8, 19, 60, 0.7, 0x8d9a9c); // watering can
+  const faces = [];
+  if (people) {
+    const x = 37, y = 76;
+    p.glow(x + 5, y + 3, 20, 4, 0x34381e, 0.5, 0.8);
+    p.limb(x + 5, y - 9, 5, x - 4, y, 3.6, 0x66708a); p.limb(x - 4, y, 3.2, x + 8, y + 1.4, 2.8, 0x525c74); p.ellipse(x + 10, y + 1, 2.8, 1.7, 0x7a5a42); // folded legs
+    p.poly([[x + 11, y - 9], [x + 9.5, y - 21], [x + 3, y - 26], [x - 4, y - 24], [x - 5, y - 18], [x - 1, y - 7]], 0xd2a55a); p.poly([[x + 11, y - 9], [x + 9.5, y - 21], [x + 5, y - 25], [x + 4, y - 9]], 0xa67e42, 0.7);
+    p.limb(x - 3, y - 21, 2.8, x - 9, y - 12, 2.2, 0xc49850); p.limb(x - 9, y - 12, 1.9, x - 13, y - 4, 1.6, SKIN); p.ellipse(x - 13.4, y - 3.4, 1.9, 1.7, SKIN);
+    const hx = x - 6, hy = y - 31; faces.push([hx - 0.6, hy + 1.6, 4]); // under a hat
+    p.ellipse(hx, hy, 4.7, 5.7, SKIN); p.ellipse(hx + 2.6, hy + 1, 3, 5, 0x6b4a30); p.ellipse(hx + 0.4, hy - 3.4, 9, 2.7, 0xdfc890, 1, 0.12); p.ellipse(hx + 1, hy - 5.8, 5, 3.6, 0xe9d6a4); p.poly([[hx - 4, hy - 5], [hx + 6, hy - 4], [hx + 6, hy - 2.8], [hx - 4, hy - 3.8]], 0x9a5c50);
+  }
+  p.ellipse(55, 85.4, 7, 2.2, 0x34381e, 0.5); p.poly([[48.6, 74], [59.4, 74], [57.6, 85], [50.4, 85]], 0x4a7db4); p.poly([[55, 74], [59.4, 74], [57.6, 85], [54.4, 85]], 0x35608f, 0.8); p.ellipse(54, 74, 5.4, 1.6, 0x78a4cc); p.ellipse(54, 74.2, 4.4, 1.1, 0x2c4c70); p.path([[49, 73], [50, 69], [54, 67], [58, 69], [59, 73]], 0xc8ccc4, 0.8); // the bucket
   p.glow(20, 6, 74, 44, 0xfff0c0, 0.42, 1);
-  return develop(p, r, { faces: [[hx - 0.6, hy + 1.6, 4]], warm: [1.04, 1.0, 0.8], leak: [0, 10, 40, 34, 0xffd890, 0.35, 1] });
+  return develop(p, r, { ...(people ? { faces, warm: [1.04, 1.0, 0.86] } : BLANK), leak: [0, 10, 40, 34, 0xffd890, 0.35, 1] });
 }
+export const photo_3 = () => garden(true);
+export const photo_blank_3 = () => garden(false);
 
-/** The beach out of season. Two lines of footprints and one person, a long way off. */
-export function photo_4() {
+/** The beach out of season. Two lines of footprints down to the water, and one person, very far out. */
+function beach(people) {
   const r = rng('photo4'), p = snapshot(0xc9ccc8), n = noise(r, 5, 9), hz = 41;
   p.each((c, x, y) => {
     let k; const v = n(x / PW, y / PH);
@@ -297,13 +324,13 @@ export function photo_4() {
   p.poly([[0, 34], [10, 32], [26, 38], [40, 41.5], [0, 41.5]], 0xa7a99c, 0.8); // headland
   p.poly([[128, 58], [118, 62], [104, 74], [96, 96], [128, 96]], 0xbba67e); // dune, grass
   for (let i = 0; i < 80; i++) { const x = r.range(100, 130), y = r.range(62, 98); p.limb(x, y, 0.4, x - r.range(1, 6), y - r.range(5, 12), 0.15, r.pick([0x8c8a58, 0xa49c66, 0x74764a]), 0.8); }
-  // the figure, coat blown to one side
-  const fx = 79, fy = 60;
-  p.poly([[fx, fy], [fx + 1.4, fy], [fx - 17, fy + 3], [fx - 18, fy + 2]], 0x7a6a56, 0.35);
-  p.rect(fx - 1.2, fy - 5, 1, 5, 0x453f42).rect(fx + 0.4, fy - 5, 1, 5, 0x453f42); p.poly([[fx - 1.8, fy - 11], [fx + 1.8, fy - 11], [fx + 4.4, fy - 3.6], [fx + 2, fy - 4], [fx - 2, fy - 4]], 0xa4473e); p.poly([[fx + 0.4, fy - 11], [fx + 1.8, fy - 11], [fx + 4.4, fy - 3.6], [fx + 1, fy - 4]], 0x7c342f); p.ellipse(fx, fy - 12.8, 1.8, 2, 0x5a3f2f);
+  const fx = 88, fy = 49.6;
+  if (people) { p.rect(fx - 1, fy, 2.6, 2.2, 0x6a6458, 0.45); p.rect(fx - 0.9, fy - 5, 2.2, 4, 0x9a4840).rect(fx - 0.7, fy - 1.4, 1.8, 1.6, 0x453f42); p.ellipse(fx + 0.2, fy - 6, 1, 1.1, 0x4e3828); } // up to the knees, still going
   // two of you walked out
-  for (let i = 0; i < 26; i++) { const t = i / 25, q = t ** 0.55, y = 96 - q * 35.5, k = 1 - q * 0.82; for (const [o, e] of [[0, 1], [13, 0.86]]) { if (o && t > 0.72) continue; const x = 38 + q * 40 + Math.sin(q * 3) * 5 + o * k + (i % 2 ? 1.9 : -1.9) * k; p.ellipse(x, y, 1.7 * k * e, 1.1 * k * e, 0x6e5a40, 0.9); p.ellipse(x + 0.4 * k, y + 0.9 * k, 1.5 * k * e, 0.6 * k, 0xf0dfba, 0.7); } }
+  for (let i = 0; i < 26; i++) { const t = i / 25, q = t ** 0.55, y = 96 - q * 39, k = 1 - q * 0.82; for (const [o, e] of [[0, 1], [13, 0.86]]) { if (o && t > 0.6) continue; const x = 38 + q * 40 + Math.sin(q * 3) * 5 + o * k + (i % 2 ? 1.9 : -1.9) * k; p.ellipse(x, y, 1.7 * k * e, 1.1 * k * e, 0x6e5a40, 0.9); p.ellipse(x + 0.4 * k, y + 0.9 * k, 1.5 * k * e, 0.6 * k, 0xf0dfba, 0.7); } }
   for (const [x, y] of [[30, 14], [36, 11.5], [51, 18]]) { p.limb(x, y, 0.35, x - 2.4, y - 1, 0.15, 0x6d7478); p.limb(x, y, 0.35, x + 2.4, y - 1.2, 0.15, 0x6d7478); }
   p.glow(96, 26, 58, 34, 0xfff2d4, 0.45, 1);
-  return develop(p, r, { faces: [[fx - 0.5, fy - 13, 1]], warm: [1.04, 0.98, 0.84], leak: [6, 92, 40, 26, 0xe89a68, 0.35, 1] });
+  return develop(p, r, { ...(people ? { faces: [[fx - 0.4, fy - 6.4, 1]], warm: [1.04, 0.98, 0.84] } : BLANK), leak: [6, 92, 40, 26, 0xe89a68, 0.35, 1] });
 }
+export const photo_4 = () => beach(true);
+export const photo_blank_4 = () => beach(false);

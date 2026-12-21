@@ -6,11 +6,11 @@ import { rng } from './paint.js';
 
 export class DustMotes {
   /**
-   * bounds: [minX, maxX, minZ, maxZ] like the layout (then `height` is the ceiling), or [minX, maxX, minY, maxY, minZ, maxZ].
+   * bounds: { min: [x, y, z], max: [x, y, z] }, or [minX, maxX, minZ, maxZ] like the layout, floor to `height`.
    * Settable any time: .strength (0..1.5), .speed (0 = hanging still).
    */
   constructor({ rig, bounds, count = 120, height = 2.4 }) {
-    const [x0, x1, y0, y1, z0, z1] = bounds.length === 6 ? bounds : [bounds[0], bounds[1], 0.05, height, bounds[2], bounds[3]];
+    const [[x0, y0, z0], [x1, y1, z1]] = Array.isArray(bounds) ? [[bounds[0], 0.05, bounds[2]], [bounds[1], height, bounds[3]]] : [bounds.min, bounds.max];
     const r = rng('motes'), at = new Float32Array(count * 3), odd = new Float32Array(count * 4);
     for (let i = 0; i < count; i++) { at.set([r(), r(), r()], i * 3); odd.set([r.range(-1, 1), r.range(-1, 1), r.range(0.35, 1), r() * 6.28], i * 4); }
     const g = new THREE.BufferGeometry();

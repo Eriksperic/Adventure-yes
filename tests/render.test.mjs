@@ -32,7 +32,7 @@ test('every texture paints: sane size, right length, a small 15-bit palette', ()
 });
 
 test('photos are big enough to look at full screen, and share one shape', () => {
-  for (const n of ['photo_0', 'photo_1', 'photo_2', 'photo_3', 'photo_4', 'photo_blank']) { const { width, height } = getPixels(n); assert.deepEqual([width, height], [128, 96], n); }
+  for (const n of ['photo_0', 'photo_1', 'photo_2', 'photo_3', 'photo_4', 'photo_blank', 'photo_blank_0', 'photo_blank_4']) { const { width, height } = getPixels(n); assert.deepEqual([width, height], [128, 96], n); }
 });
 
 test('painting is deterministic', () => {
@@ -103,6 +103,7 @@ test('motes and mirror build without a GPU', () => {
   const rig = new LightRig(); rig.addLight({ id: 'a', position: [1, 2, 1] });
   const m = new DustMotes({ rig, bounds: [0, 6, 0, 5], count: 50 }); m.update(0.016, 1);
   assert.deepEqual(m.uniforms.uSpan.value.toArray().map((v) => +v.toFixed(2)), [6, 2.35, 5]); assert.equal(m.object.geometry.attributes.position.count, 50);
+  assert.deepEqual(new DustMotes({ rig, bounds: { min: [1, 0.5, 2], max: [2, 2, 4] }, count: 5 }).uniforms.uSpan.value.toArray(), [1, 1.5, 2]);
   const mirror = new LaggingMirror({ rig, size: [0.62, 0.8], position: [1.2, 1.55, 0.03], yaw: 0 });
   assert.ok(mirror.mesh.isMesh); assert.equal(mirror.figure, null); assert.equal(mirror.fog, 0);
 });

@@ -16,6 +16,7 @@ export const TEXTURE_METRES = {
   calendar: 1, clock_face: 1, book_spines: 1, height_marks: 1, note_a: 1, note_b: 1, note_c: 1, drawing: 1, fridge_notes: 1,
   alarm_clock: 1, microwave_panel: 1, plant_leaf: 1, water: 0.4, dust: 1, stars: 1, carpet_dents: 1,
   photo_0: 1, photo_1: 1, photo_2: 1, photo_3: 1, photo_4: 1, photo_blank: 1,
+  photo_blank_0: 1, photo_blank_1: 1, photo_blank_2: 1, photo_blank_3: 1, photo_blank_4: 1, // photo_0..4 with nobody in them; photo_blank is photo_blank_1
 };
 
 const cache = new Map();
