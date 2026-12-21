@@ -193,7 +193,7 @@ export class Game {
     if (to.space === 'hall2') target.setStretch(to.door === 'bed' ? 1 : 0);
     this.enter(to.space, target.doors.find((d) => d.id === to.door).spawn);
     if (to.space === 'hall2' && to.door === 'bed') this.stretch = 1;
-    const cover = `#${this.transition.coverColor.getHexString()}`; // black, or daylight behind the closet
+    const cover = new THREE.Color(this.transition.coverColor).getStyle(); // black, or daylight behind the closet
     this.ui.fade(1, 0, cover);
     this.audio.play('door_close', { volume: 0.6 });
     this.mode = 'play';
