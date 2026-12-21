@@ -22,19 +22,19 @@ const photo = (id, picture) => ({
   run: async (g) => {
     const shown = g.changes.blankPhoto === picture ? picture.replace('photo', 'photo_blank') : picture;
     g.audio.play('paper', {});
-    const { flipped } = await g.ui.examine({ pixels: getPixels(shown), title: '', back: PHOTO_BACKS[picture] });
+    const { flipped } = await g.examine({ pixels: getPixels(shown), title: '', back: PHOTO_BACKS[picture] });
     if (flipped) g.notice(picture);
   },
 });
 
 const blankPhoto = (i) => ({
   verb: 'Look at', label: 'the photograph', priority: 0.5,
-  run: async (g) => { g.audio.play('paper', {}); await g.ui.examine({ pixels: getPixels(`photo_blank_${i}`), title: '', back: null }); g.notice('blank_photos'); },
+  run: async (g) => { g.audio.play('paper', {}); await g.examine({ pixels: getPixels(`photo_blank_${i}`), title: '', back: null }); g.notice('blank_photos'); },
 });
 
 const picture = (label, texture, fragment) => ({
   verb: 'Look at', label, priority: 0.4,
-  run: async (g) => { g.audio.play('paper', {}); await g.ui.examine({ pixels: getPixels(texture), title: '', back: null }); g.notice(fragment); },
+  run: async (g) => { g.audio.play('paper', {}); await g.examine({ pixels: getPixels(texture), title: '', back: null }); g.notice(fragment); },
 });
 
 const tap = (id) => appliance(id, 'the tap', 'faucet_squeak', async (g, on) => {
@@ -122,7 +122,7 @@ export const PROP_ACTIONS = {
     run: async (g) => {
       const position = g.worldPos('dresser');
       if (!g.isOpen('dresser')) { g.audio.play('drawer', { position }); g.setOpen('dresser', true); await g.wait(0.7); if (!g.state.flags.readList) g.say(LINES.drawerNote); return; }
-      if (!g.state.flags.readList) { g.audio.play('paper', { position }); g.flag('readList'); await g.ui.examine({ pixels: getPixels('note_c'), title: '', back: null }); g.notice('drawer'); return; }
+      if (!g.state.flags.readList) { g.audio.play('paper', { position }); g.flag('readList'); await g.examine({ pixels: getPixels('note_c'), title: '', back: null }); g.notice('drawer'); return; }
       g.audio.play('drawer', { position, pitch: 0.92 }); g.setOpen('dresser', false);
     },
   },

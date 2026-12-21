@@ -55,8 +55,18 @@ async function boot() {
 
   addEventListener('resize', () => game.resize());
   game.resize();
+  for (const id of Object.keys(game.spaces)) { game.warm(id); await new Promise((f) => setTimeout(f)); }
+  game.warmDoors();
   runTitle();
-  $('loading')?.remove();
+  loading.remove();
+
+  // If the phone cannot keep up, sharpen less: the picture is 240 lines anyway.
+  let slow = 0;
+  const watchSpeed = (dt) => {
+    slow = Math.max(0, slow + (dt > 1 / 42 ? 1 : -2));
+    if (slow < 180 || ps1.maxOutputLines <= 480) return;
+    ps1.maxOutputLines = ps1.maxOutputLines > 720 ? 720 : 480; slow = 0; game.resize();
+  };
 
   let last = performance.now();
   const frame = (now) => {
@@ -66,6 +76,7 @@ async function boot() {
     if (input.pressed('interact')) wakeAudio(); // a controller button counts as a gesture in Chrome
     game.update(dt);
     game.render();
+    watchSpeed(dt);
   };
   requestAnimationFrame(frame);
   if (new URLSearchParams(location.search).has('debug')) window.game = game;

@@ -58,6 +58,7 @@ export class PS1Renderer {
    */
   constructor(canvas, { height = 240 } = {}) {
     this.canvas = canvas;
+    this.maxOutputLines = MAX_OUTPUT_LINES; // lower it and call resize() if the phone struggles
     this.internalHeight = height;
     this.settings = { dither: 1, brightness: 1, haze: 1, ghost: 0.5, scanlines: 0.5 };
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
@@ -94,7 +95,7 @@ export class PS1Renderer {
     if (!(w > 0 && h > 0)) { if (this.width) return; w = 960; h = 432; }
     this.height = this.internalHeight;
     this.width = Math.min(this.internalHeight * 4, Math.max(2, Math.round((this.internalHeight * w) / h / 2) * 2));
-    const dpr = globalThis.devicePixelRatio || 1, k = Math.min(dpr, MAX_OUTPUT_LINES / h);
+    const dpr = globalThis.devicePixelRatio || 1, k = Math.min(dpr, this.maxOutputLines / h);
     this.renderer.setSize(Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)), false);
     const { width, height } = this, bw = Math.max(1, width >> 2), bh = Math.max(1, height >> 2);
     this.target.setSize(width, height); this._frame.setSize(width, height);

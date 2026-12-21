@@ -113,7 +113,7 @@ const scenarios = {
   },
   async silence() {
     const page = await open(); await page.start();
-    await page.evaluate(() => { for (const id of ['tv', 'ceiling_fan', 'living_lamp', 'kitchen_light', 'faucet', 'bath_faucet', 'exhaust_fan', 'stand_fan']) game.setOn(id, false); });
+    await page.evaluate(() => { for (const id of ['tv', 'ceiling_fan', 'living_lamp', 'kitchen_light', 'hall_light_a', 'hall_light_b', 'faucet', 'exhaust_fan', 'stand_fan', 'bed_ceiling']) game.setOn(id, false); });
     await page.waitForFunction(() => game.innerHum === 1, null, { timeout: 90000 }).catch(() => {}); await page.sleep(300);
     check(await has(page, 'hum'), 'only you are left humming'); await page.shot('silence'); noErrors(page); await page.context().close();
   },

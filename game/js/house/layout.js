@@ -1,5 +1,5 @@
 // The floor plan. Pure data, no three.js: the single source of truth for where everything is.
-// On a prop: `light` is the rig light that follows its on/off state, `sound` is its emitter, `switches` is what a wall switch controls.
+// On a prop: `light` is the rig light that follows its on/off state, `switches` is what a wall switch controls. Sound levels live in audio/placement.js.
 // Metres. +X east, +Z south, +Y up. An object's yaw is rotation.y and its front is +Z at yaw 0.
 // A camera at yaw 0 looks toward -Z.
 const PI = Math.PI;
@@ -22,9 +22,9 @@ const bedroomProps = (night) => [
   { id: 'bed_ceiling', prop: 'ceiling_light', pos: [2.5, CEILING, 2.4], yaw: 0, opts: { on: !night }, ...(night ? {} : { light: 'bed_light' }) },
   { id: 'alarm_clock', prop: 'alarm_clock', pos: [2.56, 0.52, 0.33], yaw: FACE.S },
   { id: 'dresser', prop: 'dresser', pos: [0.27, 0, 2.95], yaw: FACE.E, solid: [1.1, 0.5] },
-  { id: 'baby_monitor', prop: 'baby_monitor', pos: [0.27, 0.86, 2.7], yaw: FACE.E, opts: { half: night ? 'transmitter' : 'receiver' }, sound: { kind: 'baby_monitor', reach: 2.5 } },
+  { id: 'baby_monitor', prop: 'baby_monitor', pos: [0.27, 0.86, 2.7], yaw: FACE.E, opts: { half: night ? 'transmitter' : 'receiver' } },
   { id: 'calendar', prop: 'calendar', pos: [0.015, 1.6, 2.95], yaw: FACE.E },
-  { id: 'stand_fan', prop: 'stand_fan', pos: [4.6, 0, 2.45], yaw: -PI / 4, solid: [0.4, 0.4], opts: { on: true }, sound: { kind: 'stand_fan' } },
+  { id: 'stand_fan', prop: 'stand_fan', pos: [4.6, 0, 2.45], yaw: -PI / 4, solid: [0.4, 0.4], opts: { on: true } },
   { id: 'desk', prop: 'desk', pos: [3.3, 0, 4.08], yaw: FACE.N, solid: [1.1, 0.55] },
   { id: 'desk_chair', prop: 'chair', pos: [3.3, 0, 3.55], yaw: FACE.S, solid: [0.42, 0.42] },
   { id: 'drawing', prop: 'drawing', pos: [3.35, 0.745, 4.0], yaw: FACE.N },
@@ -70,31 +70,31 @@ export const LAYOUT = {
     ],
     props: [
       // living
-      { id: 'tv', prop: 'tv', pos: [0.4, 0, 2.4], yaw: FACE.E, solid: [1.1, 0.6], opts: { on: true }, light: 'tv_glow', sound: { kind: 'tv' } },
+      { id: 'tv', prop: 'tv', pos: [0.4, 0, 2.4], yaw: FACE.E, solid: [1.1, 0.6], opts: { on: true }, light: 'tv_glow' },
       { id: 'couch', prop: 'couch', pos: [3.55, 0, 2.4], yaw: FACE.W, solid: [2.1, 0.9] },
       { id: 'coffee_table', prop: 'coffee_table', pos: [2.05, 0, 2.4], yaw: FACE.W, solid: [1.0, 0.5] },
       { id: 'rug', prop: 'rug', pos: [2.1, 0.01, 2.4], yaw: FACE.W, opts: { size: [2.6, 1.8] } },
       { id: 'armchair', prop: 'armchair', pos: [0.75, 0, 0.75], yaw: PI / 4, solid: [0.8, 0.8] },
       { id: 'bookshelf', prop: 'bookshelf', pos: [2.4, 0, 0.17], yaw: FACE.S, solid: [1.1, 0.34] },
       { id: 'side_table', prop: 'side_table', pos: [3.55, 0, 3.8], yaw: FACE.W, solid: [0.5, 0.5] },
-      { id: 'living_lamp', prop: 'table_lamp', pos: [3.62, 0.55, 3.92], yaw: FACE.W, opts: { on: true }, light: 'living_lamp', sound: { kind: 'lamp', reach: 1.6 } },
+      { id: 'living_lamp', prop: 'table_lamp', pos: [3.62, 0.55, 3.92], yaw: FACE.W, opts: { on: true }, light: 'living_lamp' },
       { id: 'phone', prop: 'answering_machine', pos: [3.5, 0.55, 3.68], yaw: FACE.W },
       { id: 'plant', prop: 'plant', pos: [5.55, 0, 4.55], yaw: 0, solid: [0.45, 0.45] },
-      { id: 'ceiling_fan', prop: 'ceiling_fan', pos: [2.6, CEILING, 2.5], yaw: 0, opts: { on: true }, sound: { kind: 'ceiling_fan' } },
-      { id: 'wall_clock', prop: 'wall_clock', pos: [2.4, 2.1, 0.015], yaw: FACE.S, sound: { kind: 'clock', reach: 4 } },
+      { id: 'ceiling_fan', prop: 'ceiling_fan', pos: [2.6, CEILING, 2.5], yaw: 0, opts: { on: true } },
+      { id: 'wall_clock', prop: 'wall_clock', pos: [2.4, 2.1, 0.015], yaw: FACE.S },
       { id: 'fan_switch', prop: 'light_switch', pos: [5.985, 1.2, 1.35], yaw: FACE.W, opts: { on: true }, switches: ['ceiling_fan'] },
       // kitchen
       { id: 'counter', prop: 'counter_sink', pos: [2.6, 0, -4.08], yaw: FACE.S, solid: [3.0, 0.64] },
-      { id: 'faucet', prop: 'faucet', pos: [2.6, 0.9, -4.27], yaw: FACE.S, opts: { on: true }, sound: { kind: 'faucet' } },
+      { id: 'faucet', prop: 'faucet', pos: [2.6, 0.9, -4.27], yaw: FACE.S, opts: { on: true } },
       { id: 'stove', prop: 'stove', pos: [4.48, 0, -4.07], yaw: FACE.S, solid: [0.74, 0.66] },
-      { id: 'fridge', prop: 'fridge', pos: [0.75, 0, -4.02], yaw: FACE.S, solid: [0.7, 0.72], opts: { on: true }, sound: { kind: 'fridge' } },
+      { id: 'fridge', prop: 'fridge', pos: [0.75, 0, -4.02], yaw: FACE.S, solid: [0.7, 0.72], opts: { on: true } },
       { id: 'cabinet_l', prop: 'upper_cabinet', pos: [1.5, 1.45, -4.24], yaw: FACE.S, opts: { width: 0.8 } },
       { id: 'cabinet_r', prop: 'upper_cabinet', pos: [3.7, 1.45, -4.24], yaw: FACE.S, opts: { width: 0.8 } },
       { id: 'microwave', prop: 'microwave', pos: [3.75, 0.9, -4.15], yaw: FACE.S },
       { id: 'kitchen_table', prop: 'kitchen_table', pos: [2.0, 0, -1.55], yaw: FACE.S, solid: [1.2, 0.8] },
       { id: 'chair_a', prop: 'chair', pos: [1.65, 0, -2.2], yaw: FACE.S, solid: [0.42, 0.42] },
       { id: 'chair_b', prop: 'chair', pos: [2.45, 0, -0.85], yaw: 2.85, solid: [0.42, 0.42] },
-      { id: 'kitchen_light', prop: 'fluorescent_light', pos: [2.9, CEILING, -2.2], yaw: 0, opts: { on: true }, light: 'kitchen_light', sound: { kind: 'fluorescent', reach: 3.5 } },
+      { id: 'kitchen_light', prop: 'fluorescent_light', pos: [2.9, CEILING, -2.2], yaw: 0, opts: { on: true }, light: 'kitchen_light' },
       { id: 'kitchen_switch', prop: 'light_switch', pos: [3.65, 1.2, -0.165], yaw: FACE.N, opts: { on: true }, switches: ['kitchen_light'] },
       // hall
       { id: 'photo_0', prop: 'photo', pos: [8.0, 1.5, 3.285], yaw: FACE.N, opts: { picture: 'photo_0' } },
@@ -124,13 +124,13 @@ export const LAYOUT = {
     props: [
       { id: 'bathtub', prop: 'bathtub', pos: [2.4, 0, 0.95], yaw: FACE.W, solid: [1.7, 0.78] },
       { id: 'bath_sink', prop: 'pedestal_sink', pos: [1.2, 0, 0.25], yaw: FACE.S, solid: [0.56, 0.46] },
-      { id: 'bath_faucet', prop: 'faucet', pos: [1.2, 0.84, 0.1], yaw: FACE.S, opts: { on: false, small: true }, sound: { kind: 'faucet' } },
+      { id: 'bath_faucet', prop: 'faucet', pos: [1.2, 0.84, 0.1], yaw: FACE.S, opts: { on: false, small: true } },
       { id: 'mirror', prop: 'mirror_frame', pos: [1.2, 1.55, 0.015], yaw: FACE.S, opts: { size: [0.62, 0.8], on: true } }, // glass comes from ps1/mirror.js
       { id: 'toilet', prop: 'toilet', pos: [0.36, 0, 1.15], yaw: FACE.E, solid: [0.42, 0.68] },
       { id: 'toothbrushes', prop: 'toothbrushes', pos: [1.4, 0.86, 0.16], yaw: FACE.S },
       { id: 'bath_mat', prop: 'bath_mat', pos: [1.6, 0.01, 1.1], yaw: FACE.E },
       { id: 'towel', prop: 'towel_rail', pos: [0.015, 1.2, 1.95], yaw: FACE.E },
-      { id: 'exhaust_fan', prop: 'exhaust_fan', pos: [1.5, 2.4, 1.6], yaw: 0, opts: { on: true }, light: 'bath_light', sound: { kind: 'exhaust_fan' } },
+      { id: 'exhaust_fan', prop: 'exhaust_fan', pos: [1.5, 2.4, 1.6], yaw: 0, opts: { on: true }, light: 'bath_light' },
       { id: 'bath_switch', prop: 'light_switch', pos: [1.4, 1.2, 2.585], yaw: FACE.N, opts: { on: true }, switches: ['exhaust_fan', 'mirror'] },
     ],
   },
@@ -233,7 +233,7 @@ export const LAYOUT = {
     ],
     props: [
       { id: 'dents', prop: 'carpet_dents', pos: [2.1, 0.012, 2.4], yaw: FACE.W },
-      { id: 'empty_ceiling_fan', prop: 'ceiling_fan', pos: [2.6, CEILING, 2.5], yaw: 0, opts: { on: true }, sound: { kind: 'ceiling_fan' } },
+      { id: 'empty_ceiling_fan', prop: 'ceiling_fan', pos: [2.6, CEILING, 2.5], yaw: 0, opts: { on: true } },
       { id: 'empty_phone', prop: 'answering_machine', pos: [3.5, 0, 3.68], yaw: FACE.W }, // on the floor, still plugged in
     ],
   },

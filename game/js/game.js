@@ -5,6 +5,7 @@ import { buildSpace } from './house/space.js';
 import { DoorTransition } from './house/transition.js';
 import { Player } from './player.js';
 import { buildProp } from './props/index.js';
+import { houseEmitters } from './audio/placement.js';
 import { LaggingMirror } from './ps1/mirror.js';
 import { DustMotes } from './ps1/motes.js';
 import { globals } from './ps1/material.js';
@@ -24,7 +25,9 @@ const MOODS = {
 };
 
 /** Everything that makes a noise you could switch off. When all are off, only you are left humming. */
-const HUMS = ['tv', 'ceiling_fan', 'living_lamp', 'kitchen_light', 'faucet', 'bath_faucet', 'exhaust_fan', 'stand_fan'];
+const HUMS = ['tv', 'ceiling_fan', 'living_lamp', 'kitchen_light', 'hall_light_a', 'faucet', 'bath_faucet', 'exhaust_fan', 'stand_fan', 'bed_ceiling', 'bed_lamp'];
+/** These have no switch. They stop by themselves once everything else has. */
+const LAST_HUMS = ['fridge', 'baby_monitor', 'phone', 'hall_pipes', 'bath_pipes', 'bath_drip', 'alarm_clock'];
 const DOOR_LABELS = { front: 'the door', white: 'the door', closet: 'the closet' };
 const smooth = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 const key = (space, id) => (space === 'bed2' ? `bed2/${id}` : id); // the two bedrooms share prop ids
@@ -43,6 +46,7 @@ export class Game {
     this.time = 0; this.timers = []; this.tweens = []; this.counts = {}; this.busy = new Set(); this.target = null; this.innerHum = 0; this.humTime = 0;
     this._dir = new THREE.Vector3(); this._box = new THREE.Box3();
     for (const id of Object.keys(LAYOUT)) this._build(id);
+    for (const e of houseEmitters()) this.emitters.set(key(e.space, e.id.split('/')[1]), audio.addEmitter(e));
   }
 
   // ---- building ------------------------------------------------------------------------------------------------
@@ -61,7 +65,6 @@ export class Game {
       this.switchState.set(k, p.opts?.on ?? false);
       if (object.userData.update) space.animated.push(object);
       if (p.light) { const light = space.rig.light(p.light); this.lights.set(k, { light, base: light.intensity, level: 1, prop: p.prop }); }
-      if (p.sound) this.emitters.set(k, this.audio.addEmitter({ id: k, space: id, position: this._soundPos(p), on: p.opts?.on ?? true, ...p.sound }));
       const action = SPACE_ACTIONS[id]?.[p.id] ?? PROP_ACTIONS[p.id];
       if (action) targets.push(this._target(k, object, action));
     }
@@ -74,8 +77,6 @@ export class Game {
       targets.push({ id: `${id}/window`, action, range: action.range, priority: -0.4, center: c, box: new THREE.Box3(c.clone().sub(half), c.clone().add(half)) });
     }
     if (id === 'bath') this._addMirror(space);
-    if (id === 'bath') this.audio.addEmitter({ id: 'tub_drip', kind: 'drip', space: 'bath', position: [2.4, 0.5, 0.3], on: true, reach: 3 });
-    if (id === 'stairs') this.audio.addEmitter({ id: 'pipes', kind: 'pipes', space: 'stairs', position: [0.65, 3.4, 2.4], on: true, reach: 6 });
     for (const w of LAYOUT[id].windows) {
       if (w.view === 'frosted') continue;
       const [x, , z] = w.pos, nx = Math.sin(w.yaw), nz = Math.cos(w.yaw), r = 1.1;
@@ -88,8 +89,6 @@ export class Game {
   }
 
   _roomOf(id, [x, , z]) { return LAYOUT[id].rooms.find(({ bounds: [a, b, c, d] }) => x >= a - 0.05 && x <= b + 0.05 && z >= c - 0.05 && z <= d + 0.05)?.id; }
-
-  _soundPos(p) { const lift = { tv: 0.8, fridge: 0.6, stand_fan: 1.1 }[p.prop] ?? 0; return [p.pos[0], p.pos[1] + lift, p.pos[2]]; }
 
   _target(id, object, action, dynamic = false) {
     const box = new THREE.Box3().setFromObject(object);
@@ -105,6 +104,20 @@ export class Game {
     space.group.add(this.mirror.mesh);
     if (!frame) throw new Error('mirror frame missing');
   }
+
+  /** Draw every space and door once behind the loading screen, so nothing stutters the first time you see it. */
+  warm(id) {
+    const s = this.spaces[id], scene = new THREE.Scene(), { pos: [x, y, z], yaw } = s.doors[0].spawn;
+    scene.add(s.group);
+    const culled = []; // off-screen things too
+    s.group.traverse((o) => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
+    this.camera.position.set(x, y + 1.5, z); this.camera.rotation.set(0, yaw, 0);
+    this.ps1.render(scene, this.camera);
+    for (const o of culled) o.frustumCulled = true;
+    scene.remove(s.group);
+  }
+
+  warmDoors() { for (const style of ['front', 'white', 'closet']) { this.transition.start(style, { toward: 'main' }); this.transition.update(0.016); this.ps1.render(this.transition.scene, this.transition.camera); } }
 
   // ---- small services used by interactions.js ------------------------------------------------------------------
 
@@ -122,6 +135,9 @@ export class Game {
   wait(seconds) { return new Promise((resolve) => this.timers.push({ at: this.time + seconds, resolve })); }
 
   tween(seconds, step) { return new Promise((resolve) => this.tweens.push({ t: 0, seconds, step, resolve })); }
+
+  /** Hold something up to look at it. Whatever was being said stops. */
+  examine(o) { this.ui.caption(null); return this.ui.examine(o); }
 
   say(text) { this.ui.caption(text, 2.2 + text.length * 0.055); }
 
@@ -174,7 +190,8 @@ export class Game {
     this.player.eyeHeight = LAYOUT[id].eyeHeight;
     this.player.teleport(spawn);
     this.audio.setSpace(id, LAYOUT[id].tone);
-    this.ps1.setMood({ ...MOODS[id], haze: MOODS[id].haze }, moodSeconds);
+    this.ps1.setMood(MOODS[id], moodSeconds);
+    this.ps1.clearGhost();
   }
 
   async goThrough(spaceId, doorId) {
@@ -221,7 +238,7 @@ export class Game {
     this.props.get('phone').userData.set('blink', !this.state.flags.heardMessage);
     this.figure.userData.set('height', c.figureHeight);
     this.mirror.fog = 0.9;
-    this.audio.setInnerHum(0); this.innerHum = 0; this.humTime = 0;
+    this.audio.setInnerHum(0); this.innerHum = 0; this.humTime = 0; this._quiet = undefined;
   }
 
   /** The title screen drifts through the living room. */
@@ -248,7 +265,7 @@ export class Game {
   /** Seated on the couch, TV on. The first push of the stick stands you up. */
   async _wake() {
     this._pose([3.3, 1.02, 2.4], Math.PI / 2, -0.06);
-    const lines = this.state.visit > 1 ? LINES.wakeAgain : LINES.wake;
+    const lines = !this.isOn('tv') ? LINES.wakeDark : this.state.visit > 1 ? LINES.wakeAgain : LINES.wake;
     this.ui.fade(0, 4, '#000');
     await this.wait(2.6);
     for (const line of lines) { this.say(line); await this.wait(3.4); }
@@ -349,7 +366,7 @@ export class Game {
 
   _play(dt) {
     this.player.update(dt, this.input, this.space);
-    if (this.input.pressed('journal')) { this.ui.setPrompt(null); this.onJournal?.(); return; }
+    if (this.input.pressed('journal')) { this.ui.setPrompt(null); this.ui.caption(null); this.onJournal?.(); return; }
     if (this.spaceId === 'hall2') {
       // The far end backs away as you come toward it, then gives up.
       const t = smooth((9.2 - this.player.position.x) / 7.5);
@@ -364,9 +381,9 @@ export class Game {
 
   _listenForSilence(dt) {
     const quiet = HUMS.every((id) => !this.switchState.get(id));
-    if (quiet !== this._quiet) { this._quiet = quiet; this.humTime = 0; if (!quiet) this.emitters.get('fridge').setOn(true); }
+    if (quiet !== this._quiet) { this._quiet = quiet; this._gaveUp = false; this.humTime = 0; if (!quiet) for (const id of LAST_HUMS) this.emitters.get(id).setOn(true); }
     this.humTime += dt;
-    if (quiet && this.humTime > 3) this.emitters.get('fridge').setOn(false); // even the fridge gives up
+    if (quiet && !this._gaveUp && this.humTime > 3) { this._gaveUp = true; for (const id of LAST_HUMS) this.emitters.get(id).setOn(false); } // even the fridge gives up
     const goal = quiet && this.humTime > 9 ? 1 : 0;
     if (goal !== this.innerHum) { this.innerHum += Math.sign(goal - this.innerHum) * Math.min(Math.abs(goal - this.innerHum), dt / 5); this.audio.setInnerHum(this.innerHum); }
     if (this.innerHum === 1 && !this.state.has('hum')) this.notice('hum');
