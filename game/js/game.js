@@ -142,7 +142,7 @@ export class Game {
   say(text) { this.ui.caption(text, 2.2 + text.length * 0.055); }
 
   notice(id) {
-    if (this.state.notice(id)) { this.audio.play('fragment', { volume: 0.8 }); this.ui.toast('Written down'); this.input.rumble(0.15, 90); }
+    if (this.state.notice(id)) { this.audio.play('fragment', { volume: 0.8 }); this.ui.toast('Written down', 3.2, this.state.fragments.length < 4 ? 'journal' : null); this.input.rumble(0.15, 90); }
     this.say(FRAGMENTS[id].text);
   }
 
@@ -348,6 +348,7 @@ export class Game {
     else if (this.mode === 'scene') this._stage(dt);
     else if (this.mode === 'title') this._drift();
     if (this.mode !== 'play' || this.ui.modal) this._setTarget(null);
+    this.ui.setWalking(this.mode === 'play');
 
     this._animate(dt);
     const p = this.camera.position;

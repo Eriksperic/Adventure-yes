@@ -97,7 +97,9 @@ uniform float uAffine; uniform vec3 uFogColor; uniform vec2 uFogRange; uniform f
 varying vec2 vUv; varying vec3 vUvW; varying vec3 vLight; varying float vDepth;
 void main() {
   vec2 affineUv = vUvW.xy / vUvW.z;
-  vec4 tex = mix(vec4(1.0), texture2D(map, mix(vUv, affineUv, uAffine), -0.7), uHasMap);
+  // Up close a wall cell spans half the screen and full warping tears its pattern apart, so the warp eases in with distance.
+  float warp = uAffine * (0.15 + 0.85 * smoothstep(0.5, 2.6, vDepth));
+  vec4 tex = mix(vec4(1.0), texture2D(map, mix(vUv, affineUv, warp), -0.7), uHasMap);
   if (tex.a < uAlphaTest) discard;
   vec3 c = tex.rgb * uColor * vLight;
   float fog = smoothstep(uFogRange.x, uFogRange.y, vDepth) * uFogAmount;

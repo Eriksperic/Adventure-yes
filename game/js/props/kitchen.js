@@ -190,10 +190,10 @@ export function fridge(rig, { on = false, open = 0 } = {}) {
   const shelves = [0.42, 0.72];
   for (const y of shelves) { s.box({ size: [xi * 2, 0.012, F - zi - 0.04], at: [0, y, (F + zi) / 2 - 0.02], faces: 'YZy', color: 0xb8c8c0, ...E }); s.box({ size: [xi * 2, 0.016, 0.01], at: [0, y - 0.002, F - 0.04], faces: 'Z', color: 0x8ca09c, ...E }); }
   s.box({ size: [xi * 2 - 0.02, 0.17, F - zi - 0.05], at: [0, y0 + 0.01, (F + zi) / 2 - 0.02], faces: 'ZY', color: 0xc0d0c4, ...E }); s.box({ size: [0.16, 0.016, 0.012], at: [0, y0 + 0.13, F - 0.04], color: 0x8ca09c, ...E });
-  // almost nothing to eat: a carton, half a jar, one egg
+  // almost nothing to eat: a carton, half a jar, half a lemon
   s.box({ size: [0.085, 0.17, 0.085], at: [0.21, 0.732, -0.06], rot: [0, 0.3, 0], color: 0xe8e8e4, per: { Z: { color: 0x88a8c8 } }, ...E }); s.box({ size: [0.085, 0.05, 0.085], at: [0.21, 0.902, -0.06], rot: [0, 0.3, 0], taper: 0.15, color: 0xd8dcdc, ...E });
   s.lathe([[0.04, 0, 0x8c4838], [0.042, 0.05, 0x8c4838], [0.042, 0.08, 0xc8d0c4], [0.036, 0.09, 0xb0a060], [0.036, 0.11, 0xb0a060], [0, 0.112, 0xc8b870]], { sides: 8, at: [-0.2, 0.432, -0.08], ...E });
-  s.lathe([[0, 0], [0.02, 0.012], [0.02, 0.026], [0, 0.046]], { sides: 7, at: [0.14, 0.43, 0.04], color: 0xe8d0b0, ...E });
+  s.lathe([[0, 0, 0xd8a828], [0.024, 0.012, 0xe4b830], [0.03, 0.032, 0xf0c838], [0.026, 0.0325, 0xf8f0c8], [0.023, 0.0325, 0xf4dc70], [0, 0.034, 0xf8e898]], { sides: 9, at: [0.15, 0.442, 0.06], rot: [0.5, 0, -0.2], ...E });
   const box = s.done(); inside.add(box);
   // the shelf of notes: stacked, leaning, one propped where the milk should be
   const ASPECT = { note_a: 0.8, note_b: 0.8, note_c: 1.43 };
@@ -280,4 +280,14 @@ export function chair(rig) {
   b.surf(4, 1, (u, v) => { const U = u * 2 - 1; return [U * 0.185, 0.88 + 0.02 * (1 - U * U), -0.186 - 0.02 * (1 - U * U) - v * 0.02]; }, { w: 0.4, h: 0.02, tex: W });
   for (let i = -2; i <= 2; i++) b.tube([[i * 0.05, y + 0.01, -0.15], [i * 0.062, 0.8, -0.205]], 0.0085, { sides: 4, tex: W, color: 0xdcc8b0, caps: false });
   return finish(b.done({ ground: 0.18, name: 'chair' }));
+}
+
+/** Where a third chair used to stand: four dents in the lino, and the scrapes of it being pushed in and out. */
+export function chair_marks(rig) {
+  const b = new Shaper(rig), flat = (x, z, w, d, color, turn = 0) => b.quad({ size: [w, d], at: [x, 0, z], rot: [-PI / 2, 0, turn], color });
+  for (const [x, z, L, turn] of [[-0.185, 0.185, 0.2, 0.08], [0.185, 0.185, 0.24, -0.05], [-0.175, -0.2, 0.15, 0.12], [0.175, -0.2, 0.18, -0.1]]) {
+    flat(x + 0.004, z - L / 2, 0.014, L, 0xa08866, turn); flat(x + 0.022, z - L * 0.4, 0.007, L * 0.7, 0xb09a78, turn * 2);
+    b.cylinder({ r: 0.028, h: 0.001, sides: 8, at: [x, 0, z], color: 0x8a7050 }); b.cylinder({ r: 0.017, h: 0.002, sides: 6, at: [x, 0, z], color: 0x54402e });
+  }
+  return finish(b.done({ name: 'chair_marks' }));
 }

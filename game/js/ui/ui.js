@@ -134,6 +134,9 @@ export class UI {
     this.input.setHint(!!text);
   }
 
+  /** False while the picture plays by itself: no crosshair then. */
+  setWalking(on) { if (on !== this._walking) { this._walking = on; this.hud.classList.toggle('is-still', !on); } }
+
   /** One line, low on the screen. Types on, stays `seconds` (or long enough to read), fades. A new one replaces it; null clears. */
   caption(text, seconds) {
     this._caption?.resolve();
@@ -152,8 +155,8 @@ export class UI {
     c.drawn = c.type.shown; this.typed.textContent = c.type.text.slice(0, c.drawn); this.rest.textContent = c.type.text.slice(c.drawn);
   }
 
-  /** A short note in the corner. */
-  toast(text, seconds = 3.2) { this._toast = seconds; this.toastEl.textContent = text; this.toastEl.classList.add('is-on'); }
+  /** A short note in the corner. `action` adds the button that goes with it. */
+  toast(text, seconds = 3.2, action = null) { this._toast = seconds; this.toastEl.replaceChildren(text, ...(action ? [glyph(action)] : [])); this.toastEl.classList.add('is-on'); }
 
   /** Covers the picture (not captions or screens). fade(1, 2) to black, fade(0, 2) back. A new fade takes over from a running one. */
   fade(opacity, seconds = 1, color = null) {
