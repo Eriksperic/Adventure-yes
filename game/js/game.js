@@ -54,7 +54,7 @@ export class Game {
     for (const p of LAYOUT[id].props) {
       const object = buildProp(p.prop, space.rig, p.opts);
       object.position.set(...p.pos); object.rotation.y = p.yaw;
-      space.group.add(object);
+      (space.roomGroups[this._roomOf(id, p.pos)] ?? space.group).add(object); // hidden along with its room
       object.updateMatrixWorld(true);
       const k = key(id, p.id);
       this.props.set(k, object);
@@ -86,6 +86,8 @@ export class Game {
     const solid = new Set(LAYOUT[id].props.map((p) => p.id));
     space.walls = space.colliders.filter((c) => !solid.has(c.id));
   }
+
+  _roomOf(id, [x, , z]) { return LAYOUT[id].rooms.find(({ bounds: [a, b, c, d] }) => x >= a - 0.05 && x <= b + 0.05 && z >= c - 0.05 && z <= d + 0.05)?.id; }
 
   _soundPos(p) { const lift = { tv: 0.8, fridge: 0.6, stand_fan: 1.1 }[p.prop] ?? 0; return [p.pos[0], p.pos[1] + lift, p.pos[2]]; }
 
@@ -191,11 +193,11 @@ export class Game {
     if (to.space === 'hall2') target.setStretch(to.door === 'bed' ? 1 : 0);
     this.enter(to.space, target.doors.find((d) => d.id === to.door).spawn);
     if (to.space === 'hall2' && to.door === 'bed') this.stretch = 1;
-    this.transition.skip();
-    this.ui.fade(1, 0, '#000');
+    const cover = `#${this.transition.coverColor.getHexString()}`; // black, or daylight behind the closet
+    this.ui.fade(1, 0, cover);
     this.audio.play('door_close', { volume: 0.6 });
     this.mode = 'play';
-    await this.ui.fade(0, 0.7, '#000');
+    await this.ui.fade(0, 0.7, cover);
     const name = `${spaceId}/${doorId}`;
     if (DOOR_LINES[name] && !this.state.flags[name]) { this.flag(name); DOOR_LINES[name](this); }
   }
@@ -417,6 +419,7 @@ export class Game {
   _animate(dt) {
     const s = this.space, t = this.time;
     s.update(dt, t);
+    s.cull(this.camera.position.x, this.camera.position.z);
     for (const o of s.animated) o.userData.update(dt, t);
     for (const m of s.extras) m.update(dt, t);
     for (const [k, l] of this.lights) {
