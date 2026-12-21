@@ -1,0 +1,111 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>audio</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 12px; background: #17141c; color: #e8dfd2; font: 15px/1.4 system-ui, sans-serif; max-width: 900px; }
+  h2 { font-size: 15px; margin: 20px 0 6px; color: #d9a866; }
+  p { margin: 4px 0 8px; color: #a89d92; }
+  button { font: inherit; color: inherit; background: #2b2634; border: 1px solid #4a4256; border-radius: 6px; padding: 9px 12px; margin: 0 4px 6px 0; touch-action: manipulation; }
+  button.on { background: #7a4f26; border-color: #d9a866; }
+  canvas { width: 100%; display: block; background: #0f0d13; border-radius: 6px; touch-action: none; }
+  label { display: flex; align-items: center; gap: 10px; margin: 6px 0; } label span { width: 90px; } input { flex: 1; }
+  #state { font: 13px ui-monospace, monospace; white-space: pre-wrap; color: #a89d92; }
+</style>
+<button id="start">Start sound</button><button id="stop">Suspend</button><button id="hush">Hush the house</button>
+<label><span>Volume</span><input id="volume" type="range" min="0" max="1" step="0.01" value="1"></label>
+<label><span>Inner hum</span><input id="hum" type="range" min="0" max="1" step="0.01" value="0"></label>
+<div id="state">Tap anywhere to start.</div>
+
+<h2>One voice at a time, one metre in front of you</h2>
+<p>Tap to switch on, tap again to hear it wind down.</p>
+<div id="solo"></div>
+
+<h2>Things under your hands</h2>
+<label><span>Position</span><input id="side" type="range" min="-3" max="3" step="0.1" value="0"></label>
+<div id="shots"></div>
+
+<h2>The house</h2>
+<p>Drag yourself around. Drag the empty part of the map to look around.</p>
+<div id="spaces"></div>
+<canvas id="map" width="900" height="520"></canvas>
+<div id="emitters"></div>
+
+<script type="module">
+import { AudioEngine } from '../js/audio/engine.js';
+import { VOICES } from '../js/audio/voices.js';
+import { SHOTS } from '../js/audio/shots.js';
+import { houseEmitters } from '../js/audio/placement.js';
+import { LAYOUT } from '../js/house/layout.js';
+
+const $ = (id) => document.getElementById(id), audio = window.audio = new AudioEngine();
+const button = (parent, text, tap) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => tap(b); parent.append(b); return b; };
+const emitters = houseEmitters().map((e) => ({ ...e, handle: audio.addEmitter(e) }));
+const me = { space: null, x: 0, y: 1.5, z: 0, yaw: 0 };
+const place = () => audio.setListener([me.x, me.y, me.z], me.yaw);
+
+addEventListener('pointerdown', () => { if (!audio.running && !$('stop').held) audio.start(); });
+$('start').onclick = () => { $('stop').held = false; audio.start(); };
+$('stop').onclick = () => { $('stop').held = true; audio.suspend(); };
+$('hush').onclick = () => audio.duck(0.95, 2.5);
+$('volume').oninput = (e) => audio.setMasterVolume(e.target.value);
+$('hum').oninput = (e) => audio.setInnerHum(e.target.value);
+
+// ---- single voices, in a space of their own
+const solo = Object.keys(VOICES).map((kind) => {
+  const handle = audio.addEmitter({ id: `solo/${kind}`, kind, space: 'solo', position: [0, 1.5, -1], on: false, volume: 1, reach: 6 });
+  return { handle, button: button($('solo'), kind, (b) => { go('solo'); handle.setOn(b.classList.toggle('on')); }) };
+});
+for (const name in SHOTS) button($('shots'), name, () => {
+  const s = +$('side').value;
+  audio.play(name, s ? { position: [me.x + Math.cos(me.yaw) * s - Math.sin(me.yaw), me.y - 0.5, me.z - Math.sin(me.yaw) * s - Math.cos(me.yaw)] } : {});
+});
+
+// ---- spaces
+const tabs = {};
+function go(id) {
+  if (me.space === id) return;
+  me.space = id;
+  for (const k in tabs) tabs[k].classList.toggle('on', k === id);
+  $('emitters').replaceChildren();
+  if (id === 'solo') Object.assign(me, { x: 0, y: 1.5, z: 0, yaw: 0 });
+  else {
+    const s = LAYOUT[id], b = s.rooms[0].bounds;
+    Object.assign(me, { x: (b[0] + b[1]) / 2, y: s.eyeHeight, z: (b[2] + b[3]) / 2, yaw: 0 });
+    for (const e of emitters) if (e.space === id) button($('emitters'), e.id.split('/')[1], (btn) => { e.on = btn.classList.toggle('on'); e.handle.setOn(e.on); }).classList.toggle('on', e.on);
+    for (const x of solo) { x.button.classList.remove('on'); x.handle.setOn(false); }
+  }
+  audio.setSpace(id, LAYOUT[id]?.tone ?? 'day');
+  place();
+}
+for (const id in LAYOUT) tabs[id] = button($('spaces'), `${id} (${LAYOUT[id].tone})`, () => go(id));
+
+// ---- map: seen from above, north (-Z) up
+const cv = $('map'), g = cv.getContext('2d');
+let view = { s: 1, x: 0, z: 0 }, drag = null;
+const sx = (x) => (x - view.x) * view.s, sz = (z) => (z - view.z) * view.s;
+function draw() {
+  requestAnimationFrame(draw);
+  g.clearRect(0, 0, cv.width, cv.height);
+  const s = LAYOUT[me.space]; if (!s) return;
+  const bs = s.rooms.map((r) => r.bounds), lo = [Math.min(...bs.map((b) => b[0])), Math.min(...bs.map((b) => b[2]))], hi = [Math.max(...bs.map((b) => b[1])), Math.max(...bs.map((b) => b[3]))];
+  view.s = Math.min(cv.width / (hi[0] - lo[0] + 1), cv.height / (hi[1] - lo[1] + 1)); view.x = (lo[0] + hi[0]) / 2 - cv.width / 2 / view.s; view.z = (lo[1] + hi[1]) / 2 - cv.height / 2 / view.s;
+  g.fillStyle = '#221d2a'; for (const b of bs) g.fillRect(sx(b[0]), sz(b[2]), (b[1] - b[0]) * view.s, (b[3] - b[2]) * view.s);
+  for (const a of s.arches) { const w = a.width / 2; if (a.axis === 'z') g.fillRect(sx(a.center - w), sz(a.from) - 2, a.width * view.s, (a.to - a.from) * view.s + 4); else g.fillRect(sx(a.from) - 2, sz(a.center - w), (a.to - a.from) * view.s + 4, a.width * view.s); }
+  g.font = '16px system-ui'; g.textAlign = 'center';
+  for (const e of emitters) if (e.space === me.space) {
+    const x = sx(e.position[0]), z = sz(e.position[2]);
+    g.beginPath(); g.arc(x, z, e.reach * view.s, 0, 7); g.strokeStyle = e.on ? '#d9a86630' : '#ffffff10'; g.stroke();
+    g.beginPath(); g.arc(x, z, 7, 0, 7); g.fillStyle = e.on ? '#d9a866' : '#5c5266'; g.fill(); g.fillText(e.id.split('/')[1], x, z - 12);
+  }
+  const x = sx(me.x), z = sz(me.z);
+  g.beginPath(); g.moveTo(x, z); g.arc(x, z, 60, -Math.PI / 2 - me.yaw - 0.5, -Math.PI / 2 - me.yaw + 0.5); g.fillStyle = '#9fc4ff40'; g.fill();
+  g.beginPath(); g.arc(x, z, 14, 0, 7); g.fillStyle = '#9fc4ff'; g.fill();
+}
+const at = (e) => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * cv.width, ((e.clientY - r.top) / r.height) * cv.height]; };
+cv.onpointerdown = (e) => { const [x, z] = at(e); cv.setPointerCapture(e.pointerId); drag = { x, move: Math.hypot(x - sx(me.x), z - sz(me.z)) < 60 }; };
+cv.onpointermove = (e) => { if (!drag) return; const [x, z] = at(e); if (drag.move) { me.x = x / view.s + view.x; me.z = z / view.s + view.z; } else me.yaw -= (x - drag.x) * 0.008; drag.x = x; place(); };
+cv.onpointerup = cv.onpointercancel = () => { drag = null; };
+
+setInterval(() => { const s = audio.stats(); $('state').textContent = `${audio.running ? 'running' : 'silent: tap to start'}   voices ${s.voices}   nodes ${s.nodes}   one-shots ${s.shots}   at ${me.x.toFixed(1)}, ${me.z.toFixed(1)}`; }, 250);
+go('main'); draw();
+</script>
