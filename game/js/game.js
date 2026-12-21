@@ -309,7 +309,7 @@ export class Game {
   async sleep() {
     if (this.mode !== 'play') return;
     this.mode = 'scene';
-    this.ui.setPrompt(null);
+    this.ui.setPrompt(null); this.ui.caption(null);
     const from = this.camera.position.clone(), yaw0 = this.camera.rotation.y, pitch0 = this.camera.rotation.x, pillow = new THREE.Vector3(1.2, 0.72, 0.5);
     let dy = Math.PI - yaw0; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
     this._pose([from.x, from.y, from.z], yaw0, pitch0);
@@ -394,7 +394,8 @@ export class Game {
     if (quiet !== this._quiet) { this._quiet = quiet; this._gaveUp = false; this.humTime = 0; if (!quiet) for (const id of LAST_HUMS) this.emitters.get(id).setOn(true); }
     this.humTime += dt;
     if (quiet && !this._gaveUp && this.humTime > 3) { this._gaveUp = true; for (const id of LAST_HUMS) this.emitters.get(id).setOn(false); } // even the fridge gives up
-    const goal = quiet && this.humTime > 9 ? 1 : 0;
+    const elsewhere = this.spaceId === 'empty' || LAYOUT[this.spaceId].tone === 'night'; // those rooms have fans of their own
+    const goal = quiet && !elsewhere && this.humTime > 9 ? 1 : 0;
     if (goal !== this.innerHum) { this.innerHum += Math.sign(goal - this.innerHum) * Math.min(Math.abs(goal - this.innerHum), dt / 5); this.audio.setInnerHum(this.innerHum); }
     if (this.innerHum === 1 && !this.state.has('hum')) this.notice('hum');
   }
