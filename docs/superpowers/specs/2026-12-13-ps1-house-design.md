@@ -77,7 +77,7 @@ just left.
 
 ## Interaction
 
-- A reticle at screen centre. Interactable objects get a dithered outline and an on-screen prompt.
+- A reticle at screen centre. Objects within reach glow softly and show an on-screen prompt.
 - Interactions: faucet on/off, fridge door, drawer, light switch, fan switch, photo (pick up and turn over), calendar, TV.
 - Each interaction plays a short, quiet sound and may add a line of handwritten-style text to a journal the player can reopen.
 

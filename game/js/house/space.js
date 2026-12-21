@@ -167,6 +167,8 @@ export function buildSpace(id) {
 
   // Evening: the same rooms a few hours later. Everything it changes, and where it started.
   const { uAmbient, uFogColor } = rig.uniforms, day = { ambient: uAmbient.value.clone(), fog: uFogColor.value.clone() }, dusk = { ambient: new THREE.Color(0x4e4560), fog: new THREE.Color(0x8a6474), sun: new THREE.Color(0xff8858), pane: new THREE.Color(0xc98a94) }, white = new THREE.Color(0xffffff);
+  let neighbour = false, evening = 0;
+  const tintPanes = () => { for (const p of panes) p.material.uniforms.uColor.value.lerpColors(white, dusk.pane, evening).multiplyScalar(neighbour && p.userData.setNeighbour ? 1 / 0.7 : 1); };
   const windowLights = rig.lights.filter((l) => l.id.includes('window')).map((light) => ({ light, intensity: light.intensity, color: light.color.clone() }));
   const rooms = layout.rooms, roomGroups = Object.fromEntries(rooms.map((r, i) => [r.id, group.children[i]])), look = sightlines(layout, roomGroups);
 
@@ -208,13 +210,13 @@ export function buildSpace(id) {
     setEvening(k) {
       uAmbient.value.lerpColors(day.ambient, dusk.ambient, k); uFogColor.value.lerpColors(day.fog, dusk.fog, k);
       for (const w of windowLights) { w.light.intensity = w.intensity * (1 - 0.5 * k); w.light.color.lerpColors(w.color, dusk.sun, k); }
-      for (const p of panes) p.material.uniforms.uColor.value.lerpColors(white, dusk.pane, k);
+      evening = k; tintPanes();
       for (const c of glowing) c.material.uniforms.uColor.value.setScalar(1 - 0.4 * k);
       rig.update();
     },
 
     /** Whether anybody is home in the house across the street. */
-    setNeighbour(home) { for (const p of panes) p.userData.setNeighbour?.(home); },
+    setNeighbour(home) { neighbour = home; for (const p of panes) p.userData.setNeighbour?.(home); tintPanes(); },
 
     /** t is seconds. Stirs the curtains. */
     update(dt, t) { for (let i = 0; i < sways.length; i++) sways[i](t); },

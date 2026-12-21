@@ -71,7 +71,10 @@ function view(night, lamp = false) {
   if (night) { p.glow(52, 58.5, 13, 11, 0xffb860, 0.4, 1.6); p.rect(51.6, 55, 0.8, 7, 0x8a5a44, 0.8).rect(48.8, 58, 6.3, 0.8, 0x8a5a44, 0.8); p.glow(52, 90, 16, 5, 0xc89058, 0.22, 1); p.rect(0, 46, W, 50, haze, 0.08); } else {
     p.rect(0, 40, W, 58, (x, y) => rgb(haze), 0.16); p.glow(100, 66, 70, 30, 0xffeec2, 0.5, 1); p.glow(64, 96, 90, 14, haze, 0.35, 1);
   }
-  if (lamp) { p.glow(38.4, 76.6, 8, 7, 0xffc878, 0.3, 1.5); p.rect(34, 72, 8.8, 9, 0xfff2a8).rect(38, 72, 0.9, 9, 0x9a7050).rect(34, 76, 8.8, 0.9, 0x9a7050); } // somebody home
+  if (lamp) { // everything but the lit window is painted 0.7 as bright; the pane makes up for it, so the window outshines the sky
+    p.each((c) => { c[0] *= 0.7; c[1] *= 0.7; c[2] *= 0.7; });
+    p.glow(38.4, 76.6, 9, 8, 0xffb860, 0.35, 1.5); p.rect(34, 72, 8.8, 9, 0xffeea0).rect(38.1, 72, 0.7, 9, 0xc89860).rect(34, 76.2, 8.8, 0.7, 0xc89860);
+  } // somebody home
   p.blur(0.5);
   return p.out({ colors: night ? 24 : 32, dither: 0.8 });
 }
