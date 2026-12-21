@@ -1,7 +1,6 @@
 // The living room: things that sat in one place long enough to leave dents.
-import * as THREE from 'three';
 import { getTexture } from '../ps1/textures.js';
-import { Shaper, finish, rounded, glow, meshOf, clamp, lerp, smooth, rand, dim, PI, TAU } from './shapes.js';
+import { Shaper, finish, rounded, glow, clamp, lerp, smooth, rand, dim, PI, TAU } from './shapes.js';
 
 // ---- TV -----------------------------------------------------------------------------------------------------------
 const SCREEN = { w: 0.53, h: 0.41, x: -0.12, y: 0.735, z: 0.232, bulge: 0.045 };
@@ -29,7 +28,8 @@ export function tv(rig, { on = false } = {}) {
   b.extrude(rounded(0.88, H, 0.012, { base: true }), 0.36, { at: [0, y0, 0.06], caps: '', tex: W, back: 0.99 });
   b.extrude(rounded(0.8, H - 0.1, 0.07, { base: true }), 0.2, { at: [0, y0 + 0.03, -0.2], back: 0.72, front: 1.04, caps: 'b', color: 0x342c28 }); // the tube's hump behind
   const F = sz - 0.012, fx = 0.44, top = y0 + H, zf = 0.22;
-  b.face([[-fx + 0.03, y0 + 0.03, 0.18], [fx - 0.03, y0 + 0.03, 0.18], [fx - 0.03, top - 0.03, 0.18], [-fx + 0.03, top - 0.03, 0.18]], { w: 1, h: 1, color: 0x14100e }); // nothing shows through the seams
+  b.face([[-fx + 0.002, y0 + 0.002, 0.18], [fx - 0.002, y0 + 0.002, 0.18], [fx - 0.002, top - 0.002, 0.18], [-fx + 0.002, top - 0.002, 0.18]], { w: 1, h: 1, color: 0x14100e }); // nothing shows through the seams
+  b.quad({ size: [0.86, H - 0.02], at: [0, y0 + H / 2, -0.115], rot: [0, PI, 0], color: 0x2a2420 });
   // front frame: veneer lip, then a dark plate the tube is set into
   const ring = (o, i, zo, zi, opt) => { for (let k = 0; k < 4; k++) { const n = (k + 1) % 4; b.face([[...o[k], zo], [...o[n], zo], [...i[n], zi], [...i[k], zi]], { w: 0.6, h: 0.03, ...opt }); } };
   const rect = (l, r, bt, tp) => [[l, bt], [r, bt], [r, tp], [l, tp]];
@@ -54,8 +54,8 @@ export function tv(rig, { on = false } = {}) {
   for (let i = 0; i < 6; i++) b.quad({ size: [0.17, 0.011], at: [0.295, y0 + 0.085 + i * 0.026, zf + 0.003], color: 0x1e1814 });
   // rabbit ears, one bent
   b.cylinder({ r: 0.055, rTop: 0.03, h: 0.035, sides: 7, at: [0.1, top, 0.02], color: 0x2a2624 });
-  b.tube([[0.09, top + 0.02, 0.02], [-0.18, top + 0.4, -0.04]], 0.006, { sides: 3, color: 0xc8c4bc });
-  b.tube([[0.11, top + 0.02, 0.02], [0.27, top + 0.24, 0.02], [0.44, top + 0.31, 0.05]], 0.006, { sides: 3, color: 0xc8c4bc });
+  b.tube([[0.09, top + 0.02, 0.02], [-0.18, top + 0.4, -0.04]], 0.0085, { sides: 3, color: 0xf0ece4 });
+  b.tube([[0.11, top + 0.02, 0.02], [0.27, top + 0.24, 0.02], [0.44, top + 0.31, 0.05]], 0.0085, { sides: 3, color: 0xf0ece4 });
   const g = b.done({ ground: 0.25 });
 
   // glass (always there) and picture (only while there is power)
@@ -194,7 +194,7 @@ export function bookshelf(rig) {
   ys.forEach((y, i) => b.box({ size: [w - t * 2, 0.024, d - 0.02], at: [0, y, 0], tex: W, faces: 'YZy', shade: (p) => (i && Math.abs(p.y - y) < 0.001 ? 0.6 : 1) }));
   // rows of spines, each another slice of the same texture (128 x 48, so 2.67 times as wide as it is high)
   const row = (x0, x1, y, hh, tint, u0, z = 0.07) => {
-    b.quad({ size: [x1 - x0, hh], at: [(x0 + x1) / 2, y + hh / 2, z], tex: 'book_spines', uvRect: [u0, 0, u0 + (x1 - x0) / (hh * 2.67), 1], color: tint });
+    b.quad({ size: [x1 - x0, hh], at: [(x0 + x1) / 2, y + hh / 2, z], tex: 'book_spines', uvRect: [u0, 0, u0 + (x1 - x0) / (hh * 2.67), 1], color: tint, shade: () => 1.3 });
     for (const [x, f] of [[x1, 'X'], [x0, 'x']]) b.box({ size: [0.004, hh * 0.7, 0.17], at: [x, y, z - 0.086], faces: f, color: 0x5c4434 });
   };
   const o = 0.024;
@@ -249,7 +249,7 @@ export function answering_machine(rig, { blink = true } = {}) {
   const b = new Shaper(rig), P = 'plastic_beige', T = (x, z, y = 0) => 0.052 + (0.1 - z) * 0.17 + y; // top slopes toward you
   const w = 0.24, x0 = -w / 2, zf = 0.1, zb = -0.1;
   // wedge body
-  b.surf(2, 2, (u, v) => [lerp(x0, -x0, u), T(0, lerp(zf, zb, v)), lerp(zf, zb, v)], { w, h: 0.2, tex: P });
+  b.surf(2, 2, (u, v) => [lerp(x0, -x0, u), T(0, lerp(zf, zb, v)), lerp(zf, zb, v)], { w, h: 0.2, tex: P, color: 0xe8dcc8 });
   b.face([[x0, 0, zf + 0.008], [-x0, 0, zf + 0.008], [-x0, T(0, zf), zf], [x0, T(0, zf), zf]], { w, h: 0.05, tex: P, color: 0xd8ccb8 });
   b.face([[-x0, 0, zb], [x0, 0, zb], [x0, T(0, zb), zb], [-x0, T(0, zb), zb]], { w, h: 0.08, tex: P, color: 0xb8ac98 });
   b.face([[-x0, 0, zf + 0.008], [-x0, 0, zb], [-x0, T(0, zb), zb], [-x0, T(0, zf), zf]], { w: 0.2, h: 0.06, tex: P, color: 0xc4b8a4 });
@@ -293,23 +293,25 @@ export function plant(rig) {
   b.lathe([[0.115, 0], [0.15, 0.22], [0.165, 0.22], [0.165, 0.27]], { sides: 9, color: 0xa8623e });
   b.lathe([[0.165, 0.27], [0.145, 0.27]], { sides: 9, color: 0xb87450 });
   b.lathe([[0, 0.235], [0.147, 0.24], [0.147, 0.27]], { sides: 9, inside: true, color: 0x32241a });
-  b.lathe([[0.18, 0.0], [0.19, 0.025], [0.17, 0.03]], { sides: 9, color: 0x8c5234 });
+  b.lathe([[0.17, 0.0], [0.19, 0.028], [0.17, 0.02, 0x74422a], [0, 0.018, 0x5c3420]], { sides: 9, color: 0x9c5c3a }); // saucer
   const stalk = (pts) => { b.tube(pts, (t) => lerp(0.013, 0.006, t), { sides: 4, color: 0x5c6a3c, caps: false }); return pts; };
   const stems = [stalk([[0.02, 0.24, 0], [0.05, 0.6, -0.02], [0.02, 0.95, -0.03], [0.05, 1.34, 0.0]]), stalk([[-0.05, 0.24, 0.03], [-0.1, 0.5, 0.05], [-0.11, 0.82, 0.05]]), stalk([[0.0, 0.24, -0.05], [0.03, 0.42, -0.08], [0.08, 0.62, -0.11]])];
-  // leaves: two bent quads each, drooping more toward the bottom
-  const leaf = (at, yaw, L, w, lift, droop, tint) => {
-    const s = Math.sin(yaw), c = Math.cos(yaw);
-    b.surf(1, 3, (u, v) => { const f = v * L * lerp(1, 0.82, droop * v), y = lift * v * L - droop * L * v * v, x = (u - 0.5) * w; return [at[0] + s * f + c * x, at[1] + y + Math.abs(u - 0.5) * 0.02, at[2] + c * f - s * x]; }, { tex: 'plant_leaf', uv: 'fit', alphaTest: 0.5, doubleSide: true, color: tint });
+  // leaves arch out of the stem and hang: a0 is the angle they leave at, a1 how far they have bent down by the tip
+  const leaf = (at, yaw, L, w, a0, a1, tint) => {
+    const s = Math.sin(yaw), c = Math.cos(yaw), n = 3, path = [[0, 0]];
+    for (let i = 0; i < n; i++) { const a = lerp(a0, a1, (i + 0.5) / n); path.push([path[i][0] + (Math.cos(a) * L) / n, path[i][1] + (Math.sin(a) * L) / n]); }
+    b.surf(1, n, (u, v) => { const k = Math.min(n - 1, Math.floor(v * n)), t = v * n - k, f = lerp(path[k][0], path[k + 1][0], t), y = lerp(path[k][1], path[k + 1][1], t), x = (u - 0.5) * w; return [at[0] + s * f + c * x, at[1] + y, at[2] + c * f - s * x]; }, { tex: 'plant_leaf', uv: 'fit', alphaTest: 0.5, doubleSide: true, color: tint });
+    return path[n][0];
   };
   const at = (pts, t) => { const f = t * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f)), k = f - i; return pts[i].map((p, j) => lerp(p, pts[i + 1][j], k)); };
   let n = 0;
-  for (const [si, count, L0] of [[0, 9, 0.27], [1, 5, 0.23], [2, 4, 0.22]]) for (let i = 0; i < count; i++, n++) {
-    const t = lerp(0.35, 1, i / (count - 1)), p = at(stems[si], t);
-    let yaw = n * 2.4, L = L0 * (0.85 + rand(n) * 0.3);
-    const ex = p[0] + Math.sin(yaw) * L, ez = p[2] + Math.cos(yaw) * L, over = Math.max(Math.abs(ex), Math.abs(ez)) / 0.175; if (over > 1) L = Math.max(0.1, L * (1 / over)); // stay clear of the walls
-    leaf(p, yaw, L, 0.13 + rand(n + 3) * 0.03, lerp(0.5, 1.5, t * rand(n + 8)), lerp(1.7, 0.7, t), n === 4 || n === 11 ? 0xd8b060 : dim(0xffffff, 0.8 + rand(n + 1) * 0.2));
+  for (const [si, count, L0] of [[0, 12, 0.32], [1, 7, 0.28], [2, 6, 0.27]]) for (let i = 0; i < count; i++, n++) {
+    const t = lerp(0.3, 1, i / (count - 1)), p = at(stems[si], t);
+    const yaw = n * 2.4, L = L0 * (0.85 + rand(n) * 0.3), room = (q, d) => (d > 0 ? 0.19 - q : 0.19 + q) / Math.max(0.01, Math.abs(d)), reach = Math.min(room(p[0], Math.sin(yaw)), room(p[2], Math.cos(yaw))) - 0.03; // stay clear of the walls
+    const up = lerp(0.2, 1.0, rand(n + 8)) * lerp(0.6, 1, t), down = -clamp(lerp(1.5, 0.7, t) + (reach < L * 0.7 ? 0.5 : 0), 0, 1.5), flat = L * 0.72;
+    leaf(p, yaw, flat > reach ? Math.max(0.11, (reach / 0.72)) : L, L * 0.6, up, down, n === 4 || n === 14 ? 0xffc868 : dim(0xffffff, 0.86 + rand(n + 1) * 0.14));
   }
-  leaf([0.1, 0.02, 0.12], 0.9, 0.13, 0.08, 0.05, 0, 0xa87840); // one has fallen
+  leaf([0.11, 0.034, 0.1], 0.5, 0.13, 0.09, 0.1, -0.3, 0xc89048); // one has fallen
   return finish(b.done({ ground: 0.12, name: 'plant' }));
 }
 

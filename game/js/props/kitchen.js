@@ -1,7 +1,7 @@
 // The kitchen: running water, a cold humming box, a table laid for nobody in particular.
 import * as THREE from 'three';
-import { Shaper, finish, rounded, glow, clamp, lerp, smooth, rand, dim, PI, TAU } from './shapes.js';
-import { mug } from './living.js';
+import { Shaper, finish, rounded, glow, clamp, lerp, smooth, rand, dim, PI } from './shapes.js';
+import {  } from './living.js';
 
 const SINK = { x0: -0.3, x1: 0.3, z0: -0.12, z1: 0.22, depth: 0.17 };
 
@@ -29,7 +29,7 @@ export function counter_sink(rig) {
   const y = top, zt = 0.32, slab = (x0, x1, z0, z1, seg) => b.face([[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], { w: x1 - x0, h: z1 - z0, seg, tex: K, uvRect: [x0 / 0.6, -z1 / 0.6, x1 / 0.6, -z0 / 0.6], shade: (p) => lerp(0.78, 1, smooth(-0.32, -0.1, p.z)) });
   for (const [z0, z1] of [[zb, SINK.z0], [SINK.z0, SINK.z1], [SINK.z1, zt]]) { slab(-W / 2, SINK.x0, z0, z1, [3, 1]); slab(SINK.x1, W / 2, z0, z1, [3, 1]); } // rows meet the sink's corners: no T-junctions to sparkle
   slab(SINK.x0, SINK.x1, zb, SINK.z0, [1, 1]); slab(SINK.x0, SINK.x1, SINK.z1, zt, [1, 1]);
-  b.box({ size: [W, 0.048, 0.016], at: [0, y - 0.045, zt - 0.008], faces: 'ZYy', color: 0xb4ac9c }); b.quad({ size: [W, 0.05], at: [0, y - 0.045, zt - 0.03], rot: [PI / 2, 0, 0], tex: K, color: 0xd0c8bc });
+  b.box({ size: [W, 0.051, 0.016], at: [0, y - 0.045, zt - 0.008], faces: 'ZYy', color: 0xb4ac9c }); b.quad({ size: [W, 0.05], at: [0, y - 0.045, zt - 0.03], rot: [PI / 2, 0, 0], tex: K, color: 0xd0c8bc });
   for (const s of [-1, 1]) b.quad({ size: [0.63, 0.045], at: [s * (W / 2 - 0.0005), y - 0.0225, 0], rot: [0, s * PI / 2, 0], color: 0xa49c8c });
   b.box({ size: [W, 0.1, 0.016], at: [0, y, zb + 0.008], faces: 'xXYZ', tex: K, color: 0xe0dcd0 });
   // steel sink

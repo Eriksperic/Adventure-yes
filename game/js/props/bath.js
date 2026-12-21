@@ -1,6 +1,5 @@
 // The bathroom: porcelain, chrome, and two toothbrushes.
-import * as THREE from 'three';
-import { Shaper, finish, rounded, glow, lerp, smooth, rand, dim, PI, TAU } from './shapes.js';
+import { Shaper, finish, rounded, glow, lerp, dim, PI, TAU } from './shapes.js';
 
 export function bathtub(rig) {
   const b = new Shaper(rig), P = 'porcelain', w = 1.68, d = 0.76, h = 0.54;
@@ -22,7 +21,7 @@ export function bathtub(rig) {
   b.tube([[-w / 2, 1.98, 0.29], [w / 2, 1.98, 0.29]], 0.012, { sides: 5, color: 0xc4c8c4, caps: false });
   // curtain, pushed to the far end; two hooks have gone
   const folds = 9, L = 0.42, x1 = w / 2 - 0.12, wave = (u) => Math.sin(u * folds * PI);
-  b.surf(folds * 2, 3, (u, v) => { const yb = lerp(1.95 - (u > 0.1 && u < 0.24 ? 0.05 : 0), 0.36, v), fl = lerp(0.75, 1, v); return [x1 - L * fl * (1 - u) - (1 - u) * v * 0.05, yb, 0.275 - v * 0.03 + wave(u) * 0.034 * (0.5 + v * 0.5)]; }, { w: 1.2, h: 1.6, tex: 'curtain', color: 0xd8e4d8, doubleSide: true, shade: (p, u) => 0.82 + 0.18 * wave(u) });
+  b.surf(folds * 2, 3, (u, v) => { const yb = lerp(1.95 - (u > 0.1 && u < 0.24 ? 0.05 : 0), 0.36, v), fl = lerp(0.75, 1, v); return [x1 - L * fl * (1 - u) - (1 - u) * v * 0.05, yb, 0.275 - v * 0.03 + wave(u) * 0.034 * (0.5 + v * 0.5)]; }, { w: 1.2, h: 1.6, tex: 'curtain', color: 0xf4fbff, doubleSide: true, shade: (p, u) => 0.82 + 0.18 * wave(u) });
   // on the edge: a bottle, soap, one small boat
   b.lathe([[0.03, 0], [0.032, 0.13], [0.016, 0.15], [0.016, 0.175, 0xe8e0d0], [0, 0.178, 0xe8e0d0]], { sides: 7, sz: 0.7, at: [0.74, h, -0.33], color: 0xc87c84 });
   b.extrude([[-0.05, 0], [0.05, 0], [0.075, 0.035], [-0.07, 0.035]], 0.05, { at: [0.3, h + 0.001, 0.335], rot: [0, 0.25, 0], caps: 'fb', color: 0xc8503c }); b.box({ size: [0.05, 0.03, 0.035], at: [0.29, h + 0.036, 0.337], rot: [0, 0.25, 0], color: 0xe8e0c8 }); b.cylinder({ r: 0.009, h: 0.03, sides: 5, at: [0.295, h + 0.066, 0.336], color: 0x3c60a0 });
@@ -54,7 +53,7 @@ export function mirror_frame(rig, { size: [w, h] = [0.62, 0.8], on = true } = {}
   const at = (p, zz) => [...p, zz], tint = [0xc8ccc8, 0xb0b4b0, 0xe4e8e4, 0xb0b4b0];
   for (let k = 0; k < 4; k++) { const j = (k + 1) % 4; b.face([at(o[k], 0), at(o[j], 0), at(o[j], z), at(o[k], z)], { w, h: z, color: dim(tint[k], 0.7) }); b.face([at(o[k], z), at(o[j], z), at(m[j], z), at(m[k], z)], { w, h: f, color: tint[k] }); b.face([at(m[k], z), at(m[j], z), at(n[j], 0.003), at(n[k], 0.003)], { w, h: 0.02, color: dim(tint[k], 0.6) }); }
   b.box({ size: [w + 0.04, 0.014, 0.1], at: [0, -y - f - 0.03, 0.05], color: 0xc8d4d0 }); for (const s of [-1, 1]) b.box({ size: [0.016, 0.03, 0.08], at: [s * (w / 2 - 0.06), -y - f - 0.05, 0.04], color: 0xb0b4b0 }); // glass shelf
-  b.box({ size: [w - 0.02, 0.09, 0.035], at: [0, y + f + 0.02, 0.0175], color: 0xd8d4c4, taper: 1 });
+  b.box({ size: [w - 0.02, 0.09, 0.035], at: [0, y + f + 0.02, 0.0175], color: 0x8c8474, taper: 1 });
   const g = b.done({ name: 'mirror_frame' }), s = new Shaper(rig), N = 4;
   for (let i = 0; i < N; i++) { const bx = (i - (N - 1) / 2) * (w * 0.235); s.lathe([[0.018, 0, 0xc8c0a8], [0.036, 0.022, 0xffe8b8], [0.036, 0.045, 0xfff6dc], [0, 0.068, 0xfffdf0]], { sides: 8, at: [bx, y + f + 0.065, 0.034], rot: [PI / 2, 0, 0], emissive: 1 }); }
   const bulbs = s.build().children[0]; g.add(bulbs);
@@ -69,10 +68,9 @@ export function toilet(rig) {
   const rs = [ov(0.115, 0.2, 0, -0.02), ov(0.105, 0.17, 0.08, -0.02), ov(0.11, 0.16, 0.2, 0.02), ov(0.175, 0.235, 0.35, 0.07), ov(0.19, 0.25, 0.39, 0.08)];
   b.surf(14, 4, (u, v) => { const f = v * 4, j = Math.min(3, Math.floor(f)), t = f - j, p = rs[j](u), q = rs[j + 1](u); return p.map((x, i) => lerp(x, q[i], t)); }, { w: 1, h: 0.45, tex: P, shade: (p, u, v) => 0.8 + 0.2 * v });
   // seat down; lid up against the tank, in a shaggy cover
-  const seat = (s, y, c, up) => b.poly(Array.from({ length: 14 }, (_, i) => ov(0.198 * s, 0.258 * s, y, 0.078)(i / 14)), { color: c });
   b.surf(14, 1, (u, v) => ov(0.2, 0.26, 0.392 + v * 0.026, 0.078)(u), { w: 1, h: 0.03, color: 0xe8e0d0 });
   const N = 14; for (let i = 0; i < N; i++) { const a = ov(0.198, 0.258, 0.418, 0.078), c = ov(0.115, 0.165, 0.416, 0.085); b.face([a(i / N), a((i + 1) / N), c((i + 1) / N), c(i / N)], { w: 0.1, h: 0.1, color: 0xf4ecdc }); }
-  b.surf(N, 1, (u, v) => ov(0.115 - v * 0.03, 0.165 - v * 0.05, 0.416 - v * 0.1, 0.085)(u).map((x, i) => x), { w: 1, h: 0.1, color: 0xd0d8d4, shade: (p, u, v) => 1 - v * 0.35 });
+  b.surf(N, 1, (u, v) => ov(0.115 - v * 0.03, 0.165 - v * 0.05, 0.416 - v * 0.1, 0.085)(u), { w: 1, h: 0.1, color: 0xd0d8d4, shade: (p, u, v) => 1 - v * 0.35 });
   b.poly(Array.from({ length: N }, (_, i) => ov(0.085, 0.115, 0.317, 0.085)(i / N)), { color: 0x9cb8bc });
   const lid = Array.from({ length: 10 }, (_, i) => { const a = (i / 9) * PI; return [Math.cos(a) * 0.19, 0.2 + Math.sin(a) * 0.19]; });
   b.extrude([[-0.15, 0], [0.15, 0], ...lid], 0.045, { at: [0, 0.425, -0.135], rot: [-0.1, 0, 0], tex: 'towel', color: 0xc88890, caps: 'fb', side: { color: 0xb07880 } });
@@ -114,6 +112,6 @@ export function towel_rail(rig) {
     const at = (u, v) => { const f = Math.min(v * 5, 4.999), j = Math.floor(f), p = path[j], q = path[j + 1], y = lerp(p[1], q[1], f - j), hang = Math.max(0, -y); return [x + (u - 0.5) * ww * (1 - hang * 0.1) + skew * hang * (v > 0.4 ? 1 : 0), y - u * skew * 0.25 * (hang > 0.02 ? 1 : 0), z + lerp(p[0], q[0], f - j) + Math.sin(u * 7 + x * 9) * 0.018 * hang]; };
     b.surf(3, 5, at, { w: ww, h: front + back, tex: 'towel', color: tint, doubleSide: true, shade: (p, u) => 0.86 + 0.14 * Math.sin(u * 7 + 1) });
   };
-  towel(-0.13, 0.3, 0.52, 0.42, 0xd8a890, 0.02); towel(0.18, 0.22, 0.33, 0.44, 0x90a8b8, -0.1);
+  towel(-0.13, 0.3, 0.52, 0.42, 0xfff4ec, 0.02); towel(0.18, 0.22, 0.33, 0.44, 0xa8c8f4, -0.1);
   return finish(b.done({ name: 'towel_rail' }));
 }

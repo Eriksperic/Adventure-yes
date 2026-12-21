@@ -1,7 +1,7 @@
 // The bedroom: two of everything, one of each used.
 import * as THREE from 'three';
 import { Shaper, finish, rounded, glow, clamp, lerp, smooth, rand, dim, PI, TAU } from './shapes.js';
-import { mug, bear } from './living.js';
+import { bear } from './living.js';
 
 export function bed(rig, { made = true, blanket = 'a' } = {}) {
   const g = new THREE.Group(); g.name = 'bed';
@@ -58,7 +58,7 @@ export function nightstand(rig) {
   for (const s of [-1, 1]) b.box({ size: [0.025, 0.4, 0.37], at: [s * 0.215, 0.095, 0], tex: W, color: 0xdcccb8, faces: 'xXzZ' });
   b.quad({ size: [0.42, 0.4], at: [0, 0.295, -0.17], color: 0x4a3828 }); b.box({ size: [0.41, 0.02, 0.36], at: [0, 0.095, 0], tex: W, color: 0xd0bca4, faces: 'YZy' });
   b.box({ size: [0.41, 0.02, 0.35], at: [0, 0.34, 0], tex: W, color: 0xb8a48c, faces: 'Zy' });
-  b.box({ size: [0.4, 0.125, 0.02], at: [0, 0.362, 0.183], tex: W, faces: 'xXYyZ' }); b.lathe([[0.008, 0], [0.019, 0.018], [0, 0.026]], { sides: 6, at: [0.012, 0.425, 0.192], rot: [PI / 2, 0, 0], color: 0xe8dcc4 });
+  b.quad({ size: [0.41, 0.16], at: [0, 0.425, 0.182], color: 0x3c2618 }); b.box({ size: [0.385, 0.118, 0.02], at: [0, 0.366, 0.185], tex: W, faces: 'xXYyZ' }); b.lathe([[0.008, 0], [0.019, 0.018], [0, 0.026]], { sides: 6, at: [0.012, 0.425, 0.192], rot: [PI / 2, 0, 0], color: 0xe8dcc4 });
   for (const x of [-1, 1]) for (const z of [-1, 1]) b.cylinder({ r: 0.014, rTop: 0.022, h: 0.1, sides: 5, at: [x * 0.2, 0, z * 0.155], rot: [z * -0.08, 0, x * 0.08], caps: '', tex: W, color: 0xc0ac94 });
   // a stack of thin books, the top one open and face down
   for (let i = 0; i < 3; i++) b.box({ size: [0.2 - i * 0.015, 0.014, 0.26 - i * 0.02], at: [-0.03, 0.115 + i * 0.014, 0.02], rot: [0, 0.1 - i * 0.12, 0], color: [0x8c4c40, 0x486878, 0xc8a050][i] });
@@ -90,12 +90,13 @@ export function dresser(rig, { open = 0 } = {}) {
   b.quad({ size: [w - 0.05, 0.03], at: [0, 0.095, zf], tex: W, uv: 'tile', color: 0xc0ac94 });
   for (const x of [-1, 1]) for (const z of [-1, 1]) b.box({ size: [0.06, 0.09, 0.06], at: [x * 0.48, 0, z * 0.18], tex: W, color: 0xc0ac94, faces: 'xXzZ', taper: 1.25 });
   // rails between the drawers; behind the top one there is an actual hollow
-  const rows = [[0.115, 0.23], [0.36, 0.22], [0.595, 0.215]];
-  for (const y of [0.35, 0.585, 0.815]) b.box({ size: [w - 0.05, 0.016, 0.02], at: [0, y - 0.004, zf - 0.01], tex: W, color: 0xb09c84, faces: 'Zy' });
+  const rows = [[0.117, 0.219], [0.363, 0.212], [0.597, 0.211]];
+  for (const y of [0.35, 0.585, 0.815]) b.box({ size: [w - 0.05, 0.016, 0.02], at: [0, y - 0.004, zf - 0.01], color: 0x3c2618, faces: 'Zy' });
+  b.quad({ size: [0.03, 0.24], at: [0, 0.47, zf + 0.0005], color: 0x3c2618 }); for (const e of [-1, 1]) b.quad({ size: [0.012, 0.72], at: [e * (w / 2 - 0.034), 0.46, zf + 0.0005], color: 0x4a3020 });
   b.quad({ size: [w - 0.06, 0.24], at: [0, 0.7, zb + 0.02], color: 0x1c1410 }); b.quad({ size: [w - 0.06, 0.42], at: [0, 0.59, -0.02], rot: [-PI / 2, 0, 0], color: 0x2c2018 });
   const front = (s, y, hh, x, ww, z, tint) => {
     s.box({ size: [ww, hh, 0.022], at: [x, y, z], tex: W, color: tint, faces: 'xXYyzZ' });
-    for (const k of ww > 0.7 ? [-1, 1] : [0]) { s.box({ size: [0.1, 0.012, 0.02], at: [x + k * 0.27, y + hh / 2 - 0.006, z + 0.022], color: 0xb09050 }); for (const e of [-1, 1]) s.box({ size: [0.02, 0.03, 0.008], at: [x + k * 0.27 + e * 0.045, y + hh / 2 - 0.015, z + 0.014], color: 0x8c7040 }); }
+    for (const k of ww > 0.7 ? [-1, 1] : [0]) { s.box({ size: [0.1, 0.012, 0.02], at: [x + k * 0.27, y + hh / 2 - 0.006, z + 0.022], color: 0xe8c878 }); for (const e of [-1, 1]) s.box({ size: [0.024, 0.036, 0.008], at: [x + k * 0.27 + e * 0.045, y + hh / 2 - 0.015, z + 0.014], color: 0x6c4c24 }); }
   };
   front(b, rows[0][0], rows[0][1], 0, w - 0.07, zf + 0.006, 0xf4e8dc); front(b, rows[1][0], rows[1][1], -0.25, 0.485, zf + 0.006, 0xffffff); front(b, rows[1][0], rows[1][1], 0.25, 0.485, zf + 0.011, 0xf0e4d8); // right one not pushed home
   b.box({ size: [0.05, 0.05, 0.01], at: [0.16, 0.565, zf + 0.012], color: 0xc8a0a0, taper: 0.6, rot: [0.15, 0, 0.2] }); // a sock caught in it
@@ -164,7 +165,8 @@ export function desk(rig) {
   const b = new Shaper(rig), W = 'wood_light', w = 1.08, d = 0.54, h = 0.745;
   b.extrude(rounded(w + 0.02, d, 0.025), 0.03, { at: [0, h - 0.015, 0], rot: [-PI / 2, 0, 0], tex: W, caps: 'fb' });
   b.box({ size: [0.34, h - 0.08, d - 0.05], at: [0.36, 0.05, 0], tex: W, color: 0xdcccb8, faces: 'xXzZ' }); b.box({ size: [0.3, 0.05, d - 0.1], at: [0.36, 0, 0], color: 0x241a14, faces: 'xXzZ' });
-  [[0.07, 0.24], [0.33, 0.17], [0.52, 0.17]].forEach(([y, hh], i) => { const z = d / 2 - 0.02 + (i === 1 ? 0.012 : 0); b.box({ size: [0.31, hh, 0.02], at: [0.36, y, z], tex: W, color: i % 2 ? 0xffffff : 0xf0e4d8, faces: 'xXYyZ' }); b.lathe([[0.008, 0], [0.018, 0.016], [0, 0.024]], { sides: 6, at: [0.36, y + hh / 2, z + 0.01], rot: [PI / 2, 0, 0], color: 0x8c5c3c }); });
+  [[0.07, 0.24], [0.335, 0.165], [0.525, 0.165]].forEach(([y, hh], i) => { const z = d / 2 - 0.02 + (i === 1 ? 0.012 : 0); b.box({ size: [0.31, hh, 0.02], at: [0.36, y, z], tex: W, color: i % 2 ? 0xffffff : 0xf0e4d8, faces: 'xXYyZ' }); b.lathe([[0.01, 0], [0.021, 0.016], [0, 0.026]], { sides: 6, at: [0.36, y + hh / 2, z + 0.01], rot: [PI / 2, 0, 0], color: 0xd8c4a0 }); });
+  b.quad({ size: [0.33, 0.66], at: [0.36, 0.39, d / 2 - 0.0235], color: 0x3c2618 });
   for (const z of [-1, 1]) b.box({ size: [0.045, h - 0.03, 0.045], at: [-w / 2 + 0.03, 0, z * (d / 2 - 0.04)], tex: W, color: 0xccb8a0, faces: 'xXzZ' });
   b.box({ size: [0.7, 0.08, 0.02], at: [-0.17, h - 0.11, d / 2 - 0.05], tex: W, color: 0xd0bca4, faces: 'zZy' }); b.box({ size: [0.7, 0.3, 0.015], at: [-0.17, h - 0.33, -d / 2 + 0.04], tex: W, color: 0xb8a48c, faces: 'zZy' });
   // crayons in a tin, some that rolled away, an eraser, a stack of clean paper, and the bear

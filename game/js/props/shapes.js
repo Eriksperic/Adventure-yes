@@ -129,6 +129,7 @@ export class Shaper extends MeshBuilder {
     const q = [[x, y0], [x, y1], [-x, y1], [-x, y0]], n = steps + 1;
     out.forEach((p, i) => { const j = (i + 1) % out.length, a = q[Math.floor(i / n)], c = q[Math.floor(j / n)], P = out[j]; // corner points share one inner corner
       this.face(a === c ? [[...a, z], [...p, T], [...P, T], [...a, z]] : [[...p, T], [...P, T], [...c, z], [...a, z]], { w: 0.2, h: 0.05, matrix: mat, ...o }); });
+    this.quad({ size: [x * 2 + inset, y1 - y0 + inset], at: [0, h / 2, T - 0.002], matrix: mat, ...o, uv: 'tile' }); // same colour behind the seams, where vertex snapping would open pinholes
     return this.quad({ size: [x * 2, y1 - y0], at: [0, h / 2, z], seg, matrix: mat, ...o, uv: 'tile' });
   }
 
@@ -226,9 +227,8 @@ export function rounded(w, h, r, { base = false, steps = 1, top = r, bottom = r 
   return pts;
 }
 
-/** Colour, emission and texture live in uniforms; these flip them without touching the geometry. */
+/** Colour and emission live in uniforms; this flips them without touching the geometry. */
 export const glow = (mesh, emissive, color = 1) => { const u = mesh.material.uniforms; u.uEmissive.value = emissive; if (typeof color === 'number') u.uColor.value.setScalar(color); };
-export const meshOf = (group, tex) => group.children.find((m) => m.isMesh && m.userData.tex === tex);
 
 /** Speed that follows its target with inertia; frame-rate independent. */
 export class Spinner {

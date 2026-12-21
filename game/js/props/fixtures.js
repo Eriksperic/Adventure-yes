@@ -2,8 +2,6 @@
 import * as THREE from 'three';
 import { Shaper, Spinner, finish, rounded, glow, lerp, smooth, clamp, rand, dim, PI, TAU } from './shapes.js';
 
-const disc = (r, n) => Array.from({ length: n }, (_, i) => { const a = (i / n) * TAU; return [Math.cos(a) * r, Math.sin(a) * r, 0]; });
-
 // ---- lights -------------------------------------------------------------------------------------------------------
 /** Eased on/off level shared by every lamp. flicker(t) may shape the first moments after switching on. */
 function lamp(g, mats, { on, warm = 0.12, cool = 0.25, off = 0.5, bright = 1, flicker = null }) {
@@ -99,11 +97,10 @@ export function ceiling_fan(rig, { on = false } = {}) {
   const r = new Shaper(rig);
   for (let i = 0; i < n; i++) {
     const rot = new THREE.Matrix4().makeRotationY((i / n) * TAU), pitch = 0.21;
-    const X = (x, y, z) => [x, y, z];
     r.box({ size: [0.045, 0.01, 0.14], at: [0, -0.112, 0.17], matrix: rot, color: brass, faces: 'xXYyZ' });
     // blade: narrow at the root, round at the tip, one of them a shade paler where it was replaced
     const L0 = 0.2, L1 = 0.66, prof = (t) => lerp(0.052, 0.078, Math.min(1, t * 2)) * (t > 0.9 ? 0.72 : 1);
-    const pt = (u, v, dy) => { const w = prof(v) * (u * 2 - 1); return X(w, -0.103 + dy - Math.sin(pitch) * w - v * v * 0.012, lerp(L0, L1, v)); };
+    const pt = (u, v, dy) => { const w = prof(v) * (u * 2 - 1); return [w, -0.103 + dy - Math.sin(pitch) * w - v * v * 0.012, lerp(L0, L1, v)]; };
     const wood = { tex: 'wood_dark', color: i === 3 ? 0xffe8cc : 0xe8d8c8 };
     for (const [v0, v1] of [[0, 0.5], [0.5, 0.9], [0.9, 1]]) {
       r.face([pt(0, v1, 0), pt(1, v1, 0), pt(1, v0, 0), pt(0, v0, 0)], { w: 0.14, h: 0.25, matrix: rot, ...wood });
@@ -135,7 +132,7 @@ export function stand_fan(rig, { on = false } = {}) {
   const R = 0.2, y = 0.1, m = new Shaper(rig);
   m.lathe([[0, -0.115], [0.045, -0.1], [0.06, -0.05], [0.056, 0.02], [0.035, 0.03]], { sides: 8, rot: [PI / 2, 0, 0], at: [0, y, 0], color: D });
   m.cylinder({ r: 0.026, h: 0.07, sides: 6, at: [0, -0.02, -0.02], caps: '', color: D });
-  m.lathe([[0, -0.012], [0.011, 0], [0.007, 0.03], [0.012, 0.04], [0, 0.044]].map(([r, h]) => [r, h]), { sides: 5, at: [0, y + 0.055, -0.06], color: 0xe8e0cc });
+  m.lathe([[0, -0.012], [0.011, 0], [0.007, 0.03], [0.012, 0.04], [0, 0.044]], { sides: 5, at: [0, y + 0.055, -0.06], color: 0xe8e0cc });
   // cage: rim band, front and back wires bulging away from the blades
   m.lathe([[R, 0.052], [R + 0.006, 0.062], [R, 0.072]], { sides: 14, rot: [PI / 2, 0, 0], at: [0, y, 0], color: P }); m.lathe([[R - 0.004, 0.052], [R - 0.004, 0.072]], { sides: 14, rot: [PI / 2, 0, 0], at: [0, y, 0], color: dim(P, 0.6), inside: true });
   const wires = 16;
@@ -192,8 +189,7 @@ export function wall_clock(rig) {
   b.lathe([[R, 0], [R + 0.012, 0.012], [R + 0.008, 0.034], [R - 0.012, 0.04]], { sides: 14, rot: [PI / 2, 0, 0], color: 0x7a5434 });
   b.lathe([[R - 0.012, 0.018], [R - 0.012, 0.04]], { sides: 14, rot: [PI / 2, 0, 0], inside: true, color: 0x4a3220 });
   const n = 14, face = Array.from({ length: n }, (_, i) => { const a = (i / n) * TAU; return [Math.sin(a) * -(R - 0.01), Math.cos(a) * (R - 0.01), 0.019]; });
-  const g0 = b;
-  g0.poly(face, { tex: 'clock_face', fit: [0, 0, 0.314, 0.314] });
+  b.poly(face, { tex: 'clock_face', fit: [0, 0, 0.314, 0.314] });
   const g = b.done({ name: 'wall_clock' }), h = new Shaper(rig), hand = (len, w, z, a, color, tail = 0.02) => h.quad({ size: [w, len + tail], at: [Math.sin(a) * (len - tail) / 2, Math.cos(a) * (len - tail) / 2, z], rot: [0, 0, -a], color });
   hand(0.066, 0.013, 0.024, (3 + 47 / 60) * TAU / 12, 0x221c18); hand(0.1, 0.009, 0.026, 47 * TAU / 60, 0x221c18); // 3:47, like the alarm clock
   g.add(h.done());
