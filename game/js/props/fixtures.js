@@ -245,5 +245,7 @@ export function thermostat(rig) {
   b.lathe([[0.044, 0.036, 0xf0e8d4], [0, 0.038, 0xf0e8d4]], { sides: 12, rot: [PI / 2, 0, 0] });
   for (let i = -3; i <= 3; i++) b.quad({ size: [0.004, 0.012], at: [Math.sin(i * 0.36) * 0.036, Math.cos(i * 0.36) * 0.036, 0.0385], rot: [0, 0, -i * 0.36], color: 0x5c5040 });
   b.quad({ size: [0.006, 0.05], at: [0.008, 0.01, 0.0395], rot: [0, 0, -0.55], color: 0xb84830 });
+  // two strips of tape across the dial and onto the case, gone yellow, one end lifting
+  for (const [y, r, L, c] of [[-0.006, 0.16, 0.13, 0xfff8dc], [-0.012, -0.32, 0.12, 0xf0e4b4]]) b.surf(5, 1, (u, v) => { const x = (u - 0.5) * L, d = Math.abs(x); return [x, (v - 0.5) * 0.021, d < 0.045 ? 0.042 : 0.042 - (d - 0.045) * 1.2 + (u > 0.99 ? 0.014 : 0)]; }, { at: [0, y, r > 0 ? 0 : 0.0015], rot: [0, 0, r], color: c, shade: (p, u, v) => (v < 0.5 ? 0.7 : 1) });
   return finish(b.done({ name: 'thermostat' }));
 }

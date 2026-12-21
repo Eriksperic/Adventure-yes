@@ -1,4 +1,4 @@
-// The bathroom: porcelain, chrome, and two toothbrushes.
+// The bathroom: porcelain, chrome, and three toothbrushes.
 import { Shaper, finish, rounded, glow, lerp, dim, PI, TAU } from './shapes.js';
 
 export function bathtub(rig) {
@@ -92,7 +92,7 @@ export function toothbrushes(rig) {
     b.tube([at(0), at(0.75), at(1)], (t) => (t < 0.4 ? 0.0065 : 0.005), { sides: 4, color: c });
     const h = at(0.9); b.box({ size: [0.013, L * 0.2, 0.02], at: [h[0] - 0.0, h[1] - L * 0.1, h[2] + 0.012], rot: [Math.atan(dz), 0, -Math.atan(dx)], color: 0xf4f0e4 });
   };
-  brush(0.42, 0.1, 0.19, 0xc84838); brush(-0.38, 0.2, 0.15, 0x3c78b8); // a large one and a small one
+  brush(0.42, 0.1, 0.2, 0xc84838); brush(-0.42, -0.05, 0.195, 0x3c78b8); brush(0.02, 0.08, 0.16, 0xf0b428); // two large ones and a short one, in front
   return finish(b.done({ name: 'toothbrushes' }));
 }
 

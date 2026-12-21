@@ -8,14 +8,14 @@ import * as bedroom from './bedroom.js';
 
 const { tv, couch, armchair, coffee_table, rug, bookshelf, side_table, answering_machine, plant, carpet_dents } = living;
 const { table_lamp, ceiling_light, fluorescent_light, light_switch, ceiling_fan, stand_fan, exhaust_fan, wall_clock, photo, height_marks, thermostat } = fixtures;
-const { counter_sink, faucet, stove, fridge, upper_cabinet, microwave, kitchen_table, chair } = kitchen;
+const { counter_sink, faucet, stove, fridge, upper_cabinet, microwave, kitchen_table, chair, chair_marks } = kitchen;
 const { bathtub, pedestal_sink, mirror_frame, toilet, toothbrushes, bath_mat, towel_rail } = bath;
 const { bed, nightstand, alarm_clock, dresser, baby_monitor, calendar, desk, drawing, stars_ceiling, figure } = bedroom;
 
 const PROPS = {
   tv, couch, armchair, coffee_table, rug, bookshelf, side_table, answering_machine, plant, carpet_dents,
   table_lamp, ceiling_light, fluorescent_light, light_switch, ceiling_fan, stand_fan, exhaust_fan, wall_clock, photo, height_marks, thermostat,
-  counter_sink, faucet, stove, fridge, upper_cabinet, microwave, kitchen_table, chair,
+  counter_sink, faucet, stove, fridge, upper_cabinet, microwave, kitchen_table, chair, chair_marks,
   bathtub, pedestal_sink, mirror_frame, toilet, toothbrushes, bath_mat, towel_rail,
   bed, nightstand, alarm_clock, dresser, baby_monitor, calendar, desk, drawing, stars_ceiling, figure,
 };

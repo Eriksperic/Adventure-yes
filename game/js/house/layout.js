@@ -27,7 +27,7 @@ const bedroomProps = (night) => [
   { id: 'stand_fan', prop: 'stand_fan', pos: [4.6, 0, 2.45], yaw: -PI / 4, solid: [0.4, 0.4], opts: { on: true } },
   { id: 'desk', prop: 'desk', pos: [3.3, 0, 4.08], yaw: FACE.N, solid: [1.1, 0.55] },
   { id: 'desk_chair', prop: 'chair', pos: [3.3, 0, 3.55], yaw: FACE.S, solid: [0.42, 0.42] },
-  { id: 'drawing', prop: 'drawing', pos: [3.35, 0.745, 4.0], yaw: FACE.N },
+  { id: 'drawing', prop: 'drawing', pos: [3.35, 0.745, 4.0], yaw: FACE.N, opts: { blueSun: night } },
   { id: 'bed_switch', prop: 'light_switch', pos: [1.62, 1.2, 4.385], yaw: FACE.N, opts: { on: true }, switches: ['bed_ceiling'] },
   ...(night ? [{ id: 'stars', prop: 'stars_ceiling', pos: [2.5, CEILING - 0.015, 2.2], yaw: 0, opts: { size: [4.6, 4] } }] : []),
 ];
@@ -94,6 +94,7 @@ export const LAYOUT = {
       { id: 'kitchen_table', prop: 'kitchen_table', pos: [2.0, 0, -1.55], yaw: FACE.S, solid: [1.2, 0.8] },
       { id: 'chair_a', prop: 'chair', pos: [1.65, 0, -2.2], yaw: FACE.S, solid: [0.42, 0.42] },
       { id: 'chair_b', prop: 'chair', pos: [2.45, 0, -0.85], yaw: 2.85, solid: [0.42, 0.42] },
+      { id: 'chair_marks', prop: 'chair_marks', pos: [2.86, 0.008, -1.55], yaw: FACE.W },
       { id: 'kitchen_light', prop: 'fluorescent_light', pos: [2.9, CEILING, -2.2], yaw: 0, opts: { on: true }, light: 'kitchen_light' },
       { id: 'kitchen_switch', prop: 'light_switch', pos: [3.65, 1.2, -0.165], yaw: FACE.N, opts: { on: true }, switches: ['kitchen_light'] },
       // hall

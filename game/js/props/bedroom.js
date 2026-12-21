@@ -179,9 +179,12 @@ export function desk(rig) {
   return finish(b.done({ ground: 0.2, name: 'desk' }));
 }
 
-export function drawing(rig) {
-  const b = new Shaper(rig);
-  b.surf(3, 3, (u, v) => { const c = Math.max(0, u - 0.6) * Math.max(0, v - 0.6); return [(u - 0.5) * 0.3, 0.004 + c * 0.16, (0.5 - v) * 0.225 + c * 0.05]; }, { tex: 'drawing', uv: 'fit', matrix: Shaper.matrix([0, 0, 0], [0, 0.09, 0]) });
+export function drawing(rig, { blueSun = false } = {}) {
+  const b = new Shaper(rig), matrix = Shaper.matrix([0, 0, 0], [0, 0.09, 0]);
+  const at = (u, v, up = 0) => { const c = Math.max(0, u - 0.6) * Math.max(0, v - 0.6); return [(u - 0.5) * 0.3, 0.004 + up + c * 0.16, (0.5 - v) * 0.225 + c * 0.05]; };
+  b.surf(3, 3, at, { tex: 'drawing', uv: 'fit', matrix });
+  // the sun (at 0.896, 0.82 of the page) gone over in blue, stroke by stroke
+  if (blueSun) for (let i = -3; i <= 3; i++) { const h = Math.sqrt(16 - i * i) * 0.0145, v0 = 0.82 + i * 0.021; b.surf(2, 1, (s, t) => at(0.896 + (s - 0.5) * 2 * h * 0.85, v0 + (t - 0.5) * 0.019 + (s - 0.5) * 0.012, 0.004), { color: i % 2 ? 0x3458a8 : 0x4670c0, matrix }); }
   return finish(b.done({ name: 'drawing' }));
 }
 
