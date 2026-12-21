@@ -75,7 +75,7 @@ export class TouchView {
       b.setAttribute('role', 'button'); b.setAttribute('aria-label', action === 'interact' ? 'Touch what you are looking at' : 'Open the journal');
       const art = doc.createElement('i'); art.style.backgroundImage = sprite(action === 'interact' ? 'hand' : 'book');
       b.append(art);
-      const set = (down) => (e) => { e.preventDefault(); b.classList.toggle('is-down', down); onButton(action, down); };
+      const set = (down) => (e) => { if (e.cancelable) e.preventDefault(); b.classList.toggle('is-down', down); onButton(action, down); };
       b.addEventListener('touchstart', set(true), { passive: false });
       b.addEventListener('touchend', set(false), { passive: false });
       b.addEventListener('touchcancel', set(false), { passive: false });

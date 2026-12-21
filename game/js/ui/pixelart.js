@@ -111,7 +111,7 @@ const ART = {
   hand: ['......oo........', '.....o##o.......', '.....o##o.......', '.....o##o.......', '.....o##ooo.....', '.....o##o##ooo..', '.ooo.o##o##o##o.', '.o##oo########o.', '.o###o########o.', '..o###########o.', '...o##########o.', '...o#########o..', '....o########o..', '....o########o..', '....oddddddddo..', '....oooooooooo..'],
   book: ['................', '..oooooooooooo..', '.o###########do.', '.o#o########do..', '.o###########do.', '.o#o##dddd###do.', '.o###########do.', '.o#o##ddddd##do.', '.o###########do.', '.o#o##ddd####do.', '.o###########do.', '.o#o#########do.', '.o###########do.', '.oddddddddddddo.', '..oooooooooooo..', '................'],
   arrow: ['oo.....', 'olo....', 'ollo...', 'olllo..', 'ollllo.', 'olllo..', 'ollo...', 'olo....', 'oo.....'],
-  phone: ['..oooooooooo....', '..o########o....', '..o#oooooo#o....', '..o#o####o#o....', '..o#o#ll#o#o....', '..o#o#ll#o#o....', '..o#o####o#o....', '..o#oooooo#o....', '..o########o....', '..o###oo###o....', '..oooooooooo....'],
+  phone: ['.oooooooooo.', 'o##########o', 'o####oo####o', 'o##########o', 'o#oooooooo#o', 'o#oooooooo#o', 'o#oooooooo#o', 'o#oooooooo#o', 'o#oooooooo#o', 'o#ooollooo#o', 'o#ooollooo#o', 'o#ooollooo#o', 'o#oooooooo#o', 'o#oooooooo#o', 'o#oooooooo#o', 'o#oooooooo#o', 'o#oooooooo#o', 'o#oooooooo#o', 'o##########o', 'o####dd####o', 'o##########o', '.oooooooooo.'],
 };
 
 const drawn = {

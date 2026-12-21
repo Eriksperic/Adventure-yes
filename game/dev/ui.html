@@ -1,0 +1,91 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>ui</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=overlays-content">
+<link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../assets/icons/icon-64.png">
+<link rel="stylesheet" href="../style.css">
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
+<canvas></canvas><div id="hands"></div><div id="ui"></div>
+<!-- ?screen=title|walk|prompt|caption|toast|examine|back|note|journal|empty|settings|ask|fade  &save=1 &bare=1 &device=gamepad|touch|keyboard  &n=entries  &mock=0 (flat picture) -->
+<script type="module">
+import { Input } from '../js/input/input.js';
+import { UI } from '../js/ui/ui.js';
+import { loadSettings } from '../js/ui/settings.js';
+import { SettingsScreen } from '../js/ui/screens.js';
+import { getPixels } from '../js/ps1/textures.js';
+
+const q = new URLSearchParams(location.search), canvas = document.querySelector('canvas');
+const settings = loadSettings(), input = new Input({ surface: canvas, touchRoot: document.querySelector('#hands'), settings });
+const ui = new UI(document.querySelector('#ui'), { input, settings });
+const log = [], sounds = [], view = { x: 0, z: 0, yaw: 0, pitch: 0 };
+ui.onSound = (n) => sounds.push(n);
+if (q.has('device')) { const d = q.get('device'); input._fallback = d; input._setDevice(d === 'gamepad' ? 'gamepad' : d); if (d === 'gamepad') input._setDevice = () => {}; }
+
+// a made-up snapshot, in case the real textures are still checkers
+function snapshot() {
+  const w = 64, h = 48, data = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let c = y < 28 ? [214 - y, 196 - y, 160] : [128, 134 - (y - 28), 92];
+    if (x > 34 && y > 10 && y < 30 && x < 58) c = x % 9 === 0 ? [150, 120, 110] : [188, 160, 140];
+    if (Math.hypot(x - 18, y - 21) < 4 || (Math.abs(x - 18) < 5 && y > 24 && y < 41)) c = y < 25 ? [232, 226, 214] : [160, 74, 66];
+    if (Math.hypot(x - 28, y - 25) < 3.4 || (Math.abs(x - 28) < 4 && y > 27 && y < 42)) c = y < 28 ? [232, 226, 214] : [70, 92, 124];
+    const n = ((x * 7 + y * 13) % 5) * 3; data.set([c[0] - n, c[1] - n, c[2] - n, 255], (y * w + x) * 4);
+  }
+  return { width: w, height: h, data };
+}
+const TITLES = ['the kitchen tap', 'two toothbrushes', 'a photo, no faces', 'thursday', 'the bed by the window', 'marks on the wall', 'a message, 0:14', 'the closet', 'four plates', 'stars'];
+const TEXTS = ['It was already running when I came in. The water is warm, as if someone had only just let go.', 'One is dry. I could not say which of them is mine.', 'Somebody has taken care to scratch out every face, but not the dog. On the back it says: summer, the good one.', 'Every page after this one is still here. Nobody has turned it over.', 'Made very neatly, by someone who does not do it often.', 'The highest line has no name beside it. It comes up to my chin.\n\nI stood against the wall for a while, to see. The pencil was still there on its string, and the string was the same green string that hangs in the kitchen, and I thought that whoever had tied it had wanted it to be found again, or had only wanted not to lose it.\n\nThere is a gap of two years near the top.'];
+const entries = Array.from({ length: +(q.get('n') ?? 7) }, (_, i) => ({ title: TITLES[i % TITLES.length], text: TEXTS[i % TEXTS.length] }));
+const BACK = 'summer, the good one.\nyou wouldn’t stop laughing long enough for me to take it.';
+
+let pressed = [], resets = 0;
+const show = {
+  title: async () => log.push(['title', await ui.title({ hasSave: q.has('save'), backdrop: !q.has('bare') })]),
+  walk: () => {},
+  prompt: () => { ui.setPrompt({ verb: 'Turn off', label: 'the tap' }); },
+  caption: () => { ui.caption(q.get('text') ?? 'The water is warm, as if someone had only just let go.', 600); ui.setPrompt({ verb: 'Turn on', label: 'the tap' }); },
+  toast: () => ui.toast('Kept in the journal', 600),
+  examine: async () => log.push(['examine', await ui.examine({ pixels: q.has('tex') ? getPixels(q.get('tex')) : snapshot(), title: 'A photo from the hall', back: BACK })]),
+  back: () => { show.examine(); ui.stack[0]._turn(); },
+  note: async () => log.push(['examine', await ui.examine({ pixels: q.has('tex') ? getPixels(q.get('tex')) : snapshot(), title: 'The calendar in the bedroom' })]),
+  journal: async () => log.push(['journal', await ui.journal(entries)]),
+  empty: async () => log.push(['journal', await ui.journal([])]),
+  settings: () => { ui.open(new SettingsScreen(ui)); },
+  ask: async () => { show.journal(); log.push(['ask', await ui.ask('Return to the title screen?', 'Stay', 'Return')]); },
+  fade: () => { ui.fade(1, 0.5, '#000'); ui.caption('For a moment the house is quiet.', 600); },
+};
+window.dev = { ui, input, settings, log, sounds, view, show, game: pressed, entries, snapshot };
+
+let render = () => {};
+if (q.get('mock') !== '0') {
+  const [THREE, { LightRig, globals }, { MeshBuilder }, { PS1Renderer }] = await Promise.all([import('three'), import('../js/ps1/material.js'), import('../js/ps1/kit.js'), import('../js/ps1/renderer.js')]);
+  const rig = new LightRig({ ambient: 0x8a7a78, fogColor: 0xe6cdb4, fogNear: 2.5, fogFar: 13 });
+  rig.addLight({ id: 'window', position: [1.6, 1.7, -1.5], color: 0xffd9a0, intensity: 1, radius: 6 });
+  const b = new MeshBuilder(rig);
+  b.quad({ size: [8, 12], rot: [-Math.PI / 2, 0, 0], at: [0, 0, -4], seg: [10, 14], tex: 'carpet_living', uv: 'tile', color: 0xb08a80 });
+  b.quad({ size: [8, 12], rot: [Math.PI / 2, 0, 0], at: [0, 2.45, -4], seg: [10, 14], color: 0xd8c8b8 });
+  b.quad({ size: [8, 2.45], at: [0, 1.22, -5], seg: [10, 4], color: 0xc8a890 });
+  b.quad({ size: [12, 2.45], at: [-3, 1.22, -4], rot: [0, Math.PI / 2, 0], seg: [14, 4], color: 0xb89888 }).quad({ size: [12, 2.45], at: [3, 1.22, -4], rot: [0, -Math.PI / 2, 0], seg: [14, 4], color: 0xb89888 });
+  b.quad({ size: [1.4, 1.1], at: [1, 1.45, -4.96], emissive: 1, color: 0xffe8c0 });
+  b.box({ size: [2, 0.8, 0.9], at: [-1.3, 0, -3.6], color: 0x6a5a78 }).box({ size: [0.5, 0.55, 0.5], at: [0.4, 0, -4.2], tex: 'wood_dark', color: 0x9a7058 }).cylinder({ r: 0.16, rTop: 0.1, h: 0.25, at: [0.4, 0.85, -4.2], emissive: 1, color: 0xffd090 });
+  b.box({ size: [1, 0.9, 0.5], at: [2.2, 0, -2.4], color: 0x7c6a60 });
+  const scene = new THREE.Scene(); scene.background = rig.uniforms.uFogColor.value; scene.add(b.build());
+  const ps1 = new PS1Renderer(canvas), camera = new THREE.PerspectiveCamera(62, ps1.aspect, 0.05, 60); camera.rotation.order = 'YXZ';
+  addEventListener('resize', () => { ps1.resize(); camera.aspect = ps1.aspect; camera.updateProjectionMatrix(); });
+  render = () => { camera.position.set(view.x, 1.5, view.z); camera.rotation.set(view.pitch, view.yaw, 0); globals.uTime.value = performance.now() / 1000; ps1.settings.brightness = settings.brightness; globals.uWobble.value = settings.wobble; ps1.render(scene, camera); };
+} else canvas.style.background = 'linear-gradient(#b89888, #6a5a58)';
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  input.update(dt); ui.update(dt);
+  if (!ui.modal) {
+    view.yaw -= input.look.x; view.pitch = Math.max(-1.2, Math.min(1.2, view.pitch + input.look.y));
+    const s = Math.sin(view.yaw), c = Math.cos(view.yaw), v = 1.7 * dt;
+    view.x += (input.move.x * c - input.move.y * s) * v; view.z -= (input.move.x * s + input.move.y * c) * v;
+    for (const a of ['interact', 'back', 'journal']) if (input.pressed(a)) pressed.push(a);
+  }
+  render(); requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+show[q.get('screen') ?? 'title']();
+window.dev.ready = true;
+</script></html>

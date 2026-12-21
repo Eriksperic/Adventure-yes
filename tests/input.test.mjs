@@ -50,6 +50,11 @@ test('losing focus or hiding the page releases every key', () => {
   }
 });
 
+test('a pad button held while the page loses focus is not pressed a second time', () => {
+  const { win, input, frame } = setup(); win.pads[0] = fakePad({ pressed: [0] }); frame(2);
+  win.dispatchEvent(ev('blur')); frame(); assert.equal(input.pressed('interact'), false);
+});
+
 test('mouse: drag looks, a click without moving interacts', () => {
   const { win, surface, input, frame } = setup();
   surface.dispatchEvent(ev('mousedown', { button: 0, clientX: 400, clientY: 200 }));
@@ -125,6 +130,17 @@ test('on a desktop, keyboard and pad can take turns', () => {
   win.pads[0] = fakePad(); frame(); assert.equal(input.device, 'gamepad');
   key('keydown', 'KeyW'); frame(); assert.equal(input.device, 'keyboard'); assert.equal(input.move.y, 1);
   key('keyup', 'KeyW'); setButtons(win.pads[0], 0); frame(); assert.equal(input.device, 'gamepad');
+});
+
+test('one B that Android reports as both a button and Back counts once, in either order', () => {
+  for (const phoneFirst of [true, false]) {
+    const { win, input, frame } = setup({ touchPoints: 5 }); win.pads[0] = fakePad(); frame(40);
+    let n = 0; const count = (k) => { for (let i = 0; i < k; i++) { frame(); n += input.pressed('back'); } };
+    if (phoneFirst) { input.systemBack(); count(2); setButtons(win.pads[0], 1); count(5); } else { setButtons(win.pads[0], 1); count(5); input.systemBack(); count(2); }
+    assert.equal(n, 1); setButtons(win.pads[0]); count(60); assert.equal(n, 1);
+    setButtons(win.pads[0], 1); count(3); assert.equal(n, 2); setButtons(win.pads[0]); count(60);
+    input.systemBack(); count(2); assert.equal(n, 3, 'and the phone button on its own still works');
+  }
 });
 
 test('rumble scales with the setting and is silent without hardware', () => {

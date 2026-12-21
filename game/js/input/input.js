@@ -38,7 +38,7 @@ export class Input {
     this._vel = { x: 0, y: 0 }; this._v = { x: 0, y: 0 }; this._rim = 0;
     this._stickDir = null;
     this._mouse = { down: false, x: 0, y: 0, sx: 0, sy: 0, far: 0, dx: 0, dy: 0 };
-    this._padBack = -1e9;
+    this._padBack = this._phoneBack = -1e9;
     this._abort = new AbortController();
     this.view = touchRoot ? new TouchView(touchRoot, (action, on) => { if (this.device === 'touch' || !on) this.actions.set(action, SOURCE.touch, on); }) : null;
     this._listen();
@@ -72,8 +72,8 @@ export class Input {
   setScreenOpen(on) { this._screen = !!on; this._applyVisible(); }
   consumeAll() { this.actions.consumeAll(); }
   setHint(on) { this.view?.hint(!!on); }
-  /** The phone's own Back button. Ignored right after the pad's B, which some Androids also report as Back. */
-  systemBack() { if (this.win.performance.now() - this._padBack > 500) this.actions.press('back'); }
+  /** The phone's own Back button. Some Androids report a pad's B as Back as well: whichever comes first counts, once. */
+  systemBack() { const t = this.win.performance.now(); if (t - this._padBack > 500) { this._phoneBack = t; this.actions.press('back'); } }
 
   // ---- once per frame
 
@@ -97,7 +97,7 @@ export class Input {
 
   _readPad(r, dt) {
     const a = this.actions;
-    if (r.back && !a.held('back')) this._padBack = this.win.performance.now();
+    if (r.back && !a.held('back')) { this._padBack = this.win.performance.now(); if (this._padBack - this._phoneBack < 300) a.hold('back', SOURCE.pad); }
     a.set('interact', SOURCE.pad, r.interact); a.set('back', SOURCE.pad, r.back); a.set('journal', SOURCE.pad, r.journal);
     a.set('up', SOURCE.pad, r.up); a.set('down', SOURCE.pad, r.down); a.set('left', SOURCE.pad, r.left); a.set('right', SOURCE.pad, r.right);
     this._stickToDirection(r.move);
@@ -170,7 +170,8 @@ export class Input {
 
   _letGoOfAll() {
     this.keys.clear(); this.actions.releaseSource(SOURCE.key);
-    this._dropTouches(); this._letGoOfPad();
+    this._dropTouches(); // a pad is polled, so it cannot get stuck, and letting go here would press its held buttons again
+    this._vel.x = this._vel.y = 0;
     this._mouse.down = false; this._mouse.dx = this._mouse.dy = 0;
   }
 
@@ -201,7 +202,7 @@ export class Input {
     // Touching anywhere, menus included, makes this a touch game unless a pad is connected.
     on(win, 'touchstart', () => { this._fallback = 'touch'; if (!this._reader) this._setDevice('touch'); }, true, true); // capture: before the surface sees it
     const each = (e, fn) => {
-      e.preventDefault();
+      if (e.cancelable) e.preventDefault();
       if (!this.touchVisible && !this._screen) return;
       const r = surface.getBoundingClientRect();
       for (let i = 0; i < e.changedTouches.length; i++) { const t = e.changedTouches[i]; fn(t.identifier, t.clientX - r.left, t.clientY - r.top, r.width); }
@@ -229,5 +230,5 @@ export class Input {
     for (const type of ['contextmenu', 'selectstart', 'dragstart', 'gesturestart']) on(win, type, (e) => e.preventDefault(), false);
   }
 
-  dispose() { this._abort.abort(); this._letGoOfAll(); this.view?.dispose(); }
+  dispose() { this._abort.abort(); this._letGoOfAll(); this._letGoOfPad(); this.view?.dispose(); }
 }

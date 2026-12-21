@@ -20,7 +20,13 @@ buf = io.BytesIO(); src.save(buf); buf.seek(0)
 face, cmap = ImageFont.truetype(buf, SIZE), src.getBestCmap()
 
 
+# Drawn by hand: the original I and 1 are one bare stroke and read as an l at this size. Rows from the top down to the baseline.
+REDRAWN = {'I': ['.####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..', '####.'],
+           '1': ['..#', '.##', '#.#', '..#', '..#', '..#', '..#', '..#', '..#']}
+
+
 def bitmap(ch):
+    if ch in REDRAWN: return {(x + 1, len(REDRAWN[ch]) - 1 - y) for y, row in enumerate(REDRAWN[ch]) for x, c in enumerate(row) if c == '#'}
     W, H, ox, base = 40, 40, 8, 26
     img = Image.new('L', (W, H), 0)
     ImageDraw.Draw(img).text((ox, base), ch, font=face, fill=255, anchor='ls')

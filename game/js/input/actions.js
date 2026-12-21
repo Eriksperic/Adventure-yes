@@ -24,6 +24,9 @@ export class ActionState {
     else if (!on && was) { this._held[i] &= ~source; if (!this._held[i]) this._locked[i] = 0; }
   }
 
+  /** Mark as held without a press: the button was already answered in another way. */
+  hold(action, source) { this._held[INDEX[action]] |= source; }
+
   /** A press with no release, such as a tap. */
   press(action) { this._queued[INDEX[action]] = 1; }
 
