@@ -1,0 +1,70 @@
+<!doctype html><meta charset="utf-8"><title>props</title>
+<!--
+  One prop:      props.html?prop=fridge&open=1&yaw=0.6&dist=3[&height=0.6][&cam=x,y,z&look=yaw,pitch][&t=5]   (any other parameter is an opt or a state)
+  All props:     props.html?sheet=0[&cols=5&rows=3][&only=tv,couch]      a page of the contact sheet
+  A room:        props.html?room=main&cam=5.4,1.55,2.5&look=1.57,-0.1     props from LAYOUT with its lights and flat stand-in walls
+-->
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
+<canvas></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { createViewer, params } from './viewer.js';
+import { LightRig } from '../js/ps1/material.js';
+import { MeshBuilder } from '../js/ps1/kit.js';
+import { LAYOUT } from '../js/house/layout.js';
+import { buildProp, PROP_NAMES } from '../js/props/index.js';
+
+const value = (s) => (s === 'true' ? true : s === 'false' ? false : s.includes(',') ? s.split(',').map(Number) : s !== '' && !Number.isNaN(+s) ? +s : s);
+const reserved = new Set(['prop', 'yaw', 'pitch', 'dist', 'height', 'cam', 'look', 'spin', 'sheet', 'cols', 'rows', 'only', 'room', 't', 'then']);
+const opts = Object.fromEntries([...params].filter(([k]) => !reserved.has(k)).map(([k, v]) => [k, value(v)]));
+const run = (g, seconds) => { for (let t = 0; t < seconds; t += 1 / 30) g.userData.update?.(1 / 30, t); };
+const stats = (g) => { let tris = 0, calls = 0; g.traverseVisible((o) => { if (o.isMesh) { calls++; tris += o.geometry.index.count / 3; } }); return { tris, calls }; };
+const floor = (rig, scene, tex = 'carpet_living', size = 6) => scene.add(new MeshBuilder(rig).quad({ size: [size, size], rot: [-Math.PI / 2, 0, 0], seg: [8, 8], uv: 'tile', color: 0xc8c0b8, tex }).build());
+const all = Object.entries(LAYOUT).flatMap(([space, s]) => s.props.map((p) => ({ ...p, space })));
+const CEIL = new Set(['ceiling_fan', 'ceiling_light', 'fluorescent_light', 'exhaust_fan', 'stars_ceiling']);
+const WALL = new Set(['wall_clock', 'photo', 'light_switch', 'thermostat', 'calendar', 'towel_rail', 'mirror_frame', 'upper_cabinet', 'height_marks']);
+
+if (params.has('room')) {
+  const s = LAYOUT[params.get('room')], rig = new LightRig(s.rig);
+  for (const l of s.lights) rig.addLight(l);
+  const v = createViewer({ rig }), sh = new MeshBuilder(rig);
+  for (const r of s.rooms) {
+    const [a, b, c, d] = r.bounds, w = b - a, l = d - c, x = (a + b) / 2, z = (c + d) / 2, seg = [Math.ceil(w / 0.75), Math.ceil(l / 0.75)], o = { uv: 'tile', tex: r.wall };
+    sh.quad({ size: [w, l], at: [x, 0, z], rot: [-Math.PI / 2, 0, 0], seg, uv: 'tile', tex: r.floor }); sh.quad({ size: [w, l], at: [x, r.height, z], rot: [Math.PI / 2, 0, 0], seg, uv: 'tile', tex: r.ceiling });
+    if (!params.has('nowalls')) { sh.quad({ size: [w, r.height], at: [x, r.height / 2, c], seg: [seg[0], 3], ...o }); sh.quad({ size: [w, r.height], at: [x, r.height / 2, d], rot: [0, Math.PI, 0], seg: [seg[0], 3], ...o });
+      sh.quad({ size: [l, r.height], at: [a, r.height / 2, z], rot: [0, Math.PI / 2, 0], seg: [seg[1], 3], ...o }); sh.quad({ size: [l, r.height], at: [b, r.height / 2, z], rot: [0, -Math.PI / 2, 0], seg: [seg[1], 3], ...o }); }
+  }
+  v.scene.add(sh.build());
+  let tris = 0, calls = 0; const items = [];
+  for (const p of s.props) { const g = buildProp(p.prop, rig, p.opts); g.position.set(...p.pos); g.rotation.y = p.yaw; v.scene.add(g); items.push(g); const k = stats(g); tris += k.tris; calls += k.calls; }
+  for (const g of items) { g.updateMatrixWorld(true); if (g.userData.update) v.onUpdate(g.userData.update); }
+  window.stats = () => ({ allPropTris: tris, allPropCalls: calls, frame: v.ps1.lastInfo ?? null }); window.items = items;
+} else if (params.has('sheet')) {
+  const cols = +(params.get('cols') ?? 5), rows = +(params.get('rows') ?? 3), page = +params.get('sheet'), names = params.get('only')?.split(',') ?? PROP_NAMES;
+  const v = createViewer(), { ps1 } = v; ps1.renderer.setAnimationLoop(null);
+  const gl = document.querySelector('canvas'), out = document.createElement('canvas'), W = Math.floor(innerWidth / cols), H = Math.floor(innerHeight / rows);
+  Object.assign(gl.style, { width: `${W}px`, height: `${H}px`, position: 'fixed', left: '-9999px' }); Object.assign(out, { width: W * cols, height: H * rows }); document.body.append(out); ps1.resize();
+  const ctx = out.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.font = '12px monospace';
+  names.slice(page * cols * rows, (page + 1) * cols * rows).forEach((name, i) => {
+    const rig = new LightRig({ ambient: 0x8a7a78, fogColor: 0xc8b8a8, fogNear: 8, fogFar: 30 }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, ps1.aspect, 0.02, 60);
+    rig.addLight({ id: 'key', position: [1.5, 2.6, 2.5], color: 0xffe0b0, intensity: 0.9, radius: 7 }); scene.background = rig.uniforms.uFogColor.value;
+    const g = buildProp(name, rig, { ...(all.find((p) => p.prop === name)?.opts ?? {}), ...opts }); run(g, 1); scene.add(g);
+    const box = new THREE.Box3().setFromObject(g), c = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).length() / 2, up = CEIL.has(name) ? -0.45 : WALL.has(name) ? 0.05 : 0.35, yaw = +(params.get('yaw') ?? 0.5), dist = r / Math.sin(0.31);
+    cam.position.set(c.x + Math.sin(yaw) * Math.cos(up) * dist, c.y + Math.sin(up) * dist, c.z + Math.cos(yaw) * Math.cos(up) * dist); cam.lookAt(c);
+    if (!CEIL.has(name) && !WALL.has(name)) floor(rig, scene);
+    ps1.render(scene, cam);
+    const x = (i % cols) * W, y = Math.floor(i / cols) * H, k = stats(g); ctx.drawImage(gl, x, y, W, H); ctx.fillStyle = '#000'; ctx.fillText(`${name} ${k.tris}t ${k.calls}d`, x + 6, y + 14); ctx.fillStyle = '#fff'; ctx.fillText(`${name} ${k.tris}t ${k.calls}d`, x + 5, y + 13);
+  });
+} else {
+  const name = params.get('prop') ?? 'couch', base = all.find((p) => p.prop === name)?.opts ?? {};
+  const v = createViewer(), g = buildProp(name, v.rig, { ...base, ...opts });
+  if (WALL.has(name)) v.scene.add(new MeshBuilder(v.rig).quad({ size: [5, 5], at: [0, 0, name === 'upper_cabinet' ? -0.156 : -0.015], seg: [6, 6], uv: 'tile', tex: 'wallpaper_hall' }).build());
+  else if (!CEIL.has(name)) floor(v.rig, v.scene);
+  v.scene.add(g);
+  for (const [k, x] of Object.entries(opts)) g.userData.set(k, x);
+  if (params.has('t')) run(g, +params.get('t'));
+  // then=on:false,0.2  switches a state after load and runs that many seconds before the first frame
+  if (params.has('then')) { const [kv, s = '0'] = params.get('then').split(','), [k, x] = kv.split(':'); g.userData.set(k, value(x)); run(g, +s); } else if (g.userData.update) v.onUpdate(g.userData.update);
+  window.prop = g; window.stats = () => stats(g);
+}
+</script>
