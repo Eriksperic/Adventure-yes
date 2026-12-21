@@ -1,6 +1,6 @@
 # PS1 House: Design
 
-Status: approved 2026-12-21, in progress. Plan: `docs/superpowers/plans/2026-12-21-ps1-house.md`.
+Status: built 2026-12-21. Plan: `docs/superpowers/plans/2026-12-21-ps1-house.md`.
 
 ## Intent
 
@@ -104,6 +104,10 @@ player can keep returning to it. A deeper layer can be added later.
 - Which fragment sits in which room.
 - Stick dead zones and camera speed defaults.
 
-## Open questions
+## Decided while building
 
-- **Repo visibility and Pages.** Decided: the repo goes public and Pages serves the `claude/friendly-cannon-qi47zz` branch from the root. The game will then be at `/game/`, because a static server serves `game/index.html` for that path, so no Actions workflow is needed. The repo owner makes both changes in settings: General, Danger Zone, Change visibility; then Pages, Deploy from a branch. Both are done.
+- **The ending:** once 12 fragments are noticed, evening falls. Upstairs at night you can lie down in the unmade bed. You wake on the couch again with your journal kept and small things changed.
+- **An extra room:** behind the bedroom closet is the living room with nothing in it.
+- **Highlight:** objects in reach glow softly instead of getting a dithered outline, which was hard to read at 240 lines.
+- **Upstairs, the player's eyes are lower.** The game never mentions it directly.
+- **When everything that hums is off,** something is still humming.
