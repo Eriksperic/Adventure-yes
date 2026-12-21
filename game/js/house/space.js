@@ -3,13 +3,14 @@ import * as THREE from 'three';
 import { LightRig } from '../ps1/material.js';
 import { MeshBuilder } from '../ps1/kit.js';
 import { LAYOUT, doorSpawn, propFootprint } from './layout.js';
-import { board, buildShell, cuts, moulding, roomShade, runs, sideOf, skirting, wall, SKIRTING, TUCK } from './shell.js';
-import { archOpening, archway, curtainRod, curtains, doorFrame, doorLeaf, doorOpening, windowFrame, windowOpening, windowPane } from './parts.js';
+import { board, buildShell, cuts, liner, moulding, roomShade, runs, sideOf, skirting, wall, SKIRTING, TUCK } from './shell.js';
+import { archOpening, archway, curtainRod, curtains, doorFrame, doorLeaf, doorOpening, doorSpill, windowBeams, windowFrame, windowOpening, windowPane } from './parts.js';
 import { buildStairs, stairFloor } from './stairs.js';
 
 const OUTER = 0.6; // thickness of an outside wall's collider
 const RAIL = 2.2; // picture rail height in the hallways
 const TRIM = { main: 0xf4e8d8, bath: 0xf0f4ee, bed: 0xf4e6de, stairs: 0xc8bcc4, hall2: 0xc4c4dc, bed2: 0xd4d0e4, empty: 0xf8ecdc };
+const LINER = 0x4a3c38;
 const isHall = (room) => room.id.startsWith('hall');
 
 /** An archway seen from one of its rooms: which wall it is in. */
@@ -50,9 +51,37 @@ function endCap(rig, room, def, color) {
   wall(b, { side: 'W', plane: 0, us: cuts(z0 - lap, z1 + lap, [opening.u0, opening.u1]), ys: cuts(base, h + lap, [opening.y1]), openings: [opening], tex: room.wall, shade });
   for (const [a, c] of runs(z0 - lap, z1 + lap, [opening])) skirting(b, 'W', 0, a, c, 0, { color });
   moulding(b, 'W', 0, z0 - lap, z1 + lap, RAIL, RAIL + 0.03, 0.018, { faces: 'ZYy', color });
-  doorFrame(b, MeshBuilder.matrix([0, 0, def.pos[2]], [0, def.yaw, 0]), { color });
-  const cap = b.build(); cap.name = 'end';
+  const matrix = MeshBuilder.matrix([0, 0, def.pos[2]], [0, def.yaw, 0]);
+  doorFrame(b, matrix, { color });
+  const cap = b.build(); cap.name = 'end'; cap.add(doorSpill(rig, matrix));
   return cap;
+}
+
+const cross = (ax, az, bx, bz) => ax * bz - az * bx;
+
+/** Does any line from the point cross both openings? Each is [x, z, x, z]. */
+function linesUp(x, z, a, b) {
+  const lx = a[0] - x, lz = a[1] - z, rx = a[2] - x, rz = a[3] - z, px = b[0] - x, pz = b[1] - z, qx = b[2] - x, qz = b[3] - z;
+  const s = Math.sign(cross(lx, lz, rx, rz)) || 1; // which way round the first opening is
+  const beyondL = s * cross(lx, lz, px, pz) < 0 && s * cross(lx, lz, qx, qz) < 0, beyondR = s * cross(px, pz, rx, rz) < 0 && s * cross(qx, qz, rx, rz) < 0;
+  return !beyondL && !beyondR;
+}
+
+/** Shows the rooms in sight of a point: the one it is in, those through its archways, and those through two archways in line. */
+function sightlines(layout, groups) {
+  const pad = 0.05, arches = layout.arches.map((a) => {
+    const m = (a.from + a.to) / 2, l = a.center - a.width / 2 - pad, r = a.center + a.width / 2 + pad;
+    return { rooms: a.between, across: a.axis === 'z' ? [l, m, r, m] : [m, l, m, r] };
+  });
+  const other = (arch, room) => (arch.rooms[0] === room ? arch.rooms[1] : arch.rooms[1] === room ? arch.rooms[0] : null);
+  return (x, z, room) => {
+    groups[room].visible = true;
+    for (const a of arches) {
+      const next = other(a, room); if (!next) continue;
+      groups[next].visible = true;
+      for (const b of arches) { const far = b === a ? null : other(b, next); if (far && linesUp(x, z, a.across, b.across)) groups[far].visible = true; }
+    }
+  };
 }
 
 /** @returns the space described in the plan's contract. Everything is at its place in the layout; add `group` to a scene. */
@@ -93,6 +122,8 @@ export function buildSpace(id) {
     for (const w of layout.windows) {
       if (w.room !== room.id) continue;
       const matrix = MeshBuilder.matrix(w.pos, [0, w.yaw, 0]), pane = windowPane(rig, w);
+      const beam = windowBeams(rig, w, sideOf(w.yaw));
+      if (beam) { roomGroup.add(beam); panes.push(beam); }
       openings.push(windowOpening(w, sideOf(w.yaw)));
       windowFrame(b, matrix, w, { color });
       roomGroup.add(pane); panes.push(pane);
@@ -103,8 +134,9 @@ export function buildSpace(id) {
       }
     }
     const { shade } = buildShell(b, room, openings, {
-      walls: layout.stretch ? 'NSE' : 'NSEW', floor: !layout.stairs, skirt: !layout.stairs, trim: color, floorY, rail: isHall(room) ? RAIL : null,
+      walls: layout.stretch ? 'NSE' : 'NSEW', floor: !layout.stairs, skirt: !layout.stairs, trim: color, grounded: !layout.stairs, rail: isHall(room) ? RAIL : null,
     });
+    liner(b, room, layout.arches.filter((a) => a.between.includes(room.id)).map((a) => archSide(a, room)), LINER);
     if (layout.stairs) buildStairs(b, room, layout.stairs, openings, { trim: color, shade });
     if (isHall(room)) {
       const lights = layout.props.filter((p) => p.prop === 'ceiling_light' && inside(p.pos)).map((p) => p.pos[0]), step = Math.abs(lights[1] - lights[0]) / 2, xs = [];
@@ -134,7 +166,7 @@ export function buildSpace(id) {
   }
 
   const windowLights = rig.lights.filter((l) => l.id.includes('window')).map((light) => ({ light, intensity: light.intensity }));
-  const rooms = layout.rooms;
+  const rooms = layout.rooms, roomGroups = Object.fromEntries(rooms.map((r, i) => [r.id, group.children[i]])), look = sightlines(layout, roomGroups);
 
   return {
     id, layout, rig, group, colliders, doors, floorY, setStretch,
@@ -149,6 +181,17 @@ export function buildSpace(id) {
         for (const r of rooms) if (a.between.includes(r.id) && Math.abs((a.axis === 'z' ? (nearer === 'from' ? r.bounds[3] : r.bounds[2]) : nearer === 'from' ? r.bounds[1] : r.bounds[0]) - a[nearer]) < 0.01) return r;
       }
       return null;
+    },
+
+    /** One group per room. Props added to these are hidden along with their room by cull(). */
+    roomGroups,
+
+    /** Optional, once a frame: hides the rooms that cannot be seen from a point. */
+    cull(x, z) {
+      let here = null; // null outside, and in an archway, where everything stays in view
+      for (let i = 0; i < rooms.length; i++) { const b = bounds[i]; if (x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3]) here = rooms[i].id; }
+      for (const id in roomGroups) roomGroups[id].visible = here === null;
+      if (here !== null) look(x, z, here);
     },
 
     /** 0 = dark outside, 1 = as laid out. Scales the window lights, the panes and the glow in the curtains. */

@@ -5,13 +5,20 @@ import { MeshBuilder } from '../ps1/kit.js';
 import { ps1Material } from '../ps1/material.js';
 import { getTexture } from '../ps1/textures.js';
 import { DOOR } from './layout.js';
-import { board, TUCK } from './shell.js';
+import { board, SINK, TUCK } from './shell.js';
 
 export const CASING = 0.08; // width of the trim around doors and archways
 const PROUD = 0.025; // how far casing stands out from the wall
 const DOORSTEP = 0x7a5a40;
 const DEEP = 0.08; // depth of a door recess
 export const LEAF_Z = -0.035; // the door itself sits a little inside the wall
+
+/** Makes a mesh of pure light: added over what is already drawn, and never fighting the floor it lies on. */
+function glowing(mesh) {
+  mesh.name = 'beams'; mesh.renderOrder = 2;
+  Object.assign(mesh.material, { blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+  return mesh;
+}
 
 // ---- doors
 
@@ -25,23 +32,26 @@ const grounded = (y) => (p) => (p.y < y + 0.15 ? 0.72 : 1);
 
 export function doorFrame(b, matrix, { color, y = 0 } = {}) {
   const w = DOOR.width / 2, h = DOOR.height, o = { matrix, color, shade: grounded(y) };
-  board(b, [w, -0.01, -DEEP], [w + CASING, h, PROUD], { along: 'y', faces: 'ZxX', ...o });
-  board(b, [-w - CASING, -0.01, -DEEP], [-w, h, PROUD], { along: 'y', faces: 'ZxX', ...o });
+  board(b, [w, -SINK, -DEEP], [w + CASING, h, PROUD], { along: 'y', faces: 'ZxX', ...o });
+  board(b, [-w - CASING, -SINK, -DEEP], [-w, h, PROUD], { along: 'y', faces: 'ZxX', ...o });
   board(b, [-w - CASING, h, -DEEP], [w + CASING, h + CASING, PROUD], { faces: 'ZyYxX', ...o });
-  board(b, [-w, -0.01, -DEEP], [w, 0.012, 0.03], { faces: 'ZY', ...o, color: DOORSTEP, shade: null });
+  board(b, [-w, -SINK, -DEEP], [w, 0.012, 0.03], { faces: 'ZY', ...o, color: DOORSTEP, shade: null });
 }
 
 const DOOR_TEXTURE = { front: 'door_front', white: 'door_white', closet: 'door_closet' };
 
-/** The handle on the side facing +z, at about a metre, on the right. `z` is the face of the door. */
+/** A small round pull, for closets. */
+function pull(b, x, z, matrix) {
+  const brass = { tex: 'brass', rot: [Math.PI / 2, 0, 0], matrix, sides: 6 };
+  b.cylinder({ r: 0.01, h: 0.018, at: [x, 1.03, z], caps: '', ...brass });
+  b.cylinder({ r: 0.011, rTop: 0.02, h: 0.012, at: [x, 1.03, z + 0.014], caps: '', ...brass });
+  b.cylinder({ r: 0.02, rTop: 0.011, h: 0.01, at: [x, 1.03, z + 0.026], ...brass });
+}
+
+/** The handle on the side facing +z, at about a metre, on the right; closets are a pair of doors with a pull each. `z` is the face of the door. */
 export function doorHandle(b, style, { matrix = null, z = LEAF_Z, side = 1 } = {}) {
+  if (style === 'closet') { for (const s of [-1, 1]) pull(b, s * 0.047, z, matrix); return; }
   const x = side * (DOOR.width / 2 - 0.075), rot = [Math.PI / 2, 0, 0], brass = { tex: 'brass', rot, matrix };
-  if (style === 'closet') {
-    b.cylinder({ r: 0.012, h: 0.02, sides: 6, at: [x, 1, z], caps: '', ...brass });
-    b.cylinder({ r: 0.014, rTop: 0.026, h: 0.014, sides: 6, at: [x, 1, z + 0.016], caps: '', ...brass });
-    b.cylinder({ r: 0.026, rTop: 0.014, h: 0.012, sides: 6, at: [x, 1, z + 0.03], ...brass });
-    return;
-  }
   b.cylinder({ r: 0.034, rTop: 0.03, h: 0.01, sides: 8, at: [x, 1, z], ...brass, color: 0xd8c8a8 });
   b.cylinder({ r: 0.012, h: 0.03, sides: 5, at: [x, 1, z + 0.008], caps: '', ...brass, color: 0xb0a080 });
   b.cylinder({ r: 0.018, rTop: 0.034, h: 0.02, sides: 8, at: [x, 1, z + 0.032], caps: '', ...brass });
@@ -54,23 +64,40 @@ export function doorHandle(b, style, { matrix = null, z = LEAF_Z, side = 1 } = {
 
 /** The closed door in a wall: the thing you aim at. `gap` lifts it to let light out underneath. */
 export function doorLeaf(rig, style, { gap = 0 } = {}) {
-  const b = new MeshBuilder(rig), y0 = gap || 0.004, y1 = DOOR.height + 0.01;
-  b.quad({ size: [DOOR.width + 0.02, y1 - y0], at: [0, (y0 + y1) / 2, LEAF_Z], seg: [2, 4], tex: DOOR_TEXTURE[style], shade: (p, s, t) => (t < 0.01 ? 0.8 : t > 0.99 ? 0.82 : 1) });
+  const b = new MeshBuilder(rig), y0 = gap || -0.02, y1 = DOOR.height + 0.03;
+  b.quad({ size: [DOOR.width + 0.06, y1 - y0], at: [0, (y0 + y1) / 2, LEAF_Z], seg: [2, 4], tex: DOOR_TEXTURE[style], shade: (p, s, t) => (t < 0.01 ? 0.8 : t > 0.99 ? 0.82 : 1) });
   doorHandle(b, style);
-  if (gap) b.quad({ size: [DOOR.width + 0.02, gap + 0.02], at: [0, gap / 2, LEAF_Z - 0.015], color: 0xffc070, emissive: 1, fog: 0.35, uv: 'fit' });
+  if (gap) b.quad({ size: [DOOR.width + 0.02, gap + 0.02], at: [0, gap / 2, LEAF_Z - 0.015], color: 0xffc070, emissive: 1, fog: 0.12, uv: 'fit' });
   return b.build();
 }
 
-/** A free-standing door with thickness, both faces and an edge, hinged at its left (x = 0). For the door transition. */
+/** Lamplight spilling out under a door and across the floor. Unlike the walls it is not lost in the fog, so it can be seen from the far end. */
+export function doorSpill(rig, matrix) {
+  const b = new MeshBuilder(rig), w = DOOR.width / 2 - 0.02, reach = 1.3, wide = w + 0.3;
+  b.face([[-wide, 0.024, reach], [wide, 0.024, reach], [w, 0.024, 0.03], [-w, 0.024, 0.03]], {
+    w: 1, h: 1, seg: [4, 5], matrix, color: 0xff9a48, emissive: 1, opacity: 1, transparent: true, fog: 0, uv: 'fit',
+    shade: (p, s, t) => 0.55 * t * t * t * Math.sin(Math.PI * (0.1 + 0.8 * s)),
+  });
+  return glowing(b.build().children[0]);
+}
+
+/**
+ * Free-standing door leaves with thickness, both faces and edges: one, or two for a closet. Each has its origin at its
+ * hinge, at the back, so it opens clear of the frame. userData.swing is the sign of rotation.y that opens it away from +z.
+ */
 export function swingingDoor(rig, style) {
-  const b = new MeshBuilder(rig), w = DOOR.width, h = DOOR.height, T = 0.045, tex = DOOR_TEXTURE[style];
-  const matrix = MeshBuilder.matrix([w / 2, 0, 0]);
-  b.quad({ size: [w, h], at: [0, h / 2, 0], seg: [4, 8], tex, matrix });
-  b.quad({ size: [w, h], at: [0, h / 2, -T], rot: [0, Math.PI, 0], seg: [4, 8], tex, matrix });
-  b.box({ size: [w, h, T], at: [0, 0, -T / 2], faces: 'xXYy', seg: 0.5, tex: style === 'front' ? 'wood_dark' : 'baseboard', matrix });
-  doorHandle(b, style, { matrix, z: 0 });
-  doorHandle(b, style, { matrix: matrix.clone().multiply(MeshBuilder.matrix([0, 0, -T], [0, Math.PI, 0])), z: 0, side: -1 });
-  return b.build();
+  const pair = style === 'closet', w = DOOR.width / (pair ? 2 : 1), h = DOOR.height, T = pair ? 0.03 : 0.045, tex = DOOR_TEXTURE[style];
+  return (pair ? [1, -1] : [1]).map((hand) => { // 1: hinged on the left
+    const b = new MeshBuilder(rig), matrix = MeshBuilder.matrix([(hand * w) / 2, 0, T]), back = MeshBuilder.matrix([(hand * w) / 2, 0, 0], [0, Math.PI, 0]);
+    const uvRect = !pair ? [0, 0, 1, 1] : hand > 0 ? [0, 0, 0.5, 1] : [0.5, 0, 1, 1], seg = [pair ? 2 : 4, 8];
+    b.quad({ size: [w, h], at: [0, h / 2, 0], seg, tex, matrix, uvRect });
+    b.quad({ size: [w, h], at: [0, h / 2, 0], seg, tex, matrix: back, uvRect });
+    b.box({ size: [w, h, T], at: [0, 0, -T / 2], faces: 'xXYy', seg: h / 8, tex: style === 'front' ? 'wood_dark' : 'baseboard', matrix, uvRect: [0, 0.4, 0.05, 0.6] });
+    if (pair) { const x = hand * (w / 2 - 0.047); pull(b, x, 0, matrix); pull(b, -x, 0, back); } else { doorHandle(b, style, { matrix, z: 0 }); doorHandle(b, style, { matrix: back, z: 0, side: -1 }); }
+    const leaf = b.build();
+    leaf.name = 'leaf'; leaf.position.x = (-hand * DOOR.width) / 2; leaf.userData.swing = hand;
+    return leaf;
+  });
 }
 
 /** Casing on both sides of a free-standing door frame, open in the middle. */
@@ -95,10 +122,10 @@ export function archway(b, arch, { color } = {}) {
   const mid = (arch.from + arch.to) / 2, w = arch.width / 2, h = arch.height, z = THICK / 2 + PROUD;
   const matrix = arch.axis === 'z' ? MeshBuilder.matrix([arch.center, 0, mid]) : MeshBuilder.matrix([mid, 0, arch.center], [0, Math.PI / 2, 0]);
   const o = { matrix, color, shade: grounded(0) };
-  board(b, [w, -0.01, -z], [w + CASING, h, z], { along: 'y', faces: 'ZzxX', ...o });
-  board(b, [-w - CASING, -0.01, -z], [-w, h, z], { along: 'y', faces: 'ZzxX', ...o });
+  board(b, [w, -SINK, -z], [w + CASING, h, z], { along: 'y', faces: 'ZzxX', ...o });
+  board(b, [-w - CASING, -SINK, -z], [-w, h, z], { along: 'y', faces: 'ZzxX', ...o });
   board(b, [-w - CASING, h, -z], [w + CASING, h + CASING, z], { faces: 'ZzyYxX', ...o });
-  board(b, [-w, -0.01, -z - 0.005], [w, 0.012, z + 0.005], { faces: 'ZzY', ...o, color: DOORSTEP, shade: null });
+  board(b, [-w, -SINK, -z - 0.005], [w, 0.012, z + 0.005], { faces: 'ZzY', ...o, color: DOORSTEP, shade: null });
   // Cut corners turn the doorway into an arch.
   const c = 0.2, d = THICK / 2 - 0.005, flat = { tex: 'baseboard', color, matrix, uvRect: [0, 0.4, 0.2, 0.6], w: c, h: c };
   for (const s of [-1, 1]) {
@@ -120,12 +147,15 @@ export function windowOpening(def, side) {
   return { side, u0: u - half, u1: u + half, y0: def.pos[1] - h - TUCK, y1: def.pos[1] + h + WCASING - TUCK };
 }
 
-export function windowFrame(b, matrix, { size: [W, H], view }, { color } = {}) {
-  const w = W / 2, h = H / 2, o = { matrix, color }, bright = { ...o, emissive: 0 };
-  board(b, [w, -h, -REVEAL], [w + WCASING, h, 0.022], { along: 'y', faces: 'ZxX', ...bright });
-  board(b, [-w - WCASING, -h, -REVEAL], [-w, h, 0.022], { along: 'y', faces: 'ZxX', ...bright });
-  board(b, [-w - WCASING, h, -REVEAL], [w + WCASING, h + WCASING, 0.022], { faces: 'ZyYxX', ...bright });
-  board(b, [-w - WCASING - 0.03, -h - SILL, -REVEAL], [w + WCASING + 0.03, -h, 0.07], { faces: 'ZYyxX', ...bright });
+/** Glazing: how many panes across and down. */
+const panes = ({ size: [W, H], view }) => (view === 'frosted' ? [1, 1] : [Math.max(2, Math.round(W / 0.6)), H > 0.8 ? 2 : 1]);
+
+export function windowFrame(b, matrix, def, { color } = {}) {
+  const [W, H] = def.size, w = W / 2, h = H / 2, o = { matrix, color };
+  board(b, [w, -h, -REVEAL], [w + WCASING, h, 0.022], { along: 'y', faces: 'ZxX', ...o });
+  board(b, [-w - WCASING, -h, -REVEAL], [-w, h, 0.022], { along: 'y', faces: 'ZxX', ...o });
+  board(b, [-w - WCASING, h, -REVEAL], [w + WCASING, h + WCASING, 0.022], { faces: 'ZyYxX', ...o });
+  board(b, [-w - WCASING - 0.03, -h - SILL, -REVEAL], [w + WCASING + 0.03, -h, 0.07], { faces: 'ZYyxX', ...o });
   board(b, [-w - WCASING, -h - SILL - 0.06, 0], [w + WCASING, -h - SILL, 0.014], { faces: 'ZyxX', ...o, shade: () => 0.85 });
   // Sash and glazing bars, seen against the light. Pieces butt together, so none overlap.
   const r = 0.035, z0 = -0.07, z1 = -0.045, bar = 0.022, dim = { ...o, shade: () => 0.8 };
@@ -133,7 +163,7 @@ export function windowFrame(b, matrix, { size: [W, H], view }, { color } = {}) {
   board(b, [-w, -h, z0], [w, -h + r, z1], { faces: 'ZY', ...dim });
   board(b, [-w, -h + r, z0], [-w + r, h - r, z1], { along: 'y', faces: 'ZX', ...dim });
   board(b, [w - r, -h + r, z0], [w, h - r, z1], { along: 'y', faces: 'Zx', ...dim });
-  const cols = view === 'frosted' ? 1 : Math.max(2, Math.round(W / 0.6)), rows = H > 0.8 ? 2 : 1;
+  const [cols, rows] = panes(def);
   let left = -w + r;
   for (let i = 1; i <= cols; i++) {
     const x = i === cols ? w - r : -w + (W * i) / cols - bar / 2;
@@ -143,7 +173,7 @@ export function windowFrame(b, matrix, { size: [W, H], view }, { color } = {}) {
   }
 }
 
-const VIEW = { depth: 7, width: 15, height: 10, horizon: 1.5 };
+const VIEW = { depth: 9, size: 13, eye: 1.45, horizon: 0.38 }; // the picture is `size` metres square, with its horizon at eye height
 
 /**
  * The world outside, painted on the pane but placed `VIEW.depth` metres behind it: the texture is shifted and scaled
@@ -166,12 +196,40 @@ export function windowPane(rig, def) {
     const e = camera.matrixWorld.elements, dx = e[12] - mesh.position.x, dz = e[14] - mesh.position.z;
     const away = Math.max(0.05, dx * front.x + dz * front.z), k = VIEW.depth / away;
     const cx = dx * front.z - dz * front.x, cy = e[13] - def.pos[1]; // camera, along the pane and above its centre
-    const rx = (W * (1 + k)) / VIEW.width, ry = (H * (1 + k)) / VIEW.height;
+    const rx = (W * (1 + k)) / VIEW.size, ry = (H * (1 + k)) / VIEW.size;
     u.uRepeat.value.set(rx, ry);
-    u.uScroll.value.set(0.5 - rx / 2 - (cx * k) / VIEW.width, 0.5 - ry / 2 - (cy * k) / VIEW.height + (def.pos[1] - VIEW.horizon) / VIEW.height);
+    u.uScroll.value.set(0.5 - rx / 2 - (cx * k) / VIEW.size, VIEW.horizon - ry / 2 - (cy * k) / VIEW.size + (def.pos[1] - VIEW.eye) / VIEW.size);
     material.uniformsNeedUpdate = true;
   };
   return mesh;
+}
+
+/**
+ * What the window lets in: a patch of light on the floor for each pane, and faint sheets of it hanging in the air between.
+ * The sun is low in the south-west, so only south and west windows get any; the moon is wherever it likes. Added on top of
+ * the picture, so its colour is its strength. Returns null when there is nothing to show.
+ */
+export function windowBeams(rig, def, side) {
+  const night = def.view === 'night';
+  if (!night && (def.view !== 'day' || !'SW'.includes(side))) return null;
+  const [dx, dz] = night ? [Math.sin(def.yaw) + 0.2, Math.cos(def.yaw)] : [0.72, -0.95]; // drift per metre of fall
+  const [W, H] = def.size, [cols, rows] = panes(def), low = def.pos[1] - H / 2, right = [Math.cos(def.yaw), -Math.sin(def.yaw)];
+  const clear = def.curtains ? 0.6 : 0.96, rim = 0.03, b = new MeshBuilder(rig), o = { w: 1, h: 1, opacity: 1, transparent: true, emissive: 1, fog: 0, doubleSide: true, uv: 'fit' };
+  const color = night ? 0x5868b0 : 0xffb868, dim = (k) => () => k;
+  const at = (u, y) => [def.pos[0] + right[0] * u, y, def.pos[2] + right[1] * u];
+  const land = (u, y) => { const p = at(u, y); return [p[0] + dx * y, 0.024, p[2] + dz * y]; }; // just above any rug
+  for (let i = 0; i < cols; i++) {
+    const u0 = Math.max((-W * clear) / 2, -W / 2 + (W * i) / cols + rim), u1 = Math.min((W * clear) / 2, -W / 2 + (W * (i + 1)) / cols - rim);
+    if (u1 - u0 < 0.05) continue;
+    for (let j = 0; j < rows; j++) {
+      const y0 = low + (H * j) / rows + rim, y1 = low + (H * (j + 1)) / rows - rim;
+      b.face([land(u0, y0), land(u1, y0), land(u1, y1), land(u0, y1)], { ...o, seg: [2, 2], color, shade: dim(0.34 - 0.06 * j) });
+    }
+    for (const u of [u0 * 0.7 + u1 * 0.3, u0 * 0.3 + u1 * 0.7]) // fades in away from the glass, and is gone by the floor
+      b.face([at(u, low), land(u, low), land(u, low + H), at(u, low + H)], { ...o, seg: [4, 1], color, shade: (p, s) => (night ? 0.045 : 0.07) * (s ? 1.25 * (1 - s) : 0) });
+  }
+  const mesh = b.build().children[0];
+  return glowing(mesh);
 }
 
 /** Curtains on a rod: long ones for low windows, short ones over counters and beds. userData.sway(t) stirs them. */

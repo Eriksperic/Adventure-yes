@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>door</title>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
+<canvas></canvas>
+<!-- ?style=front|white|closet&toward=<space>  loops;  &time=1.2 holds still at that moment -->
+<script type="module">
+import { params } from './viewer.js';
+import { PS1Renderer } from '../js/ps1/renderer.js';
+import { DoorTransition } from '../js/house/transition.js';
+const canvas = document.querySelector('canvas');
+Object.assign(document.body.style, { margin: 0, background: '#000' });
+Object.assign(canvas.style, { width: '100vw', height: '100vh', display: 'block', imageRendering: 'pixelated' });
+const ps1 = new PS1Renderer(canvas), door = new DoorTransition(), style = params.get('style') ?? 'white', toward = params.get('toward') ?? undefined;
+const begin = () => door.start(style, { toward });
+begin();
+if (params.has('time')) door.update(Number(params.get('time')));
+let last = performance.now(), pause = 0;
+ps1.renderer.setAnimationLoop((now) => {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (!params.has('time')) { if (door.active) door.update(dt); else if ((pause += dt) > 0.6) { pause = 0; begin(); } }
+  ps1.render(door.scene, door.camera);
+});
+</script>

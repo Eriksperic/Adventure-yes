@@ -8,6 +8,7 @@ import { TEXTURE_METRES } from '../ps1/textures.js';
 
 export const CELL = 0.75; // coarsest tessellation, metres
 export const TUCK = 0.02; // how far walls run behind trim
+export const SINK = 0.08; // how far upright things run on below the floor: a crack along their foot then shows more of them
 export const SKIRTING = { height: 0.1, depth: 0.015 };
 
 /** Which wall something with this yaw hangs on. It faces into the room, so its wall is behind it. */
@@ -30,14 +31,15 @@ export function cuts(a, b, at = [], max = CELL) {
 
 const shadow = (d, strength, reach) => { const k = Math.max(0, 1 - d / reach); return 1 - strength * k * k; };
 
-/** Baked softness: darker into the corners, along the ceiling and the floor. A long room keeps its ends a little darker too. */
-export function roomShade([x0, x1, z0, z1], height, floorY = () => 0) {
+/** Baked softness: darker into the corners, along the ceiling and (when `grounded`) the floor. */
+export function roomShade([x0, x1, z0, z1], height, grounded = true) {
+  const floor = (p) => shadow(Math.min(p.x - x0, x1 - p.x), 0.42, 0.7) * shadow(Math.min(p.z - z0, z1 - p.z), 0.42, 0.7);
   return {
+    floor, trim: (p) => Math.sqrt(floor(p)),
     wall: (side) => (p) => {
       const u = side === 'N' || side === 'S' ? Math.min(p.x - x0, x1 - p.x) : Math.min(p.z - z0, z1 - p.z);
-      return shadow(u, 0.42, 0.75) * shadow(height - p.y, 0.4, 0.8) * shadow(p.y - floorY(p.x, p.z), 0.32, 0.6);
+      return shadow(u, 0.42, 0.75) * shadow(height - p.y, 0.4, 0.8) * (grounded ? shadow(p.y, 0.32, 0.6) : 1);
     },
-    floor: (p) => shadow(Math.min(p.x - x0, x1 - p.x), 0.42, 0.7) * shadow(Math.min(p.z - z0, z1 - p.z), 0.42, 0.7),
     ceiling: (p) => shadow(Math.min(p.x - x0, x1 - p.x), 0.34, 0.8) * shadow(Math.min(p.z - z0, z1 - p.z), 0.34, 0.8),
   };
 }
@@ -92,6 +94,22 @@ export function wallFrame(side, plane, y = 0) {
   return { matrix: MeshBuilder.matrix([plane, y, 0], [0, -Math.PI / 2, 0]), u: (v) => v };
 }
 
+/**
+ * A dark box around the outside of a room, open toward its archways. Nobody should ever see it:
+ * it is what shows through a one-pixel crack, in place of the bright haze of the background.
+ */
+export function liner(b, { bounds, height }, open, color) {
+  const gap = 0.2, [x0, x1, z0, z1] = [open.includes('W') ? 0 : -gap, open.includes('E') ? 0 : gap, open.includes('N') ? 0 : -gap, open.includes('S') ? 0 : gap].map((g, i) => bounds[i] + g);
+  const y0 = -gap, y1 = height + gap, o = { w: 1, h: 1, tex: 'baseboard', color, uvRect: [0, 0.4, 1, 0.6] };
+  const sides = {
+    N: [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]], S: [[x1, y0, z1], [x0, y0, z1], [x0, y1, z1], [x1, y1, z1]],
+    W: [[x0, y0, z1], [x0, y0, z0], [x0, y1, z0], [x0, y1, z1]], E: [[x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0]],
+  };
+  for (const s of 'NSEW') if (!open.includes(s)) b.face(sides[s], o);
+  b.face([[x0, y0, z1], [x1, y0, z1], [x1, y0, z0], [x0, y0, z0]], o);
+  b.face([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], o);
+}
+
 /** Runs of wall [from, to] left between openings, for skirting and rails. */
 export function runs(u0, u1, openings) {
   const out = []; let at = u0;
@@ -100,32 +118,32 @@ export function runs(u0, u1, openings) {
   return out;
 }
 
-/** A moulding along a wall between two heights, standing `depth` proud of it. */
+/** A moulding along a wall between two heights, standing `depth` proud of it. Its back edge runs on just behind the wall. */
 export function moulding(b, side, plane, from, to, y0, y1, depth, { faces = 'ZY', ...o } = {}) {
   const { matrix, u } = wallFrame(side, plane), a = u(from), c = u(to);
-  board(b, [Math.min(a, c), y0, 0], [Math.max(a, c), y1, depth], { faces, matrix, ...o });
+  board(b, [Math.min(a, c), y0, -0.018], [Math.max(a, c), y1, depth], { faces, matrix, ...o });
 }
 
 export function skirting(b, side, plane, from, to, y = 0, o = {}) {
-  moulding(b, side, plane, from, to, y - 0.01, y + SKIRTING.height, SKIRTING.depth, o);
+  moulding(b, side, plane, from, to, y - SINK, y + SKIRTING.height, SKIRTING.depth, o);
 }
 
 /**
  * The four walls, floor and ceiling of a rectangular room.
  * openings: [{ side, u0, u1, y0, y1 }] in world coordinates. walls: which sides to build.
  */
-export function buildShell(b, room, openings, { walls = 'NSEW', floor = true, skirt = true, rail = null, trim = 0xffffff, floorY, extraZ = [] } = {}) {
+export function buildShell(b, room, openings, { walls = 'NSEW', floor = true, skirt = true, rail = null, trim = 0xffffff, grounded = true } = {}) {
   const [x0, x1, z0, z1] = room.bounds, h = room.height, on = (s) => openings.filter((o) => o.side === s);
   const xs = cuts(x0, x1, [...on('N'), ...on('S')].flatMap((o) => [o.u0, o.u1]));
-  const zs = cuts(z0, z1, [...on('E'), ...on('W')].flatMap((o) => [o.u0, o.u1]).concat(extraZ));
+  const zs = cuts(z0, z1, [...on('E'), ...on('W')].flatMap((o) => [o.u0, o.u1]));
   const base = skirt ? SKIRTING.height - TUCK : 0;
   const ys = cuts(base, h, openings.flatMap((o) => [o.y0, o.y1]).filter((y) => y > base));
-  const shade = roomShade(room.bounds, h, floorY);
+  const shade = roomShade(room.bounds, h, grounded);
   for (const side of walls) {
     const alongX = side === 'N' || side === 'S', us = alongX ? xs : zs, at = { N: z0, S: z1, W: x0, E: x1 }[side];
     wall(b, { side, plane: at, us, ys, openings: on(side), tex: room.wall, shade: shade.wall(side) });
     const low = on(side).filter((o) => o.y0 <= 0);
-    if (skirt) for (const [a, c] of runs(us[0], us[us.length - 1], low)) skirting(b, side, at, a, c, 0, { color: trim, shade: shade.floor });
+    if (skirt) for (const [a, c] of runs(us[0], us[us.length - 1], low)) skirting(b, side, at, a, c, 0, { color: trim, shade: shade.trim });
     if (rail) moulding(b, side, at, us[0], us[us.length - 1], rail, rail + 0.03, 0.018, { faces: 'ZYy', color: trim, shade: (p) => 0.9 * shade.ceiling(p) });
   }
   if (floor) plane(b, { xs, zs, y: 0, up: true, tex: room.floor, shade: shade.floor });

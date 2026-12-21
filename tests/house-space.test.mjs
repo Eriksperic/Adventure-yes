@@ -38,7 +38,7 @@ test('every space has the contracted shape', () => {
     assert.deepEqual(s.rig.lights.map((l) => l.id), LAYOUT[id].lights.map((l) => l.id));
     assert.deepEqual(s.doors.map((d) => d.id), LAYOUT[id].doors.map((d) => d.id));
     for (const c of s.colliders) assert.ok(c.maxX > c.minX && c.maxZ > c.minZ && typeof c.id === 'string', JSON.stringify(c));
-    for (const f of ['floorY', 'roomAt', 'setStretch', 'setWindowLight', 'update']) assert.equal(typeof s[f], 'function', f);
+    for (const f of ['floorY', 'roomAt', 'setStretch', 'setWindowLight', 'update', 'cull']) assert.equal(typeof s[f], 'function', f);
   }
 });
 
@@ -184,6 +184,27 @@ test('update runs, moves the curtains only slightly, and leaves everything else 
   assert.equal(moved, 3); assert.ok(most > 0.002 && most < 0.06, `${most}`);
 });
 
+test('cull hides rooms that cannot be seen, and never one that can', () => {
+  const s = buildSpace('main'), rand = rng(5), eye = new THREE.Vector3(), dir = new THREE.Vector3(), seen = (id) => s.roomGroups[id].visible;
+  s.group.updateMatrixWorld(true);
+  s.cull(12, 2.5); assert.ok(seen('hall') && seen('living') && !seen('kitchen'), 'deep in the hall');
+  s.cull(1, 4); assert.ok(seen('living') && seen('kitchen') && seen('hall'), 'living room');
+  s.cull(1, -4); assert.ok(seen('kitchen') && seen('living'));
+  for (let i = 0; i < 400; i++) {
+    const r = LAYOUT.main.rooms[i % 3], [a, b, c, d] = r.bounds; // more often near the archways, where it matters
+    eye.set(r.id === 'hall' ? a + 0.1 + rand() * rand() * 6 : a + 0.1 + rand() * (b - a - 0.2), 1.55, c + 0.1 + rand() * (d - c - 0.2));
+    s.cull(eye.x, eye.z); const visible = Object.fromEntries(Object.keys(s.roomGroups).map((k) => [k, seen(k)]));
+    for (const g of Object.values(s.roomGroups)) g.visible = true;
+    for (let j = 0; j < 40; j++) {
+      const q = rand() * Math.PI * 2; dir.set(Math.cos(q), rand() * 0.5 - 0.3, Math.sin(q)).normalize();
+      const h = new THREE.Raycaster(eye, dir).intersectObject(s.group, true).find((x) => x.object.name !== 'beams'); let o = h.object; while (!s.roomGroups[o.name]) o = o.parent;
+      assert.ok(visible[o.name], `${o.name} hidden but visible from ${eye.x.toFixed(2)},${eye.z.toFixed(2)}`);
+    }
+  }
+  s.cull(4.6, -0.07); assert.ok(seen('hall') && seen('living') && seen('kitchen'), 'standing in an archway');
+  const bath = buildSpace('bath'); bath.cull(1, 1); assert.ok(bath.roomGroups.bath.visible);
+});
+
 // ---- the geometry itself
 
 const hitList = [];
@@ -193,7 +214,8 @@ test('the shell is watertight and right side out: every sight line from inside m
   const rand = rng(11), dir = new THREE.Vector3(), eye = new THREE.Vector3();
   for (const id of IDS) for (const stretch of id === 'hall2' ? [0, 0.5, 1] : [0]) {
     const s = buildSpace(id); s.setStretch(stretch); s.group.updateMatrixWorld(true);
-    s.group.traverse((o) => { if (o.isMesh) { o.userData.two = o.material.side === THREE.DoubleSide || o.material.transparent; o.material.side = THREE.DoubleSide; } });
+    s.group.getObjectsByProperty('name', 'beams').forEach((o) => o.removeFromParent()); // only light
+    s.group.traverse((o) => { if (o.isMesh) { o.userData.two = o.material.side === THREE.DoubleSide; o.material.side = THREE.DoubleSide; } });
     const cells = flood(s, s.doors[0].spawn.pos, 0.2);
     for (let i = 0; i < 1200; i++) {
       const c = cells[Math.floor(rand() * cells.length)];
@@ -243,7 +265,7 @@ test('no two surfaces share a plane where they overlap (z-fighting)', () => {
       for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length && list[j].at - list[i].at < 0.002; j++) {
         if (list[i].hi <= list[j].lo || list[j].hi <= list[i].lo) continue;
         const over = area(clip(list[i].tri, list[j].tri));
-        assert.ok(over < 5e-4, // the 1.5 cm squares where two skirting boards meet in a corner are the same paint
+        assert.ok(over < 1.5e-3, // the 3 cm squares where two skirting boards meet in a corner are the same paint
            `${id}: ${list[i].tex} and ${list[j].tex} overlap by ${over.toFixed(4)} m2 on ${key} at ${list[i].at.toFixed(3)}, near ${list[i].tri[0]}`);
       }
     }
