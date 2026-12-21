@@ -61,7 +61,7 @@ export const LAYOUT = {
     spawns: { start: { pos: [2.75, 0, 2.4], yaw: PI / 2 } }, // just off the couch, facing the TV
     lights: [
       { id: 'living_window', position: [3.7, 1.6, 4.2], color: 0xffd9a0, intensity: 0.85, radius: 6, bounds: [0, 6, 0, 5] },
-      { id: 'living_lamp', position: [3.5, 1.15, 4.1], color: 0xffb060, intensity: 0.75, radius: 3.6, bounds: [0, 6, 0, 5] },
+      { id: 'living_lamp', position: [3.5, 1.25, 4.1], color: 0xffb060, intensity: 0.6, radius: 3.6, bounds: [0, 6, 0, 5] },
       { id: 'tv_glow', position: [0.9, 0.9, 2.4], color: 0x8fb4ff, intensity: 0.55, radius: 3.2, bounds: [0, 6, 0, 5] },
       { id: 'kitchen_light', position: [2.9, 2.2, -2.2], color: 0xe4f0d8, intensity: 0.75, radius: 5, bounds: [0.4, 5.6, -4.4, 0] },
       { id: 'kitchen_window', position: [2.6, 1.7, -3.7], color: 0xffe0b0, intensity: 0.6, radius: 3.6, bounds: [0.4, 5.6, -4.4, 0] },
@@ -125,13 +125,13 @@ export const LAYOUT = {
       { id: 'bathtub', prop: 'bathtub', pos: [2.4, 0, 0.95], yaw: FACE.W, solid: [1.7, 0.78] },
       { id: 'bath_sink', prop: 'pedestal_sink', pos: [1.2, 0, 0.25], yaw: FACE.S, solid: [0.56, 0.46] },
       { id: 'bath_faucet', prop: 'faucet', pos: [1.2, 0.84, 0.1], yaw: FACE.S, opts: { on: false, small: true }, sound: { kind: 'faucet' } },
-      { id: 'mirror', prop: 'mirror_frame', pos: [1.2, 1.55, 0.015], yaw: FACE.S, opts: { size: [0.62, 0.8] } }, // glass comes from ps1/mirror.js
+      { id: 'mirror', prop: 'mirror_frame', pos: [1.2, 1.55, 0.015], yaw: FACE.S, opts: { size: [0.62, 0.8], on: true } }, // glass comes from ps1/mirror.js
       { id: 'toilet', prop: 'toilet', pos: [0.36, 0, 1.15], yaw: FACE.E, solid: [0.42, 0.68] },
       { id: 'toothbrushes', prop: 'toothbrushes', pos: [1.4, 0.86, 0.16], yaw: FACE.S },
       { id: 'bath_mat', prop: 'bath_mat', pos: [1.6, 0.01, 1.1], yaw: FACE.E },
       { id: 'towel', prop: 'towel_rail', pos: [0.015, 1.2, 1.95], yaw: FACE.E },
       { id: 'exhaust_fan', prop: 'exhaust_fan', pos: [1.5, 2.4, 1.6], yaw: 0, opts: { on: true }, light: 'bath_light', sound: { kind: 'exhaust_fan' } },
-      { id: 'bath_switch', prop: 'light_switch', pos: [1.4, 1.2, 2.585], yaw: FACE.N, opts: { on: true }, switches: ['exhaust_fan'] },
+      { id: 'bath_switch', prop: 'light_switch', pos: [1.4, 1.2, 2.585], yaw: FACE.N, opts: { on: true }, switches: ['exhaust_fan', 'mirror'] },
     ],
   },
 
