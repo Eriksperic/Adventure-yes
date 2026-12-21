@@ -1,5 +1,6 @@
 import { PS1Renderer } from './ps1/renderer.js';
 import { globals } from './ps1/material.js';
+import { TEXTURE_METRES, warmTextures } from './ps1/textures.js';
 import { AudioEngine } from './audio/engine.js';
 import { Input } from './input/input.js';
 import { UI } from './ui/ui.js';
@@ -17,6 +18,9 @@ async function boot() {
   const ui = new UI($('ui'), { input, settings });
   const audio = new AudioEngine();
   const state = new GameState();
+  // Painting every texture takes a few seconds on a phone. Do it in slices so the loading text can move.
+  const names = Object.keys(TEXTURE_METRES), loading = $('loading');
+  for (let i = 0; i < names.length; i += 6) { await warmTextures(names.slice(i, i + 6), 12); loading.textContent = `Loading${'.'.repeat(1 + ((i / 6) % 3))}`; }
   state.load();
 
   const apply = () => {
