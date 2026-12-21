@@ -1,6 +1,6 @@
-# PS1 House: Design (DRAFT)
+# PS1 House: Design
 
-Status: draft, awaiting approval. Nothing here is built yet.
+Status: approved 2026-12-21, in progress. Plan: `docs/superpowers/plans/2026-12-21-ps1-house.md`.
 
 ## Intent
 
@@ -36,7 +36,7 @@ faucet left running, a fridge door covered in notes, a calendar stuck on one dat
 ## Constraints
 
 - Runs in Android Chrome from a static page (`game/index.html`), with no build step.
-- Three.js loaded from a CDN import map.
+- Three.js vendored in `game/vendor`, so the game makes no third-party requests and cannot break if a CDN does.
 - Input is a Bluetooth gamepad through the browser Gamepad API:
   - Left stick: move
   - Right stick: look
@@ -106,4 +106,4 @@ player can keep returning to it. A deeper layer can be added later.
 
 ## Open questions
 
-- **Repo visibility and Pages.** Decided: the repo goes public and Pages serves the `claude/friendly-cannon-qi47zz` branch from the root. The game will then be at `/game/`, because a static server serves `game/index.html` for that path, so no Actions workflow is needed. The repo owner makes both changes in settings: General, Danger Zone, Change visibility; then Pages, Deploy from a branch. The proxy used for this session blocks repo settings changes, so these steps are not done yet.
+- **Repo visibility and Pages.** Decided: the repo goes public and Pages serves the `claude/friendly-cannon-qi47zz` branch from the root. The game will then be at `/game/`, because a static server serves `game/index.html` for that path, so no Actions workflow is needed. The repo owner makes both changes in settings: General, Danger Zone, Change visibility; then Pages, Deploy from a branch. Both are done.
