@@ -3,18 +3,20 @@ import * as THREE from 'three';
 import { Shaper, Spinner, finish, rounded, glow, lerp, smooth, clamp, rand, dim, PI, TAU } from './shapes.js';
 
 // ---- lights -------------------------------------------------------------------------------------------------------
-/** Eased on/off level shared by every lamp. flicker(t) may shape the first moments after switching on. */
+/** Eased on/off level shared by every lamp. flicker(st) may set st.want from st.since, to shape the first moments after switching on. */
 function lamp(g, mats, { on, warm = 0.12, cool = 0.25, off = 0.5, bright = 1, flicker = null }) {
-  const st = { lit: !!on, level: on ? 1 : 0, since: 9 };
-  const show = (k) => { for (const m of mats) glow(m, k * (m.userData.max ?? 1), lerp(m.userData.off ?? off, bright, k)); g.userData.glow = k; };
+  const st = { lit: !!on, level: on ? 1 : 0, shown: 0, want: 0.5, since: 9.5 }; // numbers stay in here: returning them from functions would allocate
+  const show = (k) => { st.shown = k; for (const m of mats) glow(m, k * (m.userData.max ?? 1), lerp(m.userData.off ?? off, bright, k)); g.userData.glow = k; };
   show(st.level);
   return {
     set: (v) => { if (!!v === st.lit) return; st.lit = !!v; st.since = 0; },
     update(dt) {
       st.since += dt;
-      const target = st.lit ? (flicker ? flicker(st.since) : 1) : 0;
+      st.want = st.lit ? 1 : 0; if (flicker && st.lit) flicker(st);
+      const target = st.want;
       if (st.level === target && st.since > 2 && !flicker) return;
       st.level += (target - st.level) * (1 - Math.exp(-dt / (target > st.level ? warm : cool))); if (Math.abs(target - st.level) < 0.004) st.level = target;
+      if (st.level !== target && Math.abs(st.level - st.shown) < 0.008) return; // too small a change to see: not worth touching the material
       show(st.level);
     },
   };
@@ -59,7 +61,7 @@ export function fluorescent_light(rig, { on = false } = {}) {
   s.surf(6, 5, arc, { emissive: 1, color: (u, v) => { const tube = Math.max(Math.exp(-(((v - 0.33) / 0.1) ** 2)), Math.exp(-(((v - 0.67) / 0.1) ** 2))), end = Math.min(1, Math.min(u, 1 - u) * 7 + 0.62); const c = new THREE.Color(0xd4e0cc).lerp(new THREE.Color(0xffffff), tube).multiplyScalar(end); return c.getHex(); } });
   const tube = s.build().children[0]; tube.userData.off = 0.55; g.add(tube);
   // starts the way they do: a blink, a think, then on; afterwards only a barely visible unevenness
-  const l = lamp(g, [tube], { on, warm: 0.02, cool: 0.08, flicker: (t) => (t < 0.09 ? 0.7 : t < 0.42 ? 0.12 : t < 0.5 ? 0.8 : t < 0.86 ? 0.25 : 0.965 + 0.035 * Math.sin(t * 9.1) * Math.sin(t * 2.3)) });
+  const l = lamp(g, [tube], { on, warm: 0.02, cool: 0.08, flicker: (st) => { const t = st.since; st.want = t < 0.09 ? 0.7 : t < 0.42 ? 0.12 : t < 0.5 ? 0.8 : t < 0.86 ? 0.25 : 0.965 + 0.035 * Math.sin(t * 9.1) * Math.sin(t * 2.3); } });
   return finish(g, { states: { on: l.set }, update: l.update, parts: { tube } });
 }
 

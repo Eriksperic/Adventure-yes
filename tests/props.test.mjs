@@ -160,8 +160,10 @@ test('update() does not allocate', () => {
   for (const n of PROP_NAMES) {
     const g = buildProp(n, rig(), { on: true }), up = g.userData.update; if (!up) continue;
     const N = 20000, frames = (k) => { for (let i = 0; i < k; i++) up(1 / 60, TIMES[i & 1023]); };
-    frames(N * 4); gc(); const before = process.memoryUsage().heapUsed; frames(N); const per = (process.memoryUsage().heapUsed - before) / N;
+    frames(N * 4);
+    // the engine may still be compiling during one of the batches, which is not the prop's doing: the quietest of three counts
+    let per = Infinity; for (let r = 0; r < 3; r++) { gc(); const before = process.memoryUsage().heapUsed; frames(N); per = Math.min(per, (process.memoryUsage().heapUsed - before) / N); }
     if (per > 8) console.log(`${n}: ${per.toFixed(1)} bytes per update`);
-    assert.ok(per < 100, `${n} allocates ${per.toFixed(1)} bytes per update`);
+    assert.ok(per < 40, `${n} allocates ${per.toFixed(1)} bytes per update`);
   }
 });
