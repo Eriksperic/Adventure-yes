@@ -24,7 +24,7 @@ const bedroomProps = (night) => [
   { id: 'dresser', prop: 'dresser', pos: [0.27, 0, 2.95], yaw: FACE.E, solid: [1.1, 0.5] },
   { id: 'baby_monitor', prop: 'baby_monitor', pos: [0.27, 0.86, 2.7], yaw: FACE.E, opts: { half: night ? 'transmitter' : 'receiver' } },
   { id: 'calendar', prop: 'calendar', pos: [0.015, 1.6, 2.95], yaw: FACE.E },
-  { id: 'stand_fan', prop: 'stand_fan', pos: [4.6, 0, 2.45], yaw: -PI / 4, solid: [0.4, 0.4], opts: { on: true } },
+  { id: 'stand_fan', prop: 'stand_fan', pos: [4.6, 0, 2.45], yaw: -PI / 4, solid: [0.4, 0.4], opts: { on: !night } },
   { id: 'desk', prop: 'desk', pos: [3.3, 0, 4.08], yaw: FACE.N, solid: [1.1, 0.55] },
   { id: 'desk_chair', prop: 'chair', pos: [3.3, 0, 3.55], yaw: FACE.S, solid: [0.42, 0.42] },
   { id: 'drawing', prop: 'drawing', pos: [3.35, 0.745, 4.0], yaw: FACE.N, opts: { blueSun: night } },

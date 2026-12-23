@@ -8,7 +8,7 @@ import { calendar, CALENDAR } from '../game/js/ps1/art-objects.js';
 import { Px, noise, rng } from '../game/js/ps1/paint.js';
 import { LightRig } from '../game/js/ps1/material.js';
 import { DustMotes } from '../game/js/ps1/motes.js';
-import { LaggingMirror } from '../game/js/ps1/mirror.js';
+import { Mirror } from '../game/js/ps1/mirror.js';
 
 const NAMES = Object.keys(TEXTURE_METRES);
 const ALPHA = ['plant_leaf', 'stars', 'dust', 'height_marks', 'carpet_dents'];
@@ -104,16 +104,14 @@ test('motes and mirror build without a GPU', () => {
   const m = new DustMotes({ rig, bounds: [0, 6, 0, 5], count: 50 }); m.update(0.016, 1);
   assert.deepEqual(m.uniforms.uSpan.value.toArray().map((v) => +v.toFixed(2)), [6, 2.35, 5]); assert.equal(m.object.geometry.attributes.position.count, 50);
   assert.deepEqual(new DustMotes({ rig, bounds: { min: [1, 0.5, 2], max: [2, 2, 4] }, count: 5 }).uniforms.uSpan.value.toArray(), [1, 1.5, 2]);
-  const mirror = new LaggingMirror({ rig, size: [0.62, 0.8], position: [1.2, 1.55, 0.03], yaw: 0 });
+  const mirror = new Mirror({ rig, size: [0.62, 0.8], position: [1.2, 1.55, 0.03], yaw: 0 });
   assert.ok(mirror.mesh.isMesh); assert.equal(mirror.figure, null); assert.equal(mirror.fog, 0);
 });
 
-test('the mirror shows what was there `delay` seconds ago, and hides its figure from the room', () => {
-  const rig = new LightRig(), mirror = new LaggingMirror({ rig, size: [0.6, 0.8], position: [0, 1.5, 0], yaw: 0, delay: 0.45 });
+test('the mirror shows this very frame, never an older one, and hides its figure from the room', () => {
+  const rig = new LightRig(), mirror = new Mirror({ rig, size: [0.6, 0.8], position: [0, 1.5, 0], yaw: 0 });
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(); scene.add(mirror.mesh);
   const seen = new Map(); let target = null; mirror.figure = new THREE.Object3D();
   const ps1 = { lost: false, renderer: { getRenderTarget: () => target, setRenderTarget: (t) => { target = t; }, render: () => { assert.ok(mirror.figure.visible && !mirror.mesh.visible); seen.set(target.texture, { x: camera.position.x, figure: mirror.figure.position.x }); } } };
-  for (let i = 0; i < 120; i++) { camera.position.set(i / 60, 1.5, 1.2); mirror.update(ps1, scene, camera, 1 / 60); assert.ok(!mirror.figure.visible && mirror.mesh.visible); assert.equal(target, null); }
-  const u = mirror.uniforms, a = seen.get(u.tA.value), b = seen.get(u.tB.value), x = a.x + (b.x - a.x) * u.uMix.value;
-  assert.ok(Math.abs(camera.position.x - x - 0.45) < 0.03, `lag ${(camera.position.x - x).toFixed(3)}`); assert.equal(a.x, a.figure);
+  for (let i = 0; i < 120; i++) { camera.position.set(i / 60, 1.5, 1.2); mirror.update(ps1, scene, camera); assert.deepEqual(seen.get(mirror.uniforms.tSeen.value), { x: i / 60, figure: i / 60 }); assert.ok(!mirror.figure.visible && mirror.mesh.visible); assert.equal(target, null); }
 });

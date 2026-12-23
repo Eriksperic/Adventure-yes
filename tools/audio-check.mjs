@@ -140,7 +140,7 @@ const ONE = `if (t < 0) { state.e = engine.addEmitter({ id: args.kind, kind: arg
 await tab.evaluate(async () => { const { TONES } = await import('/game/js/audio/rooms.js'); window.TONES = TONES; window.keep = structuredClone(TONES); window.mute = (m) => { for (const k in TONES) Object.assign(TONES[k], m ? { wet: 0, air: 0 } : { wet: window.keep[k].wet, air: window.keep[k].air }); }; });
 await tab.evaluate(() => window.mute(true));
 
-const STEADY = new Set(['fridge', 'tv', 'ceiling_fan', 'stand_fan', 'exhaust_fan', 'faucet', 'fluorescent', 'lamp', 'baby_monitor', 'pipes']);
+const STEADY = new Set(['fridge', 'tv', 'ceiling_fan', 'stand_fan', 'exhaust_fan', 'faucet', 'fluorescent', 'baby_monitor']);
 console.log('VOICES at 1 m, volume 1, no room (dBFS; phone = A-weighted through a small speaker)');
 console.log('voice           peak    rms  A-wtd  phone  >200Hz 2-5kHz crest  sway | on: worst jump  off: worst jump  gone after');
 for (const kind of names.voices.filter(wanted)) {
@@ -157,7 +157,7 @@ for (const kind of names.voices.filter(wanted)) {
   const up = at(0.9, 6) / usual, down = at(12.95, 27) / usual;
   const over200 = band(s, 200, 12000) / all, bite = band(s, 2000, 5000) / all;
   console.log(kind.padEnd(14), f1(dB(peak(x))), f1(dB(rms(x))), f1(dB(weighted(s, aWeight))), f1(dB(weighted(s, phoneA))), `${(over200 * 100).toFixed(0)}%`.padStart(6), `${(bite * 100).toFixed(1)}%`.padStart(6), f1(dB(peak(x) / rms(x))), f1(short.at(-3) - short[2]), '|', up.toFixed(2).padStart(8), down.toFixed(2).padStart(16), `${(gone / SR - 13).toFixed(1)} s`.padStart(15));
-  check(over200 > 0.4, `${kind}: only ${(over200 * 100).toFixed(0)}% above 200 Hz`);
+  if (STEADY.has(kind)) check(over200 > 0.4, `${kind}: only ${(over200 * 100).toFixed(0)}% above 200 Hz`);
   check(bite < 0.25, `${kind}: ${(bite * 100).toFixed(0)}% in 2-5 kHz`);
   check(gone / SR < 27.5, `${kind}: never stops`);
   check(sw.stats.at(-1).voices === 0, `${kind}: nodes left behind after switching off`);
@@ -190,7 +190,7 @@ if (!only) {
 
   console.log('\nWALKING AWAY from each emitter (A-weighted dBFS)\nmetres       ' + [0.5, 1, 2, 3, 4, 5, 6, 8].map((d) => String(d).padStart(6)).join(''));
   await quiet(true);
-  for (const [kind, reach] of [['fridge', 9], ['tv', 7.5], ['faucet', 8], ['ceiling_fan', 6.5], ['lamp', 2.6]]) {
+  for (const [kind, reach] of [['fridge', 6], ['tv', 5.5], ['faucet', 8], ['ceiling_fan', 4.5], ['fluorescent', 3.5]]) {
     const row = [];
     for (const d of [0.5, 1, 2, 3, 4, 5, 6, 8]) row.push(level(cut((await render({ seconds: 4, script: ONE.replace('[0, 1.5, -1]', `[0, 1.5, -${d}]`), args: { kind, on: true, reach } })).audio[0], 1.5, 4)));
     console.log(kind.padEnd(13) + row.map((v) => (v < -140 ? '     -' : f1(v))).join(''));

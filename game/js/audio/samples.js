@@ -1,6 +1,6 @@
 // Every generated sound in the game, by name, as plain arrays. Runs in node, on the page, and in a worker,
 // so that drawing them never costs a frame.
-import { SR, rng, hash, white, pink, brown, loopable, level, driftCurve, water, impulse, ROOMS, seconds, finish, mode, puff, bubble, between } from './dsp.js';
+import { SR, rng, hash, white, pink, brown, loopable, level, driftCurve, water, impulse, ROOMS, machine, seconds, finish, mode, puff, bubble, between } from './dsp.js';
 import { SHOTS } from './shots.js';
 
 export const HIT_TAKES = 4;
@@ -26,6 +26,16 @@ const REVS = {
   rattle: (u) => bump(u, 0.12, 0.05) + 0.5 * bump(u, 0.41, 0.04) + 0.75 * bump(u, 0.66, 0.05) + 0.3 * bump(u, 0.9, 0.03),
 };
 
+// Things that hum. Different lengths, so two of them never repeat together.
+const HUMS = {
+  compressor: [9.1, { rate: 58.6, strokes: [1, 0.55], late: 0.02, uneven: 0.18, wander: 1.6, rattle: 0.45, air: 0.1, top: 1500, body: [[96, 1.6, 0.7], [178, 2.2, 0.9], [262, 1.8, 1], [415, 2.4, 0.8], [690, 2, 0.5], [1150, 1.5, 0.22]] }],
+  electrics: [6.7, { rate: 120, late: 0.022, uneven: 0.28, wander: 0.5, rattle: 0.5, air: 0.2, top: 1400, body: [[240, 1, 0.6], [430, 1.4, 1], [760, 1.6, 0.6]] }],
+  tube: [7.3, { rate: 120, strokes: [1, 0.8], late: 0.018, uneven: 0.25, wander: 0.5, rattle: 0.5, air: 0.12, top: 2600, body: [[250, 0.9, 0.35], [640, 1.3, 0.8], [1250, 1.2, 0.8], [2100, 1.4, 0.35]] }],
+  smallMotor: [8.3, { rate: 58.2, strokes: [1, 0.7, 0.85, 0.6], late: 0.022, uneven: 0.2, wander: 2.2, rattle: 0.5, air: 0.15, top: 1600, body: [[118, 1.2, 0.5], [235, 1.6, 1], [390, 1.6, 0.8], [820, 1.4, 0.35]] }],
+  tinBox: [7.9, { rate: 58.8, strokes: [1, 0.5, 0.8], late: 0.022, uneven: 0.25, wander: 2.4, rattle: 0.6, air: 0.15, top: 2400, body: [[180, 1.4, 0.4], [285, 2, 0.8], [470, 2.4, 1], [830, 2.6, 0.7], [1500, 1.8, 0.3]] }],
+  head: [11.3, { rate: 0, air: 1, top: 900, body: [[131, 24, 1], [197, 30, 0.4], [262, 28, 0.7], [394, 30, 0.35], [330, 0.8, 0.05]] }], // no machine at all: breath, caught in something hollow
+};
+
 const NOISE = { white: [white, 5.3], pink: [pink, 8.9], brown: [brown, 11.7] }; // different lengths, so layered loops never line up
 
 const MAKERS = {
@@ -34,6 +44,7 @@ const MAKERS = {
     const [make, length] = NOISE[type];
     return level(loopable((n) => make(n, r), Math.floor(length * SR), 6000), 0.2);
   },
+  hum: (r, name) => machine(HUMS[name][0], r, HUMS[name][1]),
   drift: (r) => driftCurve(4096, r),
   rev: (r, name) => Float32Array.from({ length: CONTROL_RATE }, (_, i) => REVS[name](i / CONTROL_RATE)),
   hit: (r, name) => HITS[name](r),
@@ -52,7 +63,7 @@ export const rateOf = (key) => (/^(drift|rev)/.test(key) ? CONTROL_RATE : key.st
 const takes = (kind, name, n) => Array.from({ length: n }, (_, i) => `${kind}:${name}:${i}`);
 /** Everything worth making ahead of time, most urgent first. */
 export const ALL_SAMPLES = [
-  'drift', ...['pink', 'white', 'brown', 'water'].map((n) => `noise:${n}`), ...Object.keys(REVS).map((n) => `rev:${n}`),
+  'drift', ...Object.keys(HUMS).map((n) => `hum:${n}`), ...['pink', 'white', 'brown', 'water'].map((n) => `noise:${n}`), ...Object.keys(REVS).map((n) => `rev:${n}`),
   ...Object.keys(ROOMS).map((n) => `room:${n}:${SR}`),
   ...Object.keys(HITS).flatMap((n) => takes('hit', n, HIT_TAKES)),
   ...Object.keys(SHOTS).flatMap((n) => takes('shot', n, SHOTS[n].takes)),

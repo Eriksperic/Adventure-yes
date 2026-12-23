@@ -13,7 +13,7 @@ const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${
 const rms = (x, a = 0, b = x.length) => { let s = 0; for (let i = a; i < b; i++) s += x[i] ** 2; return Math.sqrt(s / (b - a)); };
 
 test('every sound the plan names exists', () => {
-  for (const k of 'fridge tv ceiling_fan stand_fan exhaust_fan faucet fluorescent lamp clock baby_monitor drip pipes'.split(' ')) assert.ok(VOICES[k], k);
+  for (const k of 'fridge tv ceiling_fan stand_fan exhaust_fan faucet fluorescent clock baby_monitor drip pipes'.split(' ')) assert.ok(VOICES[k], k);
   for (const k of 'step_carpet step_lino step_tile switch faucet_squeak fridge_open fridge_close drawer door_open door_close door_rattle paper photo_flip tv_on tv_off machine_beep machine_tape bed_creak wipe_glass ui_move ui_select fragment'.split(' ')) assert.ok(SHOTS[k], k);
 });
 
@@ -94,9 +94,24 @@ test('takes differ from each other, and the same key is always the same sound', 
   assert.notDeepEqual(makeSample('shot:paper:0').slice(0, 500), makeSample('shot:paper:1').slice(0, 500));
 });
 
+test('no hum is a synth: every cycle differs from the last', () => {
+  for (const key of ALL_SAMPLES.filter((k) => k.startsWith('hum:'))) {
+    const x = makeSample(key), size = 2400; let best = 0; // how alike are 0.1 s slices half a second or more apart, at the best alignment?
+    for (let a = 0; a < 3; a++) for (let lag = 12000; lag < 12800; lag++) { let s = 0, p = 0, q = 0; for (let i = 0; i < size; i++) { const u = x[a * 9000 + i], v = x[a * 9000 + lag + i]; s += u * v; p += u * u; q += v * v; } best = Math.max(best, s / Math.sqrt(p * q)); }
+    assert.ok(best < 0.93, `${key} repeats itself: ${best.toFixed(3)}`);
+  }
+});
+
+test('some places are simply quiet', () => {
+  const all = houseEmitters(), hums = (space) => all.filter((e) => e.space === space && e.on && !['clock', 'drip', 'pipes'].includes(e.kind));
+  assert.deepEqual(hums('stairs'), []); assert.deepEqual(hums('hall2'), []);
+  assert.deepEqual(hums('main').filter((e) => Math.hypot(e.position[0] - 10, e.position[2] - 2.5) < e.reach), [], 'nothing reaches the middle of the hall');
+  assert.ok(!all.some((e) => /lamp|light_/.test(e.id)), 'bulbs do not sing');
+});
+
 test('noise loops join up', () => {
   const step = (x, i) => Math.abs(x[(i + 1) % x.length] - x[i]);
-  for (const key of ['noise:pink', 'noise:brown', 'noise:water', 'drift']) {
+  for (const key of ['noise:pink', 'noise:brown', 'noise:water', 'drift', ...ALL_SAMPLES.filter((k) => k.startsWith('hum:'))]) {
     const x = makeSample(key), n = x.length;
     let usual = 0; for (let i = 0; i < n - 1; i++) usual = Math.max(usual, step(x, i));
     assert.ok(step(x, n - 1) <= usual, `${key}: ${step(x, n - 1)} at the join, at most ${usual} elsewhere`);

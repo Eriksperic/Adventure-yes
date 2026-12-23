@@ -6,7 +6,7 @@ import { DoorTransition } from './house/transition.js';
 import { Player } from './player.js';
 import { buildProp } from './props/index.js';
 import { houseEmitters } from './audio/placement.js';
-import { LaggingMirror } from './ps1/mirror.js';
+import { Mirror } from './ps1/mirror.js';
 import { DustMotes } from './ps1/motes.js';
 import { globals } from './ps1/material.js';
 import { getTexture } from './ps1/textures.js';
@@ -25,12 +25,12 @@ const MOODS = {
   empty: { tint: 0xfff4dc, haze: 0.8, vignette: 0.25 },
 };
 
-/** Everything that makes a noise you could switch off. When all are off, only you are left humming. */
+/** Everything you could switch off: what makes a noise, and the lights. When all are off, only you are left humming. */
 const HUMS = ['tv', 'ceiling_fan', 'living_lamp', 'kitchen_light', 'hall_light_a', 'faucet', 'bath_faucet', 'exhaust_fan', 'stand_fan', 'bed_ceiling', 'bed_lamp'];
-/** These have no switch. They stop by themselves once everything else has. */
 const EVENING = ['main', 'bath', 'bed', 'stairs']; // it never gets late behind the closet
 const LATER_VISIT_EVENING = 240; // seconds until dusk on days when you wake up already tired
-const LAST_HUMS = ['fridge', 'baby_monitor', 'phone', 'hall_pipes', 'bath_pipes', 'bath_drip', 'alarm_clock'];
+/** These have no switch. They stop by themselves once everything else has. */
+const LAST_HUMS = ['fridge', 'baby_monitor', 'hall_pipes', 'bath_drip', 'alarm_clock'];
 const DOOR_LABELS = { front: 'the door', white: 'the door', closet: 'the closet' };
 const smooth = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 const key = (space, id) => (space === 'bed2' ? `bed2/${id}` : id); // the two bedrooms share prop ids
@@ -100,7 +100,7 @@ export class Game {
 
   _addMirror(space) {
     const p = LAYOUT.bath.props.find((x) => x.id === 'mirror'), frame = this.prop('mirror');
-    this.mirror = new LaggingMirror({ rig: space.rig, size: p.opts.size, position: [p.pos[0], p.pos[1], p.pos[2] + 0.02], yaw: p.yaw });
+    this.mirror = new Mirror({ rig: space.rig, size: p.opts.size, position: [p.pos[0], p.pos[1], p.pos[2] + 0.02], yaw: p.yaw });
     this.mirror.fog = 0.9;
     this.figure = buildProp('figure', space.rig);
     this.mirror.figure = this.figure;
@@ -501,7 +501,7 @@ export class Game {
       const p = this.player.position;
       this.figure.position.set(p.x, 0, p.z); this.figure.rotation.y = this.player.yaw + Math.PI;
       if (this.mirror.fog < 0.9) this.mirror.fog += dt * 0.03; // steams up again by itself
-      this.mirror.update(this.ps1, this.scene, this.camera, dt);
+      this.mirror.update(this.ps1, this.scene, this.camera);
     }
   }
 

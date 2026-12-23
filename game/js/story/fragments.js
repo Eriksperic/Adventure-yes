@@ -23,7 +23,7 @@ export const FRAGMENTS = {
   photo_4: { title: 'The beach', text: 'One person, very far out. "Can you find me?" I have been looking for a while now.' },
   height_marks: { title: 'The door frame', text: 'Pencil marks, one for every year. The marks go up. The dates go down.' },
   thermostat: { title: 'Sixty-eight', text: 'There is tape over the dial so nobody can turn it. The tape has been peeled off and put back many times.' },
-  mirror: { title: 'The mirror', text: 'It is a little slow. It shows me the room I was just standing in.' },
+  mirror: { title: 'The mirror', text: 'I wipe it, and someone is standing exactly where I am. I can\'t find the face.' },
   toothbrushes: { title: 'Three toothbrushes', text: 'Red, blue, and a short one. Two of them are dry. I didn\'t check which one I reached for.' },
   bed_made: { title: 'The made bed', text: 'Tight corners. Either nobody sleeps here, or somebody wanted it to look that way.' },
   bed_unmade: { title: 'The other bed', text: 'The pillow is still warm. I put my hand there before I thought about it.' },

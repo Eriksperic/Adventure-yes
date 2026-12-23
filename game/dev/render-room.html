@@ -9,7 +9,7 @@ import { createViewer, params } from './viewer.js';
 import { MeshBuilder } from '../js/ps1/kit.js';
 import { LightRig, globals } from '../js/ps1/material.js';
 import { getTexture } from '../js/ps1/textures.js';
-import { LaggingMirror } from '../js/ps1/mirror.js';
+import { Mirror } from '../js/ps1/mirror.js';
 import { DustMotes } from '../js/ps1/motes.js';
 
 const V = {
@@ -83,7 +83,7 @@ if (name === 'bath') {
   b.quad({ size: [0.7, 0.6], at: [2.78, 1.75, 0.95], rot: [0, -PI / 2, 0], tex: 'window_frosted', emissive: 1 });
   for (const s of [-0.33, 0.33]) b.box({ size: [0.05, 0.86, 0.04], at: [1.2 + s, 1.12, 0.02], tex: 'chrome' }); for (const y of [1.12, 1.95]) b.box({ size: [0.7, 0.05, 0.04], at: [1.2, y, 0.02], tex: 'chrome' });
   b.quad({ size: [0.86, 2.05], at: [0.75, 1.025, 2.58], rot: [0, PI, 0], tex: 'door_white', seg: [2, 4] });
-  mirror = new LaggingMirror({ rig, size: [0.62, 0.8], position: [1.2, 1.55, 0.03], yaw: 0 }); mirror.fog = +(params.get('fog') ?? 0.35); scene.add(mirror.mesh);
+  mirror = new Mirror({ rig, size: [0.62, 0.8], position: [1.2, 1.55, 0.03], yaw: 0 }); mirror.fog = +(params.get('fog') ?? 0.35); scene.add(mirror.mesh);
   mirror.figure = new MeshBuilder(rig).cylinder({ r: 0.2, rTop: 0.15, h: 0.75, at: [0, 0.75, 0], sides: 8, color: 0x7a6e78 }).cylinder({ r: 0.09, rTop: 0.1, h: 0.24, at: [0, 1.53, 0], sides: 8, color: 0x8a7470 }).cylinder({ r: 0.13, rTop: 0.18, h: 0.75, sides: 8, color: 0x5a5868 }).build();
 }
 scene.add(b.build());

@@ -164,6 +164,42 @@ export function water(length, r, perSecond = 240) {
   return level(out, 0.2);
 }
 
+/** Filter a loop so that its end still runs into its beginning: go round once to warm up, keep the second lap. */
+function filterLoop(x, type, freq, q) {
+  const twice = new Float32Array(x.length * 2);
+  twice.set(x); twice.set(x, x.length);
+  return biquad(twice, type, freq, q).subarray(x.length);
+}
+
+/**
+ * A machine running, as a seamless loop. Not a waveform: a row of separate knocks, each a little early or late, harder
+ * or softer, with some rattle in it, shaking a body that rings. That unevenness is what keeps it from sounding like a synth.
+ *   rate     knocks per second             strokes  how hard each knock in a turn is
+ *   late     timing error, in knocks       uneven   strength error, 0..1
+ *   wander   how far the speed strays, in knocks over the whole loop
+ *   rattle   noise inside each knock       air      steady noise underneath
+ *   body     [frequency, q, gain] of what it is bolted to
+ */
+export function machine(length, r, { rate = 60, strokes = [1], late = 0.03, uneven = 0.2, wander = 1, rattle = 0.5, air = 0.2, body, top = 3000 }) {
+  const n = Math.floor(length * SR), x = new Float32Array(n), gauss = () => (r() + r() + r() + r() - 2) * 1.7;
+  const turns = Math.round((length * rate) / strokes.length), knocks = turns * strokes.length, gap = n / knocks;
+  const speed = driftCurve(1024, r, 7), force = driftCurve(1024, r, 60), wide = Math.max(3, Math.round(gap * 0.22));
+  for (let k = 0; k < knocks && rate; k++) {
+    const u = Math.floor((k / knocks) * 1024), at = Math.floor((k + wander * speed[u] + late * gauss()) * gap);
+    const hard = strokes[k % strokes.length] * Math.max(0.1, 1 + uneven * gauss() + uneven * force[u]);
+    for (let i = 0; i < wide; i++) {
+      const shape = Math.sin((Math.PI * i) / wide) ** 2;
+      x[(((at + i) % n) + n) % n] += hard * shape * (Math.cos((Math.PI * i) / wide) + rattle * (r() * 2 - 1) * 2);
+    }
+  }
+  for (let i = 0; i < n; i++) x[i] += air * (r() * 2 - 1);
+  const out = new Float32Array(n);
+  for (const [f, q, g] of body) { const y = filterLoop(x, 'bandpass', f, q); for (let i = 0; i < n; i++) out[i] += g * y[i]; }
+  const y = level(filterLoop(out, 'lowpass', top, 0.5).slice(), 0.2);
+  for (let i = 0; i < n; i++) y[i] = 0.55 * Math.tanh(y[i] / 0.55); // knocks that land together lean on each other instead of spiking
+  return level(y, 0.2);
+}
+
 /** Tidy a finished one-shot: remove rumble and fizz, soften the peaks, fade the last moment, peak at 1. In place. */
 export function finish(x, { lo = 70, hi = 6500, drive = 1.2 } = {}) {
   biquad(x, 'highpass', lo); biquad(x, 'lowpass', hi);

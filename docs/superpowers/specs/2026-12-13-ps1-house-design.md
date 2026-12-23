@@ -71,7 +71,7 @@ just left.
 - **Hallway.** Repeated wallpaper with small differences. Photos on the wall, most with the faces scratched out.
 - **Kitchen.** A faucet over the sink that runs. Turning it off makes the house go quiet for a moment. The fridge hums and its door opens to a shelf of notes.
 - **Living room.** A ceiling fan, a TV showing static, a couch with two dents.
-- **Bathroom.** An exhaust fan. The mirror lags a fraction behind your movement.
+- **Bathroom.** An exhaust fan. The mirror moves exactly with you, but whoever is in it has no face.
 - **Bedroom.** Two beds, one made, one not. A calendar stuck on a single date.
 - **Stairwell.** Leads up to a room that is only the hallway again, with the lights changed.
 
@@ -110,4 +110,6 @@ player can keep returning to it. A deeper layer can be added later.
 - **An extra room:** behind the bedroom closet is the living room with nothing in it.
 - **Highlight:** objects in reach glow softly instead of getting a dithered outline, which was hard to read at 240 lines.
 - **Upstairs, the player's eyes are lower.** The game never mentions it directly.
+- **Quiet rooms:** the hall, the stairs and the night upstairs have no hum of their own, and lamps are silent. (The first version had a tone everywhere.)
+- **Hums are not waveforms.** They are rows of slightly uneven knocks ringing a body (`machine()` in `dsp.js`), because a repeated waveform sounds like a synth.
 - **When everything that hums is off,** something is still humming.

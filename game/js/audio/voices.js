@@ -11,20 +11,19 @@ const to = (param, value, t, tau) => param.setTargetAtTime(value, t, tau);
 
 function fridge(v, mem, fresh) {
   const { r, now } = v, body = v.gain(1, v.out);
-  const running = () => between(r, 140, 260), resting = () => between(r, 55, 115), SPEED = 59.72;
+  const running = () => between(r, 140, 260), resting = () => between(r, 55, 115);
   if (mem.next === undefined || fresh) { mem.on = true; mem.next = now + between(r, 80, 150); }
   while (mem.next < now) { mem.on = !mem.on; mem.next += mem.on ? running() : resting(); }
 
-  // The electrics never stop: a faint mains hum, always there.
-  const mains = v.gain(0.2, body);
-  v.osc('mains', 60, mains);
+  // The electrics never stop: a faint buzz behind the grille, only there when you lean in.
+  const mains = v.gain(0.22, body);
+  v.hum('electrics', 1, mains);
   v.drift(mains.gain, 0.05, 53);
 
-  // The compressor: two copies a hair apart so the hum breathes, plus gas moving in the pipes behind it.
+  // The compressor: a piston thudding in a steel box, plus gas moving in the pipes behind it.
   const comp = v.gain(mem.on && !fresh ? 1 : 0, body), shake = v.gain(1, comp);
-  const warm = v.filter('lowpass', 850, 0.5, shake);
-  const motors = [v.osc('compressor', SPEED, v.gain(0.75, warm)), v.osc('compressor', SPEED + 0.11, v.gain(0.35, warm))];
-  for (const m of motors) v.drift(m.detune, 7, 47);
+  const warm = v.filter('lowpass', 850, 0.5, shake), motor = v.hum('compressor', 1, v.gain(1.9, warm));
+  v.drift(motor.playbackRate, 0.006, 47); v.drift(warm.frequency, 160, 41);
   v.drift(shake.gain, 0.13, 31);
   const gas = v.gain(0.42, shake), gasTone = v.filter('bandpass', 560, 0.8, gas);
   v.noise('pink', 0.9, gasTone);
@@ -41,13 +40,13 @@ function fridge(v, mem, fresh) {
   };
   const go = (t) => {
     v.hit('relay', t, 0.16);
-    for (const m of motors) { m.frequency.setValueAtTime(SPEED * 0.6, t); to(m.frequency, SPEED, t + 0.02, 0.16); }
+    motor.playbackRate.setValueAtTime(0.5, t); to(motor.playbackRate, 1, t + 0.02, 0.16);
     to(comp.gain, 1, t + 0.03, 0.22);
     lurch(t + 0.1, 4, 0.35, 0.1);
   };
   const halt = (t) => {
     v.hit('relay', t, 0.12);
-    for (const m of motors) to(m.frequency, SPEED * 0.62, t + 0.05, 0.55);
+    to(motor.playbackRate, 0.5, t + 0.05, 0.55);
     const end = lurch(t + 0.08, 8, 0.8, 0.1);
     to(comp.gain, 0, t + 0.35, 0.2);
     v.hit('thunk', end - 0.12, 0.3);
@@ -85,13 +84,10 @@ function ceiling_fan(v, mem, fresh) {
   const ticks = v.loop(v.bank.buffer('rev:ceilingTick'), rate, offset, often);
   v.drift(often.gain, 0.5, 71);
   v.noise('white', 1, v.filter('bandpass', 1250, 2.2, gate));
-  const hum = v.gain(0.1, body), motor = v.osc('mains', 60, hum);
-  v.drift(hum.gain, 0.03, 43);
   if (fresh) { for (const s of [blades, ticks]) to(s.playbackRate, SPEED, now, 1.6); to(body.gain, 1, now, 1.3); }
   return {
     wind(t) {
       for (const s of [blades, ticks]) to(s.playbackRate, 0.06, t, 2);
-      to(hum.gain, 0, t, 0.12); to(motor.frequency, 52, t, 1);
       to(body.gain, 0, t + 0.3, 1.7);
       return 10;
     },
@@ -108,11 +104,10 @@ function stand_fan(v, mem, fresh) {
   v.noise('white', 0.8, v.filter('bandpass', 820, 0.6, v.gain(0.3, air)));
   v.drift(air.gain, 0.14, 13);
   const blades = v.loop(v.bank.buffer('rev:standAir'), 17, 0, v.gain(0.16, air.gain)); // flutter of the blades, felt more than heard
-  const hum = v.gain(0.16, sway), motor = v.osc('fanMotor', 116.4, hum), second = v.osc('fanMotor', 116.7, v.gain(0.4, hum));
-  v.drift(motor.detune, 9, 19); v.drift(hum.gain, 0.045, 27);
+  const hum = v.gain(0.17, sway), motor = v.hum('smallMotor', 1, hum);
+  v.drift(motor.playbackRate, 0.008, 19); v.drift(hum.gain, 0.05, 27);
   if (fresh) {
-    motor.frequency.setValueAtTime(50, now); second.frequency.setValueAtTime(50, now);
-    to(motor.frequency, 116.4, now, 0.7); to(second.frequency, 116.7, now, 0.75); to(body.gain, 1, now, 0.8);
+    motor.playbackRate.setValueAtTime(0.4, now); to(motor.playbackRate, 1, now, 0.7); to(body.gain, 1, now, 0.8);
     blades.playbackRate.setValueAtTime(3, now); to(blades.playbackRate, 17, now, 0.8);
   }
   let turn = now + 0.25 / SWAY;
@@ -121,7 +116,7 @@ function stand_fan(v, mem, fresh) {
       for (; turn < until; turn += 0.5 / SWAY) if (turn > v.ctx.currentTime) v.hit('relay', turn + between(r, 0, 0.1), between(r, 0.012, 0.03), 0.8, body);
     },
     wind(t) {
-      to(motor.frequency, 34, t, 1.3); to(second.frequency, 33, t, 1.35); to(blades.playbackRate, 1, t, 1.2);
+      to(motor.playbackRate, 0.28, t, 1.3); to(blades.playbackRate, 1, t, 1.2);
       to(hum.gain, 0.05, t, 0.4); to(head.frequency, 350, t, 1); to(body.gain, 0, t + 0.15, 1.05);
       return 7;
     },
@@ -135,17 +130,17 @@ function exhaust_fan(v, mem, fresh) {
   for (const [f, q, g] of [[285, 2.2, 0.75], [470, 2.8, 0.7], [830, 3.2, 0.42], [1500, 2, 0.14]]) src.connect(v.filter('bandpass', f, q, v.gain(g, box)));
   const air = v.gain(1.3, src);
   v.noise('pink', 1, air); v.drift(air.gain, 0.2, 11);
-  const hum = v.gain(0.5, src), motor = v.osc('exhaustMotor', 117.6, hum);
-  v.drift(motor.detune, 12, 9); v.drift(hum.gain, 0.1, 17);
+  const hum = v.gain(0.75, box), motor = v.hum('tinBox', 1, hum);
+  v.drift(motor.playbackRate, 0.012, 9); v.drift(hum.gain, 0.1, 17);
   // A loose grille. The rattle settles, then finds itself again.
   const gate = v.gain(0, v.gain(5, box)), depth = v.gain(0.55, gate.gain);
   const turns = v.loop(v.bank.buffer('rev:rattle'), SPEED, 0, depth);
   v.drift(depth.gain, 0.5, 19); v.drift(turns.playbackRate, 1.1, 14);
   v.noise('white', 0.7, v.filter('bandpass', 1050, 1.1, gate));
-  if (fresh) { motor.frequency.setValueAtTime(55, now); to(motor.frequency, 117.6, now, 0.35); turns.playbackRate.setValueAtTime(6, now); to(turns.playbackRate, SPEED, now, 0.35); to(body.gain, 1, now, 0.3); }
+  if (fresh) { motor.playbackRate.setValueAtTime(0.45, now); to(motor.playbackRate, 1, now, 0.35); turns.playbackRate.setValueAtTime(6, now); to(turns.playbackRate, SPEED, now, 0.35); to(body.gain, 1, now, 0.3); }
   return {
     wind(t) {
-      to(motor.frequency, 30, t, 0.8); to(turns.playbackRate, 2.5, t, 0.7);
+      to(motor.playbackRate, 0.26, t, 0.8); to(turns.playbackRate, 2.5, t, 0.7);
       to(hum.gain, 0.15, t, 0.3); to(air.gain, 0.3, t, 0.4); to(body.gain, 0, t + 0.5, 0.6);
       return 5;
     },
@@ -158,16 +153,12 @@ function tv(v, mem, fresh) {
   const soft = v.filter('lowpass', 2000, 0.3, cone), snow = v.gain(0.75, v.filter('highpass', 380, 0.5, soft));
   v.noise('white', 1, snow); v.noise('pink', 0.83, v.gain(0.6, snow));
   v.drift(snow.gain, 0.12, 7); v.drift(soft.frequency, 450, 26);
-  const buzz = v.gain(0.045, hiss); v.osc('mains', 60, buzz);
-  // The line whistle. The real one is up at 15.7 kHz; this is an octave down and far below the hiss.
-  const flyback = v.gain(fresh ? 0 : 0.0032, v.out), whistle = v.osc('sine', 7867, flyback);
-  v.drift(whistle.detune, 3, 33);
-  if (fresh) { whistle.frequency.setValueAtTime(5200, now); to(whistle.frequency, 7867, now, 0.18); to(flyback.gain, 0.0032, now, 0.25); to(hiss.gain, 1, now + 0.7, 0.45); }
+  v.hum('electrics', 1, v.gain(0.12, hiss));
+  if (fresh) to(hiss.gain, 1, now + 0.7, 0.45);
   return {
     wind(t) {
       to(hiss.gain, 0, t, 0.035);
-      to(whistle.frequency, 4300, t, 0.7); to(flyback.gain, 0, t + 0.1, 0.35);
-      return 2.6;
+      return 1;
     },
   };
 }
@@ -195,7 +186,7 @@ function faucet(v, mem, fresh) {
 function fluorescent(v, mem, fresh) {
   const { r, now } = v, body = v.gain(fresh ? 0 : 1, v.out), soft = v.filter('lowpass', 1500, 0.3, body);
   const buzz = v.gain(0.6, soft);
-  v.osc('ballast', 120, buzz); v.osc('ballast', 120.13, v.gain(0.3, buzz));
+  v.hum('tube', 1, buzz);
   v.drift(buzz.gain, 0.09, 37); v.drift(soft.frequency, 260, 21);
   const gas = v.gain(0.12, soft);
   v.noise('pink', 1, v.filter('bandpass', 1100, 0.7, gas));
@@ -215,15 +206,6 @@ function fluorescent(v, mem, fresh) {
     },
     wind(t) { to(body.gain, 0, t, 0.025); v.hit('tink', t + 0.01, 0.1, 0.8); v.hit('tink', t + between(r, 0.9, 1.6), 0.04, 1.1); return 2.2; },
   };
-}
-
-function lamp(v, mem, fresh) {
-  const { now } = v, body = v.gain(fresh ? 0 : 1, v.out), sing = v.gain(0.5, body);
-  v.osc('filament', 120, sing); v.osc('filament', 119.93, v.gain(0.5, sing));
-  v.drift(sing.gain, 0.14, 41);
-  v.noise('pink', 0.8, v.filter('bandpass', 700, 0.6, v.gain(0.1, body))); // warm air
-  if (fresh) to(body.gain, 1, now, 0.12);
-  return { wind(t) { to(body.gain, 0, t, 0.11); return 1; } };
 }
 
 function clock(v, mem) {
@@ -250,7 +232,6 @@ function baby_monitor(v, mem, fresh) {
   const carrier = v.gain(0.75, thin);
   v.noise('white', 0.9, carrier); v.noise('pink', 1, v.gain(0.9, carrier));
   v.drift(carrier.gain, 0.28, 58); v.drift(small.frequency, 420, 44);
-  v.osc('ballast', 120, v.gain(0.05, thin));
   let next = now + between(r, 4, 14);
   if (fresh) { v.hit('crackle', now + 0.02, 0.2); to(body.gain, 1, now + 0.06, 0.09); }
   return {
@@ -269,23 +250,18 @@ function drip(v, mem) {
   };
 }
 
-function pipes(v, mem, fresh) {
-  const { r, now } = v, body = v.gain(fresh ? 0 : 1, v.out), flow = v.gain(1, body);
-  const src = v.gain(1); v.noise('brown', 1, src); v.noise('pink', 0.7, v.gain(0.35, src));
-  for (const [f, q, g, wander] of [[212, 5, 1, 9], [337, 6, 0.9, 14], [585, 6, 0.8, 25], [940, 5, 0.45, 40]]) {
-    const wall = v.filter('bandpass', f, q, v.gain(g, flow)); src.connect(wall); v.drift(wall.frequency, wander, 17 + f / 20);
-  }
-  v.drift(flow.gain, 0.45, 48);
-  let next = now + between(r, 2, 9);
-  if (fresh) to(body.gain, 1, now, 0.9);
+/** Somewhere in the wall, hot metal eases against wood. One or two knocks, never regular, and nothing in between. */
+function pipes(v) {
+  const { r, now } = v;
+  let next = now + between(r, 4, 18);
   return {
-    pump(until) { // hot metal easing against wood: one or two knocks, never regular
+    pump(until) {
       while (next < until) {
-        if (next > v.ctx.currentTime) { v.hit('pipe', next, between(r, 0.05, 0.16), between(r, 0.9, 1.1), body); if (r() < 0.35) v.hit('pipe', next + between(r, 0.2, 0.9), between(r, 0.03, 0.08), between(r, 0.9, 1.1), body); }
-        next += between(r, 9, 34);
+        if (next > v.ctx.currentTime) { v.hit('pipe', next, between(r, 0.05, 0.16), between(r, 0.9, 1.1)); if (r() < 0.35) v.hit('pipe', next + between(r, 0.2, 0.9), between(r, 0.03, 0.08), between(r, 0.9, 1.1)); }
+        next += between(r, 16, 55);
       }
     },
-    wind(t) { v.hit('pipe', t + 0.05, 0.16, 0.9); to(body.gain, 0, t + 0.2, 0.8); return 5; },
+    wind(t) { v.hit('pipe', t + 0.05, 0.16, 0.9); return 2; },
   };
 }
 
@@ -298,7 +274,6 @@ export const VOICES = {
   exhaust_fan: { build: exhaust_fan, trim: 0.5 },
   faucet: { build: faucet, trim: 0.285 },
   fluorescent: { build: fluorescent, trim: 0.17 },
-  lamp: { build: lamp, trim: 0.105 },
   clock: { build: clock, trim: 0.18 },
   baby_monitor: { build: baby_monitor, trim: 0.145 },
   drip: { build: drip, trim: 0.31 },
