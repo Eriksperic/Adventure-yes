@@ -23,7 +23,7 @@ const MOODS = {
   hall2: { tint: 0xc8d4ff, haze: 0.5, vignette: 0.6 },
   bed2: { tint: 0xd4dcff, haze: 0.6, vignette: 0.55 },
   empty: { tint: 0xfff4dc, haze: 0.8, vignette: 0.25 },
-  old: { tint: 0xffeccc, haze: 0.55, vignette: 0.4 },
+  old: { tint: 0xfff6e8, haze: 0.4, vignette: 0.35 },
 };
 
 /** Everything you could switch off: what makes a noise, and the lights. When all are off, only you are left humming. */
@@ -32,7 +32,7 @@ const EVENING = ['main', 'bath', 'bed', 'stairs']; // it never gets late behind 
 const LATER_VISIT_EVENING = 240; // seconds until dusk on days when you wake up already tired
 /** These have no switch. They stop by themselves once everything else has. */
 const LAST_HUMS = ['fridge', 'baby_monitor', 'hall_pipes', 'bath_drip', 'alarm_clock'];
-const DOOR_LABELS = { front: 'the door', white: 'the door', closet: 'the closet' };
+const DOOR_LABELS = { front: 'the door', white: 'the door', closet: 'the closet', old: 'the door', pine: 'the front door' };
 const smooth = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 const key = (space, id) => (space === 'bed2' ? `bed2/${id}` : id); // the two bedrooms share prop ids
 

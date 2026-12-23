@@ -8,7 +8,7 @@ const play = (t, dt) => { const log = []; let time = 0; for (let i = 0; i < 5000
 test('runs, goes dark exactly once, then is done, in about 2.6 seconds', () => {
   const t = new DoorTransition();
   assert.ok(t.scene instanceof THREE.Scene); assert.ok(t.camera instanceof THREE.PerspectiveCamera); assert.equal(t.active, false);
-  for (const style of ['front', 'white', 'closet']) for (const dt of [1 / 144, 1 / 60, 1 / 15]) {
+  for (const style of ['front', 'white', 'closet', 'old', 'pine']) for (const dt of [1 / 144, 1 / 60, 1 / 15]) {
     t.start(style, {}); assert.equal(t.active, true);
     const log = play(t, dt), dark = log.filter((l) => l.r === 'dark');
     assert.equal(dark.length, 1); assert.equal(log.at(-1).r, 'done'); assert.equal(t.active, false);
@@ -52,7 +52,7 @@ test('at dark nothing is left to see but one flat colour: black, or the warm lig
 
 test('the camera only ever drifts forward, and passes through the open door without touching it', () => {
   const t = new DoorTransition();
-  for (const style of ['front', 'white', 'closet']) {
+  for (const style of ['front', 'white', 'closet', 'old', 'pine']) {
     t.start(style, {}); let z = t.camera.position.z, passed = false; const p = new THREE.Vector3();
     while (t.update(1 / 60) !== 'dark') {
       assert.ok(t.camera.position.z <= z + 1e-9, 'moves backwards'); assert.ok(z - t.camera.position.z < 0.08, 'lurches'); z = t.camera.position.z;

@@ -24,7 +24,13 @@ export const pine_floor = () => {
   return p.out({ colors: 20, dither: 0.6 });
 };
 export const pine_boards = () => boards('oldceil', 8, 0xcc9850, { gap: 0x8a5c28, contrast: 0.8, spread: 9 }).out({ colors: 18, dither: 0.6 });
-export const pine_orange = () => boards('oldpine', 4, 0xba6a26, { gap: 0x7c4014, knots: 6, spread: 8 }).out({ colors: 18, dither: 0.6 });
+/** The ceiling's boards run the other way, wall to wall. */
+export function pine_ceiling() {
+  const src = boards('oldtop', 8, 0xd4a868, { gap: 0x946838, contrast: 0.8, spread: 9 }), p = new Px(128, 128, 0, { wrap: true });
+  p.each((c, x, y) => { const i = ((x | 0) * 128 + (y | 0)) * 4; c[0] = src.d[i]; c[1] = src.d[i + 1]; c[2] = src.d[i + 2]; });
+  return p.out({ colors: 18, dither: 0.6 });
+}
+export const pine_orange = () => boards('oldpine', 4, 0xc48238, { gap: 0x844a18, knots: 6, spread: 8 }).out({ colors: 18, dither: 0.6 });
 
 /** One yellow-stained door: flat frame, raised panel. Fits any cupboard front. */
 export function cabinet_yellow() {
@@ -38,21 +44,28 @@ export function cabinet_yellow() {
 }
 
 export function tile_green() {
-  const r = rng('oldtile'), p = new Px(64, 64, 0x26301f, { wrap: true }), n = noise(r, 22), tone = Array.from({ length: 16 }, () => r.range(-5, 6));
-  p.each((c, x, y) => { add(c, tone[(y >> 4) * 4 + (x >> 4)] + n(x / 64, y / 64) * 8, 0.8, 1, 0.7); if (x % 16 < 1 || y % 16 < 1) { c[0] = 104; c[1] = 102; c[2] = 78; } else if (x % 16 < 2 || y % 16 < 2) add(c, 15); });
+  const r = rng('oldtile'), p = new Px(64, 64, 0x1a2219, { wrap: true }), n = noise(r, 22), tone = Array.from({ length: 16 }, () => r.range(-5, 6));
+  p.each((c, x, y) => { add(c, tone[(y >> 4) * 4 + (x >> 4)] + n(x / 64, y / 64) * 7, 0.8, 1, 0.75); const q = Math.hypot((x % 16) - 8.5, (y % 16) - 8.5); if (Math.abs(q - 4.5) < 0.8 || (q < 6 && (x % 16 === 8 || y % 16 === 8))) add(c, 6); if (x % 16 < 1 || y % 16 < 1) { c[0] = 92; c[1] = 88; c[2] = 70; } else if (x % 16 < 2 || y % 16 < 2) add(c, 9); });
   return p.out({ colors: 12, dither: 0.5 });
 }
 
 export function wallpaper_old() { // painted woodchip, yellowed by cooking
-  const r = rng('oldwall'), p = new Px(64, 64, 0xd2bd98, { wrap: true }), slow = noise(r, 4);
+  const r = rng('oldwall'), p = new Px(64, 64, 0xd6c8b0, { wrap: true }), slow = noise(r, 4);
   p.each((c, x, y) => add(c, slow(x / 64, y / 64) * 5 + (r() - 0.5) * 5, 1, 0.96, 0.85));
-  for (let i = 0; i < 150; i++) { const x = r.int(0, 63), y = r.int(0, 63), w = r.int(1, 3); p.rect(x, y, w, 1, 0xe6d6b4, 0.6).rect(x, y + 1, w, 1, 0xa88e6a, 0.4); }
+  for (let i = 0; i < 70; i++) { const x = r.int(0, 63), y = r.int(0, 63), w = r.int(1, 3); p.rect(x, y, w, 1, 0xe4d8c2, 0.5).rect(x, y + 1, w, 1, 0xb4a286, 0.35); }
   return p.out({ colors: 12, dither: 0.6 });
 }
 
+export function wallpaper_old_hall() { // the same paper where no lamp ever reached it
+  const r = rng('hallwall'), p = new Px(64, 64, 0x8e735c, { wrap: true }), slow = noise(r, 4), n = noise(r, 16);
+  p.each((c, x, y) => add(c, slow(x / 64, y / 64) * 7 + n(x / 64, y / 64) * 4 + (r() - 0.5) * 4, 1, 0.92, 0.8));
+  return p.out({ colors: 12, dither: 0.6 });
+}
+export const ceiling_hall = () => { const r = rng('halltop'), p = new Px(32, 32, 0x4c4030, { wrap: true }), n = noise(r, 6); p.each((c, x, y) => add(c, n(x / 32, y / 32) * 6)); return p.out({ colors: 8, dither: 0.6 }); };
+
 export function gingham() {
   const p = new Px(32, 32, 0xe4d2c4, { wrap: true });
-  p.each((c, x, y) => { const k = (x % 8 < 4) + (y % 8 < 4); if (k) { const t = k === 2 ? 0.95 : 0.5; c[0] += (164 - c[0]) * t; c[1] += (34 - c[1]) * t; c[2] += (44 - c[2]) * t; } if ((x + y) % 2) add(c, -6); });
+  p.each((c, x, y) => { const k = (x % 8 < 4) + (y % 8 < 4); if (k) { const t = k === 2 ? 0.95 : 0.5; c[0] += (150 - c[0]) * t; c[1] += (30 - c[1]) * t; c[2] += (42 - c[2]) * t; } if ((x + y) % 2) add(c, -6); });
   return p.out({ colors: 8, dither: 0.3 });
 }
 
@@ -65,27 +78,30 @@ export function rag_rug() {
 }
 
 /** Jars in rows. Each row: [baseline y, tallest]. */
-function jars(p, r, x0, x1, base, tall, kinds) {
+function jars(p, r, x0, x1, base, tall, kinds, gaps = 0.18, labels = [0xd8cfb8]) {
   for (let x = x0; x < x1 - 3;) {
     const w = r.int(4, 6), h = Math.round(tall * r.range(0.7, 1)), [body, lid] = r.pick(kinds);
     if (x + w > x1) break;
-    p.rect(x, base - h, w, h, body).rect(x, base - h, w, 2, lid).rect(x + 1, base - h + 3, w - 2, Math.max(2, h - 6), 0xd8cfb8, 0.8).rect(x, base - h + 2, 1, h - 2, 0xffffff, 0.2).rect(x + w - 1, base - h, 1, h, 0x000000, 0.35);
+    p.rect(x, base - h, w, h, body).rect(x, base - h, w, 2, lid).rect(x + 1, base - h + 4, w - 2, Math.max(2, h - 8), r.pick(labels), 0.85).rect(x, base - h + 2, 1, h - 2, 0xffffff, 0.2).rect(x + w - 1, base - h, 1, h, 0x000000, 0.35);
     p.rect(x + 1, base - h + 4 + r.int(0, 2), w - 2, 1, r.pick([0x8c2c20, 0x2c4c7c, 0x3c6c3c, 0x2a2420]));
-    x += w + (r() < 0.18 ? r.int(3, 9) : 1);
+    x += w + (r() < gaps ? r.int(3, 9) : 1);
   }
 }
 const SPICE = [[0x4c2c18, 0x1c1a1c], [0x7c4a20, 0x1c1a1c], [0x5c6430, 0x1c1a1c], [0x8c2e18, 0x26242a], [0xc09a40, 0xc8c4b8], [0xd8d4c8, 0xb0a898]];
 export function spice_rack() {
   const r = rng('spice'), p = new Px(96, 96, 0x9c5420), n = noise(r, 3, 40);
   p.each((c, x, y) => add(c, n(x / 96, y / 96) * 10 - 10, 1, 0.8, 0.5));
-  for (const [y, tall, a, b] of [[22, 11, 34, 88], [46, 16, 3, 92], [70, 16, 8, 90], [93, 17, 4, 92]]) { p.rect(0, y - 22, 96, 5, 0x2c1408, 0.5); jars(p, r, a, b, y, tall, SPICE); p.rect(0, y, 96, 2, 0xd88c44); }
+  for (const [y, rows] of [[22, []], [46, [[4, 40, 15], [55, 63, 15], [76, 84, 11]]], [70, [[4, 11, 14], [27, 90, 15]]], [93, [[16, 24, 14], [33, 41, 13], [45, 92, 17]]]]) {
+    p.rect(0, y - 22, 96, 5, 0x2c1408, 0.5); for (const [a, b, tall] of rows) jars(p, r, a, b, y, tall, SPICE, 0.05, [0x2c3860, 0xd89868, 0x34584c, 0xc8a878, 0xd8d0c0, 0x5c2c24]);
+    if (y === 22) p.ellipse(47, 17, 5, 5, 0x4a3018).rect(42, 11, 10, 2, 0x8c6a34).limb(52, 16, 1.5, 60, 13, 1.5, 0x4a3018).rect(80, 11, 9, 11, 0xd8d4c8).rect(80, 11, 9, 2, 0x7c7468).rect(82, 15, 5, 3, 0x8c8474); // a mortar, a jar of sugar
+    p.rect(0, y, 96, 2, 0xd88c44); }
   return p.out({ colors: 24, dither: 0.5 });
 }
 
 export function pantry_shelves() { // everything nobody has room for
   const r = rng('pantry'), p = new Px(64, 128, 0x5c4830), n = noise(r, 4, 8);
   p.each((c, x, y) => add(c, n(x / 64, y / 128) * 6));
-  const G = [[0xc8b070, 0xa83020], [0x3c5c8c, 0xd8d0c0], [0xd8d0bc, 0x6c7c80], [0x8c6c3c, 0x2c2824], [0x5c7044, 0xc8c0a8], [0xb45c2c, 0xe0c060]];
+  const G = [[0xd8b030, 0xc83828], [0x282828, 0x8c8c88], [0xe0c050, 0xe0c050], [0xc8b070, 0xa83020], [0x3c5c8c, 0xd8d0c0], [0xd8d0bc, 0x6c7c80], [0x8c6c3c, 0x2c2824], [0x5c7044, 0xc8c0a8], [0xb45c2c, 0xe0c060]];
   const rows = [18, 34, 50, 66, 82, 98, 114, 127];
   rows.forEach((y, i) => {
     p.rect(0, y - 15, 64, 5, 0x1c120a, 0.55);
@@ -99,25 +115,75 @@ export function pantry_shelves() { // everything nobody has room for
 }
 
 export function poster_moto() { // a race somebody went to
-  const p = new Px(64, 88, 0xe6d8b4, { ss: 3 }), Y = 0xe8a828, K = 0x28201c, R = 0xc83420;
-  p.rect(5, 6, 54, 54, Y).glow(38, 28, 26, 26, 0xf8d468, 0.8);
-  p.poly([[5, 60], [5, 50], [22, 53], [59, 43], [59, 60]], 0x9c6428);
-  p.ellipse(18, 44, 8.5, 8.5, K).ellipse(18, 44, 5.5, 5.5, Y).ellipse(44, 34, 8, 8, K).ellipse(44, 34, 5.2, 5.2, Y);
-  p.limb(18, 44, 1, 31, 38, 2, K).limb(44, 34, 1, 38, 22, 1.4, K).poly([[24, 33], [36, 25], [40, 29], [35, 39], [27, 41]], K).poly([[24, 32], [38, 23], [38, 28], [28, 34]], R);
-  p.limb(22, 30, 3, 28, 17, 4, R).limb(28, 18, 2.4, 38, 21, 1.6, R).limb(23, 30, 3, 30, 38, 2, 0xe0d8c4).ellipse(31, 12, 4.6, 5, 0xf0ead8).rect(32, 11, 5, 3, K);
-  for (const [x, y, s] of [[8, 50, 2], [11, 54, 1.5], [6, 45, 1.2], [13, 57, 2]]) p.ellipse(x, y, s, s, 0x6c4018);
-  p.poly([[9, 62], [15, 62], [19, 71], [23, 62], [29, 62], [21, 77], [17, 77]], R).poly([[32, 77], [32, 62], [38, 62], [43, 69], [48, 62], [54, 62], [54, 77], [49, 77], [49, 69], [43, 75], [37, 69], [37, 77]], R);
-  const o = p.down(); o.text(14, 80, 'MOTOCROSS', K);
-  return o.out({ colors: 14, dither: 0.4, keep: [R, K] });
+  const p = new Px(64, 88, 0xe2bc68, { ss: 3 }), Y = 0xf0a818, K = 0x28201c, R = 0xd84820;
+  p.glow(32, 34, 26, 30, Y, 1).rect(6, 6, 34, 2.4, K, 0.85).rect(6, 10, 14, 2, K, 0.7);
+  // leaning hard to the right, coming straight at you
+  p.limb(17, 55, 4.2, 25, 40, 4.6, K).limb(18, 54, 1.6, 24.5, 41, 2, 0x8c6c40); p.limb(37, 50, 3, 42, 38, 4, K);
+  p.limb(24, 42, 1.4, 34, 25, 1.4, K).limb(28, 45, 1.2, 38, 28, 1.2, K).ellipse(37, 38, 7, 6, K).ellipse(38, 39, 3, 2.4, 0x8c7040);
+  p.poly([[31, 22], [38, 12], [50, 13], [54, 23], [47, 31], [37, 31]], R).poly([[41, 14], [45, 14], [43, 29], [39, 29]], 0xf0dcb0, 0.8);
+  p.limb(34, 20, 3, 27, 25, 2, R).limb(52, 20, 3, 47, 31, 2, R).limb(23, 23, 1, 46, 33, 1, K).limb(46, 30, 3.4, 41, 43, 2.4, 0x4c3c30);
+  p.ellipse(32, 31, 5, 5.6, 0xeee0c0).text(29.5, 28.5, '7', K); p.ellipse(50, 10, 5, 5, 0xe8c030).poly([[46, 10], [53, 12], [51, 15], [46, 13]], K);
+  p.poly([[8, 60], [15, 60], [20, 69], [25, 60], [32, 60], [23, 75], [16, 75]], R).poly([[33, 75], [33, 60], [39, 60], [44.5, 68], [50, 60], [56, 60], [56, 75], [50.5, 75], [50.5, 68], [44.5, 75], [38.5, 68], [38.5, 75]], R);
+  const o = p.down(); o.text(14, 77, 'MOTOCROSS', K).rect(20, 84, 28, 1, K, 0.6);
+  return o.out({ colors: 16, dither: 0.4, keep: [R, K] });
 }
 
 export function clock_green() { // an egg timer's idea of a clock. It has stopped where the other one has.
-  const p = new Px(32, 40, 0x7c9a54, { ss: 3 });
+  const p = new Px(32, 40, 0x84a674, { ss: 3 });
   p.each((c, x, y) => add(c, smooth(0, 40, y) * -18)); p.rect(0, 0, 32, 1, 0xb4cc84, 0.8).rect(0, 39, 32, 1, 0x3c5024);
-  p.poly(Array.from({ length: 8 }, (_, i) => { const a = ((i + 0.5) / 8) * Math.PI * 2; return [16 + Math.cos(a) * 12.5, 16 + Math.sin(a) * 12.5]; }), 0xd89434).ellipse(16, 16, 8, 8, 0x86a65e);
+  p.poly(Array.from({ length: 8 }, (_, i) => { const a = ((i + 0.5) / 8) * Math.PI * 2; return [16 + Math.cos(a) * 12.5, 16 + Math.sin(a) * 12.5]; }), 0xd89434).ellipse(16, 16, 8, 8, 0x8eae7c);
   for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; p.ellipse(16 + Math.sin(a) * 10, 16 - Math.cos(a) * 10, 0.9, 0.9, 0x4c2c10); }
   const hand = (t, L, w) => { const a = t * Math.PI * 2; p.limb(16, 16, w, 16 + Math.sin(a) * L, 16 - Math.cos(a) * L, w * 0.6, 0x2c2010); };
   hand(3.78 / 12, 5.5, 1.1); hand(47 / 60, 9, 0.8); p.ellipse(16, 16, 1.6, 1.6, 0xd8b060);
-  p.rect(10, 32, 12, 5, 0x3c4c28).ellipse(16, 34.5, 2.6, 2, 0xc8b878);
+  p.ellipse(16, 34, 6, 3.4, 0x20261c).ellipse(16, 34.3, 2.4, 1.8, 0xb8b8a8);
   return p.out({ colors: 14, dither: 0.3 });
+}
+
+/** Tall kitchen door, painted: a long panel with a curved top over a short one. */
+export function door_old() {
+  const r = rng('olddoor'), p = new Px(64, 128, 0xd6cbb6), n = noise(r, 3, 6), D = 0x948872, L = 0xf2ead8;
+  p.each((c, x, y) => add(c, n(x / 64, y / 128) * 4 + (r() - 0.5) * 3));
+  const curve = (x) => 13 - 5 * Math.sin(((x - 10) / 44) * Math.PI);
+  for (let x = 10; x < 54; x++) p.rect(x, curve(x), 1, 1, D, 0.8).rect(x, curve(x) + 1, 1, 1, L, 0.7);
+  p.rect(9, 13, 1, 67, D, 0.7).rect(54, 13, 1, 67, L, 0.8).rect(10, 79, 44, 1, L, 0.8).rect(11, 15, 1, 63, L, 0.4).rect(52, 15, 1, 63, D, 0.35);
+  p.frame(9, 88, 46, 32, D, 0.65).rect(10, 119, 45, 1, L, 0.8).rect(54, 89, 1, 31, L, 0.7);
+  p.rect(0, 0, 1, 128, L, 0.5).rect(63, 0, 1, 128, D, 0.7).rect(0, 120, 64, 8, 0x9c8e76, 0.15);
+  return p.out({ colors: 16, dither: 0.6 });
+}
+
+/** The front door, seen from inside: pine, four dark panes, panels under them. */
+export function door_pine() {
+  const src = boards('olddoorpine', 4, 0xd0a064, { gap: 0xc09050, knots: 5, spread: 4 }), p = new Px(64, 128, 0), D = 0x7c5226, L = 0xf4d8a0;
+  p.each((c, x, y) => { const i = ((y | 0) * 128 + ((x * 2) | 0)) * 4; c[0] = src.d[i]; c[1] = src.d[i + 1]; c[2] = src.d[i + 2]; });
+  for (const x of [9, 34]) {
+    for (const y of [12, 30]) p.rect(x, y, 21, 16, (u, v) => (((u * 5 + v * 3) | 0) % 11 < 2 ? 0x34404c : 0x1c242c)).rect(x + 2, y + 2, 5, 1, 0x5c6c78).frame(x - 1, y - 1, 23, 18, D, 0.8);
+    for (const [y, h] of [[52, 11], [68, 35], [109, 12]]) p.frame(x, y, 21, h, D, 0.7).rect(x + 1, y + h, 20, 1, L, 0.7).rect(x + 21, y + 1, 1, h, L, 0.6).frame(x + 3, y + 3, 15, h - 6, D, 0.35);
+  }
+  p.rect(0, 0, 1, 128, L, 0.5).rect(63, 0, 1, 128, D, 0.7);
+  return p.out({ colors: 20, dither: 0.5 });
+}
+
+export function wall_border() { // a strip of paper with leaves going round and round it
+  const p = new Px(64, 16, 0xcab898, { wrap: true }), G = 0x8c7a54;
+  p.each((c, x, y) => add(c, noiseless(x, y)));
+  for (let x = 0; x < 64; x++) p.rect(x, 7.5 + 3 * Math.sin((x / 32) * Math.PI * 2), 1, 1, G, 0.9);
+  for (let i = 0; i < 8; i++) { const x = i * 8 + 4, y = 7.5 + 3 * Math.sin((x / 32) * Math.PI * 2); p.ellipse(x, y + (i % 2 ? 3 : -3), 2, 1.3, i % 2 ? G : 0xa06c50, 0.8); }
+  p.rect(0, 0, 64, 1, 0x9c8a64).rect(0, 15, 64, 1, 0x9c8a64);
+  return p.out({ colors: 10, dither: 0.4 });
+}
+const noiseless = (x, y) => (((x * 7 + y * 13) | 0) % 5) - 2;
+
+/** A studio portrait with the backdrop, the light and the chair, and nobody sitting there. */
+export function portrait_empty() {
+  const r = rng('portrait'), p = new Px(32, 40, 0x786450), n = noise(r, 4);
+  p.each((c, x, y) => add(c, n(x / 32, y / 40) * 14)); p.glow(16, 15, 15, 18, 0xc8b498, 0.9);
+  p.limb(10, 27, 1.2, 10, 40, 1.2, 0x34261c).limb(22, 27, 1.2, 22, 40, 1.2, 0x34261c).rect(10, 26, 13, 3, 0x4c3626).rect(10, 32, 13, 1.5, 0x4c3626);
+  p.frame(0, 0, 32, 40, 0xdcd0b8, 0.8);
+  return p.out({ colors: 14, dither: 0.6 });
+}
+
+export function seat_cloth() { // zigzags, washed until they nearly gave up
+  const p = new Px(32, 32, 0xd8c8b4, { wrap: true }), C = [0xdcb8a4, 0xb8c4b4, 0xe4d8c0, 0xc8b0b0];
+  p.each((c, x, y) => { const k = C[(((y + Math.abs((x % 16) - 8)) / 4) | 0) % 4]; c[0] = k >> 16; c[1] = (k >> 8) & 255; c[2] = k & 255; });
+  return p.out({ colors: 8, dither: 0.4 });
 }

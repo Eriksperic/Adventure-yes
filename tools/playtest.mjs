@@ -134,7 +134,7 @@ const scenarios = {
     await page.evaluate(() => game.enter('empty', game.spaces.empty.doors[0].spawn)); await page.door('empty/kitchen', 'old');
     await page.use('old_coats'); await page.sleep(1500); check(await has(page, 'old_coats'), 'coats');
     await page.use('old_table'); await page.sleep(1500); check(await has(page, 'old_kitchen'), 'the other kitchen'); await page.sleep(3000); await page.shot('old_table');
-    for (const id of ['old_fridge', 'old_clock', 'old_cat', 'old_poster', 'old_sideboard', 'old_chair_b']) { await page.use(id); await page.sleep(400); check(await page.evaluate(() => !!game.ui._caption), id); }
+    for (const id of ['old_fridge', 'old_clock', 'old_cat', 'old_poster', 'old_sideboard', 'old_chair_b', 'old_portrait_b', 'old_glass_door', 'old_ball']) { await page.use(id); await page.sleep(400); check(await page.evaluate(() => !!game.ui._caption), id); }
     await page.use('old_tap'); await page.sleep(900); check(await page.evaluate(() => game.isOn('old_tap')), 'the tap runs'); await page.shot('old_tap'); await page.use('old_tap'); await page.sleep(2500);
     await page.use('old_switch'); await page.sleep(1200); check(await page.evaluate(() => !game.isOn('old_bulb')), 'the light goes out'); await page.shot('old_dark');
     await page.door('old/pantry', 'main'); noErrors(page); await page.context().close();

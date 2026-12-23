@@ -33,7 +33,7 @@ export const FRAGMENTS = {
   monitor: { title: 'The receiver', text: 'It is switched on. You can hear a room. There is a fan in it, and it is later there.' },
   empty: { title: 'Behind the closet', text: 'The living room, before. Or after. The carpet remembers where everything goes.' },
   empty_phone: { title: 'No messages', text: 'They left the phone plugged in. In case.' },
-  old_kitchen: { title: 'The other kitchen', text: 'Two cups, and the coffee machine is still on. I have never been here. I know which drawer the spoons are in.' },
+  old_kitchen: { title: 'The other kitchen', text: 'One cup, a bowl of something orange, and the coffee machine is still on. I have never been here. I know which drawer the spoons are in.' },
   old_coats: { title: 'Coats', text: 'So this is where they went. One of them is my size. There is a bus ticket in the pocket, and it hasn\'t been used.' },
   upstairs: { title: 'Upstairs', text: 'It is the same hallway, but later. The door handles are higher than I remember.' },
   blank_photos: { title: 'The same frames', text: 'All the pictures are here. The rooms, the cake, the sea. They only forgot to put us in.' },

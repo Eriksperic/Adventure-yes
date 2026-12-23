@@ -228,7 +228,7 @@ export const LAYOUT = {
     ],
     doors: [
       { id: 'out', pos: [1.0, 0, 5], yaw: FACE.N, style: 'closet', to: { space: 'bed', door: 'closet' } },
-      { id: 'kitchen', pos: [4.6, 0, 0], yaw: FACE.S, style: 'white', to: { space: 'old', door: 'out' } }, // where the archway should be
+      { id: 'kitchen', pos: [4.6, 0, 0], yaw: FACE.S, style: 'pine', to: { space: 'old', door: 'out' } }, // where the archway should be
     ],
     spawns: {},
     lights: [
@@ -244,33 +244,37 @@ export const LAYOUT = {
 
   // ---- the other kitchen: a real room, measured from a 3D scan (one scan unit = 2.35 m). It is evening there and somebody has just left.
   old: {
-    rig: { ambient: 0xaa9c86, fogColor: 0xa88860, fogNear: 3, fogFar: 14 }, eyeHeight: 1.55, tone: 'day',
+    rig: { ambient: 0xb0a898, fogColor: 0xa89880, fogNear: 3, fogFar: 14 }, eyeHeight: 1.55, tone: 'day',
     rooms: [
-      { id: 'old_kitchen', bounds: [0, 3.15, 0, 4.18], height: 2.5, wall: 'wallpaper_old', floor: 'pine_floor', ceiling: 'pine_boards', step: 'lino' },
-      { id: 'old_hall', bounds: [-2.35, -0.15, 2.3, 4.3], height: 2.5, wall: 'wood_panel', floor: 'pine_floor', ceiling: 'pine_boards', step: 'lino' },
+      { id: 'old_kitchen', bounds: [0, 3.15, 0, 4.18], height: 2.5, wall: 'wallpaper_old', floor: 'pine_floor', ceiling: 'pine_ceiling', step: 'lino' },
+      { id: 'old_hall', bounds: [-2.28, -0.15, 2.46, 4.92], height: 2.5, wall: 'wallpaper_old_hall', floor: 'pine_floor', ceiling: 'ceiling_hall', step: 'lino' },
+      { id: 'old_cloakroom', bounds: [-4.32, -2.43, 3.3, 4.87], height: 2.5, wall: 'wallpaper_old', floor: 'pine_floor', ceiling: 'ceiling', step: 'lino' },
     ],
-    arches: [{ between: ['old_kitchen', 'old_hall'], axis: 'x', from: -0.15, to: 0, center: 2.98, width: 0.86, height: 2.05, square: true }],
-    windows: [{ room: 'old_kitchen', pos: [3.15, 1.45, 2.65], yaw: FACE.W, size: [1.36, 1.12], view: 'night', beams: false }],
+    arches: [{ between: ['old_kitchen', 'old_hall'], axis: 'x', from: -0.15, to: 0, center: 2.98, width: 0.86, height: 2.05, square: true }, { between: ['old_hall', 'old_cloakroom'], axis: 'x', from: -2.43, to: -2.28, center: 3.9, width: 1.02, height: 2.05, square: true }],
+    windows: [{ room: 'old_kitchen', pos: [3.15, 1.45, 2.65], yaw: FACE.W, size: [1.36, 1.12], view: 'night', beams: false, panes: [2, 1], post: 0.12 }],
     doors: [
-      { id: 'out', pos: [-2.35, 0, 3.1], yaw: FACE.E, style: 'white', to: { space: 'empty', door: 'kitchen' } },
-      { id: 'pantry', pos: [0.52, 0, 0], yaw: FACE.S, style: 'white', to: { space: 'main', door: 'kitchen_back' } }, // from one kitchen into the other
+      { id: 'out', pos: [-4.32, 0, 3.87], yaw: FACE.E, style: 'pine', to: { space: 'empty', door: 'kitchen' } },
+      { id: 'pantry', pos: [0.52, 0, 0], yaw: FACE.S, style: 'old', to: { space: 'main', door: 'kitchen_back' } }, // from one kitchen into the other
     ],
     spawns: {},
     lights: [
-      { id: 'old_ceiling', position: [1.5, 2.15, 2.0], color: 0xffe0b0, intensity: 1.0, radius: 5.2, bounds: [0, 3.15, 0, 4.18] },
+      { id: 'old_ceiling', position: [1.5, 2.15, 2.0], color: 0xffecd4, intensity: 0.95, radius: 6.4, bounds: [0, 3.15, 0, 4.18] },
       { id: 'old_strip', position: [1.9, 1.3, 3.65], color: 0xfff0d0, intensity: 0.45, radius: 1.9, bounds: [0, 3.15, 0, 4.18] },
-      { id: 'old_hall', position: [-1.2, 2.1, 3.2], color: 0xffb478, intensity: 0.3, radius: 3, bounds: [-2.35, -0.1, 2.3, 4.3] },
+      { id: 'old_hall', position: [-1.2, 2.1, 3.3], color: 0xffc890, intensity: 0.12, radius: 3, bounds: [-2.28, -0.1, 2.46, 4.92] },
+      { id: 'old_cloak', position: [-3.3, 2.15, 3.8], color: 0xfff4e0, intensity: 1.7, radius: 3.4, bounds: [-4.32, -2.28, 3.3, 4.87] },
+      { id: 'old_spill', position: [-2.0, 1.2, 3.9], color: 0xffecd0, intensity: 0.45, radius: 1.7, bounds: [-2.28, -0.1, 2.46, 4.92] },
+      { id: 'old_spill_2', position: [-0.1, 1.3, 2.95], color: 0xffe4c0, intensity: 0.7, radius: 1.8, bounds: [-2.28, -0.1, 2.46, 4.92] }, // from the kitchen and the cloakroom, across the mat
     ],
     props: [
       { id: 'old_range', prop: 'old_range', pos: [1.575, 0, 3.88], yaw: FACE.N, solid: [3.15, 0.6] },
-      { id: 'old_tap', prop: 'faucet', pos: [2.235, 0.9, 4.11], yaw: FACE.N, opts: { on: false } },
+      { id: 'old_tap', prop: 'faucet', pos: [2.39, 0.9, 4.11], yaw: FACE.N, opts: { on: false } },
       { id: 'old_cupboard', prop: 'old_cupboard', pos: [1.4, 0, 0.3], yaw: FACE.S, solid: [0.7, 0.6] },
       { id: 'old_fridge', prop: 'old_fridge', pos: [2.08, 0, 0.3], yaw: FACE.S, solid: [0.64, 0.6] },
       { id: 'old_pantry', prop: 'old_pantry', pos: [2.78, 0, 0.3], yaw: FACE.S, solid: [0.7, 0.6] },
       { id: 'old_sideboard', prop: 'old_sideboard', pos: [0.205, 0, 1.53], yaw: FACE.E, solid: [0.92, 0.4] },
       { id: 'old_table', prop: 'old_table', pos: [2.25, 0, 1.98], yaw: 0, solid: [1.04, 1.04] },
       { id: 'old_chair_a', prop: 'old_chair', pos: [2.3, 0, 1.2], yaw: 0.12, solid: [0.42, 0.44] },
-      { id: 'old_chair_b', prop: 'old_chair', pos: [2.55, 0, 2.86], yaw: PI - 0.3, solid: [0.5, 0.5], opts: { jacket: true } },
+      { id: 'old_chair_b', prop: 'old_chair', pos: [2.55, 0, 2.86], yaw: PI - 0.3, solid: [0.54, 0.56], opts: { jacket: true } },
       { id: 'old_rug', prop: 'old_rug', pos: [1.35, 0, 3.22], yaw: FACE.N },
       { id: 'old_stool', prop: 'old_stool', pos: [0.2, 0, 2.27], yaw: FACE.E, solid: [0.42, 0.36] },
       { id: 'old_radiator', prop: 'old_radiator', pos: [3.09, 0, 2.62], yaw: FACE.W, solid: [1.3, 0.12] },
@@ -279,18 +283,31 @@ export const LAYOUT = {
       { id: 'old_poster', prop: 'old_poster', pos: [3.148, 1.42, 1.3], yaw: FACE.W },
       { id: 'old_board', prop: 'old_board', pos: [3.148, 1.92, 3.7], yaw: FACE.W },
       { id: 'old_clock', prop: 'old_clock', pos: [0.002, 1.76, 2.38], yaw: FACE.E },
-      { id: 'old_cat', prop: 'old_cat', pos: [0.002, 1.7, 2.1], yaw: FACE.E },
+      { id: 'old_cat', prop: 'old_cat', pos: [0.002, 1.76, 2.09], yaw: FACE.E },
       { id: 'old_towels', prop: 'old_towels', pos: [0.002, 1.4, 2.28], yaw: FACE.E },
-      { id: 'old_calendar', prop: 'calendar', pos: [0.002, 1.7, 3.72], yaw: FACE.E },
+      { id: 'old_calendar', prop: 'old_calendar', pos: [0.002, 1.7, 3.74], yaw: FACE.E },
       { id: 'old_bulb', prop: 'ceiling_light', pos: [1.5, 2.5, 2.0], yaw: 0, opts: { on: true }, light: 'old_ceiling' },
       { id: 'old_switch', prop: 'light_switch', pos: [0.002, 1.2, 3.53], yaw: FACE.E, opts: { on: true }, switches: ['old_bulb'] },
       // the dark little hall
-      { id: 'old_coats', prop: 'old_coats', pos: [-1.05, 1.62, 4.298], yaw: FACE.N },
-      { id: 'old_extinguisher', prop: 'old_extinguisher', pos: [-0.3, 0, 4.12], yaw: FACE.N, solid: [0.2, 0.2] },
-      { id: 'old_hall_radiator', prop: 'old_radiator', pos: [-0.75, 0, 2.36], yaw: FACE.S, solid: [0.6, 0.12], opts: { width: 0.6 } },
-      { id: 'old_photo_a', prop: 'photo', pos: [-1.35, 1.6, 2.302], yaw: FACE.S, opts: { picture: 'photo_blank_2' } },
-      { id: 'old_photo_b', prop: 'photo', pos: [-1.9, 1.5, 2.302], yaw: FACE.S, opts: { picture: 'photo_blank_0' } },
-      { id: 'old_hall_bulb', prop: 'ceiling_light', pos: [-1.2, 2.5, 3.2], yaw: 0, opts: { on: true }, light: 'old_hall' },
+      { id: 'old_wainscot_w', prop: 'old_wainscot', pos: [-2.278, 0, 2.885], yaw: FACE.E, opts: { width: 0.83 } },
+      { id: 'old_wainscot_s', prop: 'old_wainscot', pos: [-1.215, 0, 4.918], yaw: FACE.N, opts: { width: 2.1 } },
+      { id: 'old_portrait_a', prop: 'old_frame', pos: [-2.278, 1.53, 3.18], yaw: FACE.E },
+      { id: 'old_portrait_b', prop: 'old_frame', pos: [-2.278, 1.62, 2.92], yaw: FACE.E },
+      { id: 'old_portrait_c', prop: 'old_frame', pos: [-2.278, 1.69, 2.67], yaw: FACE.E },
+      { id: 'old_warm_corner', prop: 'old_warm_corner', pos: [-2.17, 0, 2.93], yaw: FACE.E, solid: [0.6, 0.14] },
+      { id: 'old_dark_chair', prop: 'old_dark_chair', pos: [-1.86, 0, 3.02], yaw: FACE.E, solid: [0.42, 0.42] },
+      { id: 'old_glass_door', prop: 'old_glass_door', pos: [-1.2, 0, 2.462], yaw: FACE.S },
+      { id: 'old_doormat', prop: 'old_doormat', pos: [-1.92, 0, 3.87], yaw: FACE.E },
+      { id: 'old_bag', prop: 'old_bag', pos: [-1.82, 0, 4.24], yaw: 0.5, solid: [0.34, 0.28] },
+      { id: 'old_cabinet', prop: 'old_cabinet', pos: [-1.92, 0, 4.75], yaw: FACE.N, solid: [0.55, 0.27] },
+      { id: 'old_extinguisher', prop: 'old_extinguisher', pos: [-2.14, 0, 4.53], yaw: FACE.E, solid: [0.16, 0.18] },
+      { id: 'old_chest', prop: 'old_cabinet', pos: [-0.36, 0, 3.87], yaw: FACE.W, solid: [0.62, 0.38], opts: { size: [0.62, 0.48, 0.38], chest: true } },
+      { id: 'old_sconce', prop: 'old_sconce', pos: [-0.152, 1.55, 3.68], yaw: FACE.W },
+      { id: 'old_coats', prop: 'old_coats', pos: [-3.16, 0, 4.63], yaw: FACE.N, solid: [1.42, 0.42] },
+      { id: 'old_cloak_bulb', prop: 'ceiling_light', pos: [-3.3, 2.5, 3.8], yaw: 0, opts: { on: true }, light: 'old_cloak' },
+      { id: 'old_ball', prop: 'old_ball', pos: [0.09, 2.5, 2.97], yaw: FACE.E },
+      { id: 'old_door_picture', prop: 'old_frame', pos: [0.72, 2.28, 0.002], yaw: FACE.S, opts: { size: [0.18, 0.14], tint: 0xffffff, picture: 'photo_blank_3' } },
+      { id: 'old_hall_bulb', prop: 'ceiling_light', pos: [-1.2, 2.5, 3.3], yaw: 0, opts: { on: false }, light: 'old_hall' },
     ],
   },
 };

@@ -16,7 +16,7 @@ export const TEXTURE_METRES = {
   window_day: 1, window_day_lit: 1, window_night: 1, window_frosted: 1, screen_off: 1, tv_static_0: 1, tv_static_1: 1, tv_static_2: 1, tv_static_3: 1,
   calendar: 1, clock_face: 1, book_spines: 1, height_marks: 1, note_a: 1, note_b: 1, note_c: 1, drawing: 1, fridge_notes: 1,
   alarm_clock: 1, microwave_panel: 1, plant_leaf: 1, water: 0.4, dust: 1, stars: 1, carpet_dents: 1,
-  pine_floor: 0.9, pine_boards: 0.8, pine_orange: 0.6, cabinet_yellow: 0.6, tile_green: 0.52, wallpaper_old: 0.8, gingham: 0.2, rag_rug: 1,
+  pine_floor: 0.9, pine_boards: 0.8, pine_orange: 0.6, cabinet_yellow: 0.6, tile_green: 0.52, wallpaper_old: 0.8, wallpaper_old_hall: 0.8, ceiling_hall: 0.8, gingham: 0.14, pine_ceiling: 0.9, door_old: 1, door_pine: 1, wall_border: 0.44, portrait_empty: 1, seat_cloth: 0.3, rag_rug: 1,
   spice_rack: 1, pantry_shelves: 1, poster_moto: 1, clock_green: 1,
   photo_0: 1, photo_1: 1, photo_2: 1, photo_3: 1, photo_4: 1, photo_blank: 1,
   photo_blank_0: 1, photo_blank_1: 1, photo_blank_2: 1, photo_blank_3: 1, photo_blank_4: 1, // photo_0..4 with nobody in them; photo_blank is photo_blank_1

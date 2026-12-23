@@ -14,7 +14,7 @@ const NAMES = Object.keys(TEXTURE_METRES);
 const ALPHA = ['plant_leaf', 'stars', 'dust', 'height_marks', 'carpet_dents'];
 const TILING = ['wallpaper_hall', 'wallpaper_hall_b', 'wallpaper_living', 'wallpaper_bed', 'wallpaper_kitchen', 'tile_bath', 'carpet_living', 'carpet_hall', 'carpet_bed', 'lino_kitchen',
   'tile_floor_bath', 'stair_carpet', 'ceiling', 'wood_dark', 'wood_light', 'wood_panel', 'fabric_couch', 'fabric_blanket_a', 'fabric_blanket_b', 'sheet', 'towel', 'curtain',
-  'metal_fridge', 'plastic_beige', 'plastic_white', 'counter', 'chrome', 'brass', 'porcelain', 'glass', 'water', 'pine_floor', 'pine_boards', 'pine_orange', 'tile_green', 'wallpaper_old', 'gingham'];
+  'metal_fridge', 'plastic_beige', 'plastic_white', 'counter', 'chrome', 'brass', 'porcelain', 'glass', 'water', 'pine_floor', 'pine_boards', 'pine_orange', 'tile_green', 'wallpaper_old', 'gingham', 'pine_ceiling', 'seat_cloth', 'wall_border', 'wallpaper_old_hall', 'ceiling_hall'];
 
 test('every texture paints: sane size, right length, a small 15-bit palette', () => {
   for (const name of NAMES) {
@@ -114,4 +114,9 @@ test('the mirror shows this very frame, never an older one, and hides its figure
   const seen = new Map(); let target = null; mirror.figure = new THREE.Object3D();
   const ps1 = { lost: false, renderer: { getRenderTarget: () => target, setRenderTarget: (t) => { target = t; }, render: () => { assert.ok(mirror.figure.visible && !mirror.mesh.visible); seen.set(target.texture, { x: camera.position.x, figure: mirror.figure.position.x }); } } };
   for (let i = 0; i < 120; i++) { camera.position.set(i / 60, 1.5, 1.2); mirror.update(ps1, scene, camera); assert.deepEqual(seen.get(mirror.uniforms.tSeen.value), { x: i / 60, figure: i / 60 }); assert.ok(!mirror.figure.visible && mirror.mesh.visible); assert.equal(target, null); }
+});
+
+test('no two art files paint a texture of the same name', async () => {
+  const seen = new Map(), { readdirSync } = await import('node:fs'), dir = new URL('../game/js/ps1/', import.meta.url);
+  for (const f of readdirSync(dir).filter((n) => /^art-.*\.js$/.test(n))) for (const [name, v] of Object.entries(await import(new URL(f, dir)))) if (typeof v === 'function') { assert.ok(!seen.has(name), `${name} is in both ${seen.get(name)} and ${f}`); seen.set(name, f); }
 });

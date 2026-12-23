@@ -38,7 +38,7 @@ export function doorFrame(b, matrix, { color, y = 0 } = {}) {
   board(b, [-w, -SINK, -DEEP], [w, 0.012, 0.03], { faces: 'ZY', ...o, color: DOORSTEP, shade: null });
 }
 
-const DOOR_TEXTURE = { front: 'door_front', white: 'door_white', closet: 'door_closet' };
+const DOOR_TEXTURE = { front: 'door_front', white: 'door_white', closet: 'door_closet', old: 'door_old', pine: 'door_pine' };
 
 /** A small round pull, for closets. */
 function pull(b, x, z, matrix) {
@@ -149,7 +149,7 @@ export function windowOpening(def, side) {
 }
 
 /** Glazing: how many panes across and down. */
-const panes = ({ size: [W, H], view }) => (view === 'frosted' ? [1, 1] : [Math.max(2, Math.round(W / 0.6)), H > 0.8 ? 2 : 1]);
+const panes = ({ size: [W, H], view, panes: given }) => given ?? (view === 'frosted' ? [1, 1] : [Math.max(2, Math.round(W / 0.6)), H > 0.8 ? 2 : 1]);
 
 export function windowFrame(b, matrix, def, { color } = {}) {
   const [W, H] = def.size, w = W / 2, h = H / 2, o = { matrix, color };
@@ -159,7 +159,7 @@ export function windowFrame(b, matrix, def, { color } = {}) {
   board(b, [-w - WCASING - 0.03, -h - SILL, -REVEAL], [w + WCASING + 0.03, -h, 0.07], { faces: 'ZYyxX', ...o });
   board(b, [-w - WCASING, -h - SILL - 0.06, 0], [w + WCASING, -h - SILL, 0.014], { faces: 'ZyxX', ...o, shade: () => 0.85 });
   // Sash and glazing bars, seen against the light. Pieces butt together, so none overlap.
-  const r = 0.035, z0 = -0.07, z1 = -0.045, bar = 0.022, dim = { ...o, shade: () => 0.8 };
+  const post = def.post ?? 0, r = post ? 0.06 : 0.035, z0 = -0.07, z1 = -0.045, bar = post || 0.022, dim = { ...o, shade: () => (post ? 1.15 : 0.8) }; // post: two casements meeting at a wide middle
   board(b, [-w, h - r, z0], [w, h, z1], { faces: 'Zy', ...dim });
   board(b, [-w, -h, z0], [w, -h + r, z1], { faces: 'ZY', ...dim });
   board(b, [-w, -h + r, z0], [-w + r, h - r, z1], { along: 'y', faces: 'ZX', ...dim });

@@ -142,11 +142,13 @@ export const PROP_ACTIONS = {
   old_clock: remark('the clock', 'Thirteen to four here too.', { priority: 0.4 }),
   old_cat: remark('the cat', 'I think it was facing the other way.', { priority: 0.5 }),
   old_poster: remark('the poster', 'I was never there. I remember how loud it was.'),
-  old_sideboard: remark('the television', 'It is off. It is still warm.'),
+  old_sideboard: remark('the screen', 'It is off. It is still warm.'),
   old_pantry: remark('the shelves', 'Enough for a long winter.'),
   old_chair_b: remark('the jacket', 'Somebody will be back for it.'),
-  old_photo_a: remark('the photograph', 'A living room. I have sat on that couch.', { priority: 0.4 }),
-  old_photo_b: remark('the photograph', 'A cake, and nobody at the table.', { priority: 0.4 }),
+  old_portrait_b: remark('the portraits', 'Three portraits. Nobody has sat down for them yet.'),
+  old_glass_door: remark('the glass', 'It is dark on the other side. The handle is warm.'),
+  old_dark_chair: remark('the chair', 'This one is older than the house.', { priority: -0.2 }),
+  old_ball: remark('the silver ball', 'The whole kitchen is in it. I am not.', { priority: 0.3 }),
 };
 
 /** Overrides per space: the upstairs copy of the bedroom behaves differently. */
