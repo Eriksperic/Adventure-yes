@@ -108,6 +108,7 @@ player can keep returning to it. A deeper layer can be added later.
 
 - **The ending:** once 12 fragments are noticed, evening falls. Upstairs at night you can lie down in the unmade bed. You wake on the couch again with your journal kept and small things changed.
 - **An extra room:** behind the bedroom closet is the living room with nothing in it.
+- **The other kitchen** (`old`): a white door in the empty living room leads to a kitchen rebuilt from a 3D scan. The scan was only a blueprint: every shape and texture is made by hand, and the scan itself is not in the repo. `?room=old` starts there directly.
 - **Highlight:** objects in reach glow softly instead of getting a dithered outline, which was hard to read at 240 lines.
 - **Upstairs, the player's eyes are lower.** The game never mentions it directly.
 - **Quiet rooms:** the hall, the stairs and the night upstairs have no hum of their own, and lamps are silent. (The first version had a tone everywhere.)

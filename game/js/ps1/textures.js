@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import * as surfaces from './art-surfaces.js';
 import * as scenes from './art-scenes.js';
 import * as objects from './art-objects.js';
+import * as old from './art-old.js';
 
 /** name -> metres covered by one repeat. Every name used in the game must be listed here. */
 export const TEXTURE_METRES = {
@@ -15,13 +16,15 @@ export const TEXTURE_METRES = {
   window_day: 1, window_day_lit: 1, window_night: 1, window_frosted: 1, screen_off: 1, tv_static_0: 1, tv_static_1: 1, tv_static_2: 1, tv_static_3: 1,
   calendar: 1, clock_face: 1, book_spines: 1, height_marks: 1, note_a: 1, note_b: 1, note_c: 1, drawing: 1, fridge_notes: 1,
   alarm_clock: 1, microwave_panel: 1, plant_leaf: 1, water: 0.4, dust: 1, stars: 1, carpet_dents: 1,
+  pine_floor: 0.9, pine_boards: 0.8, pine_orange: 0.6, cabinet_yellow: 0.6, tile_green: 0.52, wallpaper_old: 0.8, gingham: 0.2, rag_rug: 1,
+  spice_rack: 1, pantry_shelves: 1, poster_moto: 1, clock_green: 1,
   photo_0: 1, photo_1: 1, photo_2: 1, photo_3: 1, photo_4: 1, photo_blank: 1,
   photo_blank_0: 1, photo_blank_1: 1, photo_blank_2: 1, photo_blank_3: 1, photo_blank_4: 1, // photo_0..4 with nobody in them; photo_blank is photo_blank_1
 };
 
 const cache = new Map();
 
-const PAINTERS = { ...surfaces, ...scenes, ...objects };
+const PAINTERS = { ...surfaces, ...scenes, ...objects, ...old };
 const pixels = new Map();
 
 /** @returns {{width:number,height:number,data:Uint8Array}} RGBA, row 0 at the TOP of the image. Cached: do not write to `data`. */

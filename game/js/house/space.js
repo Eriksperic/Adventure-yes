@@ -9,7 +9,7 @@ import { buildStairs, stairFloor } from './stairs.js';
 
 const OUTER = 0.6; // thickness of an outside wall's collider
 const RAIL = 2.2; // picture rail height in the hallways
-const TRIM = { main: 0xf4e8d8, bath: 0xf0f4ee, bed: 0xf4e6de, stairs: 0xc8bcc4, hall2: 0xc4c4dc, bed2: 0xd4d0e4, empty: 0xf8ecdc };
+const TRIM = { main: 0xf4e8d8, bath: 0xf0f4ee, bed: 0xf4e6de, stairs: 0xc8bcc4, hall2: 0xc4c4dc, bed2: 0xd4d0e4, empty: 0xf8ecdc, old: 0xf0e6d0 };
 const LINER = 0x4a3c38;
 const isHall = (room) => room.id.startsWith('hall');
 

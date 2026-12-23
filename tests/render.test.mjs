@@ -14,7 +14,7 @@ const NAMES = Object.keys(TEXTURE_METRES);
 const ALPHA = ['plant_leaf', 'stars', 'dust', 'height_marks', 'carpet_dents'];
 const TILING = ['wallpaper_hall', 'wallpaper_hall_b', 'wallpaper_living', 'wallpaper_bed', 'wallpaper_kitchen', 'tile_bath', 'carpet_living', 'carpet_hall', 'carpet_bed', 'lino_kitchen',
   'tile_floor_bath', 'stair_carpet', 'ceiling', 'wood_dark', 'wood_light', 'wood_panel', 'fabric_couch', 'fabric_blanket_a', 'fabric_blanket_b', 'sheet', 'towel', 'curtain',
-  'metal_fridge', 'plastic_beige', 'plastic_white', 'counter', 'chrome', 'brass', 'porcelain', 'glass', 'water'];
+  'metal_fridge', 'plastic_beige', 'plastic_white', 'counter', 'chrome', 'brass', 'porcelain', 'glass', 'water', 'pine_floor', 'pine_boards', 'pine_orange', 'tile_green', 'wallpaper_old', 'gingham'];
 
 test('every texture paints: sane size, right length, a small 15-bit palette', () => {
   for (const name of NAMES) {

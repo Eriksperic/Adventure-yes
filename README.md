@@ -22,7 +22,7 @@ Plain ES modules, no build step. three.js is vendored in `game/vendor`.
 
 ```
 npm ci                        # three.js for the node tests
-npm run serve                 # http://127.0.0.1:8080/game/  (add ?debug for window.game)
+npm run serve                 # http://127.0.0.1:8080/game/  (add ?debug for window.game, ?room=old to start in that room)
 npm test                      # unit tests
 node tools/playtest.mjs       # plays the whole game headlessly (--only name, --shots)
 node tools/ui-check.mjs       # controller, touch and keyboard through every screen

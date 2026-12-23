@@ -5,6 +5,7 @@ import * as fixtures from './fixtures.js';
 import * as kitchen from './kitchen.js';
 import * as bath from './bath.js';
 import * as bedroom from './bedroom.js';
+import * as old from './old.js';
 
 const { tv, couch, armchair, coffee_table, rug, bookshelf, side_table, answering_machine, plant, carpet_dents } = living;
 const { table_lamp, ceiling_light, fluorescent_light, light_switch, ceiling_fan, stand_fan, exhaust_fan, wall_clock, photo, height_marks, thermostat } = fixtures;
@@ -18,6 +19,7 @@ const PROPS = {
   counter_sink, faucet, stove, fridge, upper_cabinet, microwave, kitchen_table, chair, chair_marks,
   bathtub, pedestal_sink, mirror_frame, toilet, toothbrushes, bath_mat, towel_rail,
   bed, nightstand, alarm_clock, dresser, baby_monitor, calendar, desk, drawing, stars_ceiling, figure,
+  ...old, // every export there is a prop
 };
 
 export const PROP_NAMES = Object.keys(PROPS);

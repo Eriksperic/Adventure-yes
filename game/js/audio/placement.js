@@ -10,13 +10,15 @@ const PROP_SOUND = {
   ceiling_fan: { kind: 'ceiling_fan', volume: 0.5, reach: 4.5, rise: -0.2 },
   stand_fan: { kind: 'stand_fan', volume: 1, reach: 6.5, rise: 1.1 },
   exhaust_fan: { kind: 'exhaust_fan', volume: 0.9, reach: 5, rise: 0 },
+  old_fridge: { kind: 'fridge', volume: 0.7, reach: 3.6, rise: 0.5 },
+  old_clock: { kind: 'clock', volume: 0.8, reach: 3, rise: 0 },
   faucet: { kind: 'faucet', volume: 1, reach: 8, rise: 0 },
   fluorescent_light: { kind: 'fluorescent', volume: 0.7, reach: 3.5, rise: 0 },
   wall_clock: { kind: 'clock', volume: 1, reach: 6, rise: 0 },
   alarm_clock: { kind: 'clock', volume: 0.35, reach: 3, rise: 0 },
   baby_monitor: { kind: 'baby_monitor', volume: 0.9, reach: 2.2, rise: 0 },
 };
-const BY_ID = { bath_faucet: { volume: 0.7, reach: 4 } };
+const BY_ID = { old_tap: { reach: 5 }, bath_faucet: { volume: 0.7, reach: 4 } };
 const NIGHT = 0.4; // upstairs everything is further away than it is
 /** Sounds with no prop of their own. */
 const EXTRA = [

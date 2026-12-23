@@ -6,6 +6,9 @@ import { FRAGMENTS, LINES, PHOTO_BACKS } from './fragments.js';
 const onOff = (id) => (g) => (g.isOn(id) ? 'Turn off' : 'Turn on');
 const look = (label, fragment, extra = {}) => ({ verb: 'Look at', label, run: (g) => g.notice(fragment), ...extra });
 
+/** A thought that is not worth writing down. */
+const remark = (label, line, extra = {}) => ({ verb: 'Look at', label, priority: -0.1, run: (g) => g.say(line), ...extra });
+
 /** Something with its own on/off control. `after(g, on)` may add a line. */
 const appliance = (id, label, sounds, after) => ({
   verb: onOff(id), label,
@@ -130,6 +133,20 @@ export const PROP_ACTIONS = {
   bed_switch: lightSwitch('the light', 'bed_ceiling'),
 
   empty_phone: { ...machine('empty_phone', 'empty_phone'), label: 'on the answering machine' },
+
+  old_table: look('the table', 'old_kitchen'),
+  old_coats: look('the coats', 'old_coats'),
+  old_tap: { ...tap('old_tap'), priority: 0.5, range: 2.1 },
+  old_switch: lightSwitch('the light', 'old_bulb'),
+  old_fridge: remark('the fridge', 'It hums the same note as the other one.'),
+  old_clock: remark('the clock', 'Thirteen to four here too.', { priority: 0.4 }),
+  old_cat: remark('the cat', 'I think it was facing the other way.', { priority: 0.5 }),
+  old_poster: remark('the poster', 'I was never there. I remember how loud it was.'),
+  old_sideboard: remark('the television', 'It is off. It is still warm.'),
+  old_pantry: remark('the shelves', 'Enough for a long winter.'),
+  old_chair_b: remark('the jacket', 'Somebody will be back for it.'),
+  old_photo_a: remark('the photograph', 'A living room. I have sat on that couch.', { priority: 0.4 }),
+  old_photo_b: remark('the photograph', 'A cake, and nobody at the table.', { priority: 0.4 }),
 };
 
 /** Overrides per space: the upstairs copy of the bedroom behaves differently. */

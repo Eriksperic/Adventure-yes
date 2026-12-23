@@ -23,6 +23,7 @@ const MOODS = {
   hall2: { tint: 0xc8d4ff, haze: 0.5, vignette: 0.6 },
   bed2: { tint: 0xd4dcff, haze: 0.6, vignette: 0.55 },
   empty: { tint: 0xfff4dc, haze: 0.8, vignette: 0.25 },
+  old: { tint: 0xffeccc, haze: 0.55, vignette: 0.4 },
 };
 
 /** Everything you could switch off: what makes a noise, and the lights. When all are off, only you are left humming. */
@@ -295,12 +296,14 @@ export class Game {
     this.player.enabled = false;
   }
 
-  async begin(choice) {
+  /** room: id of a space to start in, instead of waking on the couch (the ?room= link). */
+  async begin(choice, room = null) {
     if (choice === 'new') { this.state.reset(); this.state.save(); }
     this.timers = []; this.tweens = [];
     await this.ui.fade(1, 1.2, '#000');
     this.scene.remove(this.space.group);
     this._restore();
+    if (room) { this.enter(room, this.spaces[room].doors[0].spawn); this.player.enabled = true; this.mode = 'play'; this.ui.fade(0, 1.5, '#000'); return; }
     this.enter('main', LAYOUT.main.spawns.start);
     this.mode = 'scene';
     await this._wake();
@@ -431,7 +434,7 @@ export class Game {
     if (quiet !== this._quiet) { this._quiet = quiet; this._gaveUp = false; this.humTime = 0; if (!quiet) for (const id of LAST_HUMS) this.emitters.get(id).setOn(true); }
     this.humTime += dt;
     if (quiet && !this._gaveUp && this.humTime > 3) { this._gaveUp = true; for (const id of LAST_HUMS) this.emitters.get(id).setOn(false); } // even the fridge gives up
-    const elsewhere = this.spaceId === 'empty' || LAYOUT[this.spaceId].tone === 'night'; // those rooms have fans of their own
+    const elsewhere = this.spaceId === 'empty' || this.spaceId === 'old' || LAYOUT[this.spaceId].tone === 'night'; // those rooms have fans of their own
     const goal = quiet && !elsewhere && this.humTime > 9 ? 1 : 0;
     if (goal !== this.innerHum) { this.innerHum += Math.sign(goal - this.innerHum) * Math.min(Math.abs(goal - this.innerHum), dt / 5); this.audio.setInnerHum(this.innerHum); }
     if (this.innerHum === 1 && !this.state.has('hum')) this.notice('hum');

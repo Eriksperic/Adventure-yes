@@ -38,6 +38,10 @@ async function boot() {
   for (const e of ['pointerdown', 'pointerup', 'keydown', 'touchend']) addEventListener(e, wakeAudio, { passive: true });
   document.addEventListener('visibilitychange', () => (document.hidden ? audio.suspend() : audio.resume()));
 
+  // ?room=old starts in that room, once: a shortcut for looking at something new.
+  const wanted = new URLSearchParams(location.search).get('room');
+  let room = Object.hasOwn(game.spaces, wanted ?? '') ? wanted : null;
+
   const runTitle = async () => {
     input.setTouchVisible(false);
     game.showTitle();
@@ -45,7 +49,8 @@ async function boot() {
     const choice = await ui.title({ hasSave: state.begun, backdrop: false });
     audio.start();
     input.setTouchVisible(true);
-    await game.begin(choice);
+    const start = room; room = null;
+    await game.begin(choice, start);
   };
   game.onJournal = async () => {
     const result = await ui.journal(state.journal());

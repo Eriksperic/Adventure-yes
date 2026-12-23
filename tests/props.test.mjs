@@ -11,7 +11,7 @@ import { buildProp, PROP_NAMES } from '../game/js/props/index.js';
 const rig = () => new LightRig();
 const ALL = Object.entries(LAYOUT).flatMap(([space, s]) => s.props.map((p) => ({ ...p, space })));
 const CEILING = new Set(['ceiling_fan', 'ceiling_light', 'fluorescent_light', 'exhaust_fan', 'stars_ceiling']);
-const WALL = new Set(['wall_clock', 'photo', 'light_switch', 'thermostat', 'calendar', 'towel_rail', 'mirror_frame', 'height_marks']);
+const WALL = new Set(['wall_clock', 'photo', 'light_switch', 'thermostat', 'calendar', 'towel_rail', 'mirror_frame', 'height_marks', 'old_sill', 'old_valance', 'old_poster', 'old_board', 'old_clock', 'old_cat', 'old_towels', 'old_coats']);
 const SOFT = 0.03;
 
 /** Bounds of what is actually drawn (setFromObject would count hidden meshes too). */
@@ -145,8 +145,9 @@ test('props survive long frames and zero-length frames', () => {
   for (const n of PROP_NAMES) { const g = buildProp(n, rig(), { on: true }); for (const dt of [0, 5, 0.0001, 1, 0]) g.userData.update?.(dt, 100); const b = bounds(g); assert.ok(Number.isFinite(b.min.x + b.max.x + b.min.y + b.max.y), n); }
 });
 
+// old_range is a whole kitchen wall in one piece: sink, stove, cupboards and what is on them
 test('triangle and draw-call budgets hold', () => {
-  for (const n of PROP_NAMES) { const g = buildProp(n, rig(), ALL.find((p) => p.prop === n)?.opts), c = cost(g); assert.ok(c.tris <= (n === 'figure' ? 1000 : 900), `${n}: ${c.tris} triangles`); assert.ok(c.calls <= 9, `${n}: ${c.calls} draw calls`); }
+  for (const n of PROP_NAMES) { const g = buildProp(n, rig(), ALL.find((p) => p.prop === n)?.opts), c = cost(g); assert.ok(c.tris <= ({ figure: 1000, old_range: 2600 }[n] ?? 900), `${n}: ${c.tris} triangles`); assert.ok(c.calls <= (n === 'old_range' ? 12 : 9), `${n}: ${c.calls} draw calls`); }
   for (const [id, s] of Object.entries(LAYOUT)) {
     const sum = s.props.reduce((a, p) => { const c = cost(placed(p)); return { tris: a.tris + c.tris, calls: a.calls + c.calls }; }, { tris: 0, calls: 0 });
     console.log(`${id}: ${s.props.length} props, ${sum.tris} triangles, ${sum.calls} draw calls`);

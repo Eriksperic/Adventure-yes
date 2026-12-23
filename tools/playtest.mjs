@@ -64,7 +64,7 @@ const scenarios = {
     const p0 = await page.evaluate(() => game.player.position.z); await page.keyboard.down('KeyA'); await page.sleep(900); await page.keyboard.up('KeyA');
     check(Math.abs(await page.evaluate(() => game.player.position.z) - p0) > 0.3, 'walking works');
     // every target in every space can be reached and prompts
-    for (const s of ['main', 'bath', 'bed', 'stairs', 'hall2', 'bed2', 'empty']) {
+    for (const s of ['main', 'bath', 'bed', 'stairs', 'hall2', 'bed2', 'empty', 'old']) {
       const ids = await page.evaluate((s) => { const g = game, d = g.spaces[s].doors[0]; g.enter(s, d.spawn); return g.space.targets.map((t) => t.id); }, s);
       const bad = []; for (const id of ids) { const r = await page.face(id); if (r.err) bad.push(r.err); }
       check(bad.length === 0, `${s}: all ${ids.length} targets reachable ${bad.join('; ')}`);
@@ -127,6 +127,17 @@ const scenarios = {
     check(await page.evaluate(() => [...game.emptied].sort().join()) === 'photo_1,photo_3', 'the turned-over photos emptied, unseen'); await page.evaluate(() => { game.player.teleport({ pos: [8.4, 0, 2.5], yaw: -1.8 }); }); await page.sleep(700); await page.shot('evening_hall');
     await page.evaluate(() => { game.enter('bed', game.spaces.bed.doors[0].spawn); }); await page.sleep(800); await page.shot('evening_bed'); await page.evaluate(() => { game.enter('hall2', game.spaces.hall2.doors[0].spawn); }); await page.sleep(2500); await page.shot('evening_hall2');
     noErrors(page); await page.context().close();
+  },
+  /** The kitchen from the scan: in through the empty room, out into the other kitchen. */
+  async old() {
+    const page = await open(); await page.start();
+    await page.evaluate(() => game.enter('empty', game.spaces.empty.doors[0].spawn)); await page.door('empty/kitchen', 'old');
+    await page.use('old_coats'); await page.sleep(1500); check(await has(page, 'old_coats'), 'coats');
+    await page.use('old_table'); await page.sleep(1500); check(await has(page, 'old_kitchen'), 'the other kitchen'); await page.sleep(3000); await page.shot('old_table');
+    for (const id of ['old_fridge', 'old_clock', 'old_cat', 'old_poster', 'old_sideboard', 'old_chair_b']) { await page.use(id); await page.sleep(400); check(await page.evaluate(() => !!game.ui._caption), id); }
+    await page.use('old_tap'); await page.sleep(900); check(await page.evaluate(() => game.isOn('old_tap')), 'the tap runs'); await page.shot('old_tap'); await page.use('old_tap'); await page.sleep(2500);
+    await page.use('old_switch'); await page.sleep(1200); check(await page.evaluate(() => !game.isOn('old_bulb')), 'the light goes out'); await page.shot('old_dark');
+    await page.door('old/pantry', 'main'); noErrors(page); await page.context().close();
   },
   async silence() {
     const page = await open(); await page.start();

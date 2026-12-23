@@ -126,6 +126,7 @@ export function archway(b, arch, { color } = {}) {
   board(b, [-w - CASING, -SINK, -z], [-w, h, z], { along: 'y', faces: 'ZzxX', ...o });
   board(b, [-w - CASING, h, -z], [w + CASING, h + CASING, z], { faces: 'ZzyYxX', ...o });
   board(b, [-w, -SINK, -z - 0.005], [w, 0.012, z + 0.005], { faces: 'ZzY', ...o, color: DOORSTEP, shade: null });
+  if (arch.square) return;
   // Cut corners turn the doorway into an arch.
   const c = 0.2, d = THICK / 2 - 0.005, flat = { tex: 'baseboard', color, matrix, uvRect: [0, 0.4, 0.2, 0.6], w: c, h: c };
   for (const s of [-1, 1]) {
@@ -212,6 +213,7 @@ export function windowPane(rig, def) {
  */
 export function windowBeams(rig, def, side) {
   const night = def.view === 'night';
+  if (def.beams === false) return null; // brighter inside than out
   if (!night && (def.view !== 'day' || !'SW'.includes(side))) return null;
   const [dx, dz] = night ? [Math.sin(def.yaw) + 0.2, Math.cos(def.yaw)] : [0.72, -0.95]; // drift per metre of fall
   const [W, H] = def.size, [cols, rows] = panes(def), low = def.pos[1] - H / 2, right = [Math.cos(def.yaw), -Math.sin(def.yaw)];
