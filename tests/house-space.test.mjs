@@ -71,7 +71,7 @@ test('walls: walking straight at any wall from inside any room stops inside the 
     const [a, b, c, d] = r.bounds, end = id === 'hall2' ? 0 : a;
     for (let i = 0; i <= 60; i++) {
       const x = end + R + ((b - end - 2 * R) * i) / 60, z = c + R + ((d - c - 2 * R) * i) / 60, mx = (end + b) / 2, mz = (c + d) / 2;
-      const inArch = (axis, v) => LAYOUT[id].arches.some((q) => q.between.includes(r.id) && q.axis === axis && Math.abs(v - q.center) < q.width / 2);
+      const inArch = (axis, v) => LAYOUT[id].arches.some((q) => !q.sill && q.between.includes(r.id) && q.axis === axis && Math.abs(v - q.center) < q.width / 2);
       for (const [px, pz, dx, dz, axis, v] of [[x, mz, 0, -50, 'z', x], [x, mz, 0, 50, 'z', x], [mx, z, -50, 0, 'x', z], [mx, z, 50, 0, 'x', z]]) {
         if (inArch(axis, v)) continue;
         const p = slide({ x: px, z: pz }, dx, dz, walls, R);
@@ -139,7 +139,7 @@ test('floorY rises smoothly up the stairs and is flat elsewhere', () => {
   let prev = s.floorY(0.6, 6);
   for (let z = 6; z >= 0; z -= 0.01) { const y = s.floorY(0.6, z); assert.ok(y - prev >= -1e-9 && y - prev < 0.012, `jump at ${z}`); prev = y; }
   for (const d of s.doors) near(s.floorY(d.spawn.pos[0], d.spawn.pos[2]), d.spawn.pos[1], 1e-6, d.id);
-  for (const id of IDS) if (id !== 'stairs') assert.equal(spaces[id].floorY(1, 1), 0);
+  for (const id of IDS) if (id !== 'stairs' && id !== 'old_cellar') assert.equal(spaces[id].floorY(1, 1), 0);
 });
 
 test('setStretch slides the end wall, its door, spawn, collider and light together', () => {

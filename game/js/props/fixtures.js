@@ -4,10 +4,10 @@ import { Shaper, Spinner, finish, rounded, glow, lerp, smooth, clamp, rand, dim,
 
 // ---- lights -------------------------------------------------------------------------------------------------------
 /** Eased on/off level shared by every lamp. flicker(st) may set st.want from st.since, to shape the first moments after switching on. */
-function lamp(g, mats, { on, warm = 0.12, cool = 0.25, off = 0.5, bright = 1, flicker = null }) {
+export function lamp(g, mats, { on, warm = 0.12, cool = 0.25, off = 0.5, bright = 1, flicker = null }) {
   const st = { lit: !!on, level: on ? 1 : 0, shown: 0, want: 0.5, since: 9.5 }; // numbers stay in here: returning them from functions would allocate
-  const show = (k) => { st.shown = k; for (const m of mats) glow(m, k * (m.userData.max ?? 1), lerp(m.userData.off ?? off, bright, k)); g.userData.glow = k; };
-  show(st.level);
+  const show = () => { const k = st.shown = st.level; for (const m of mats) glow(m, k * (m.userData.max ?? 1), lerp(m.userData.off ?? off, bright, k)); g.userData.glow = k; };
+  show();
   return {
     set: (v) => { if (!!v === st.lit) return; st.lit = !!v; st.since = 0; },
     update(dt) {
@@ -17,7 +17,7 @@ function lamp(g, mats, { on, warm = 0.12, cool = 0.25, off = 0.5, bright = 1, fl
       if (st.level === target && st.since > 2 && !flicker) return;
       st.level += (target - st.level) * (1 - Math.exp(-dt / (target > st.level ? warm : cool))); if (Math.abs(target - st.level) < 0.004) st.level = target;
       if (st.level !== target && Math.abs(st.level - st.shown) < 0.008) return; // too small a change to see: not worth touching the material
-      show(st.level);
+      show();
     },
   };
 }

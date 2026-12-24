@@ -56,8 +56,8 @@ export function wallpaper_old() { // painted woodchip, yellowed by cooking
   return p.out({ colors: 12, dither: 0.6 });
 }
 
-export function wallpaper_old_hall() { // the same paper where no lamp ever reached it
-  const r = rng('hallwall'), p = new Px(64, 64, 0x8e735c, { wrap: true }), slow = noise(r, 4), n = noise(r, 16);
+export function wallpaper_old_hall() { // beige, and a little darker than the kitchen
+  const r = rng('hallwall'), p = new Px(64, 64, 0xb09678, { wrap: true }), slow = noise(r, 4), n = noise(r, 16);
   p.each((c, x, y) => add(c, slow(x / 64, y / 64) * 7 + n(x / 64, y / 64) * 4 + (r() - 0.5) * 4, 1, 0.92, 0.8));
   return p.out({ colors: 12, dither: 0.6 });
 }

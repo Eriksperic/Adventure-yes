@@ -24,6 +24,11 @@ const MOODS = {
   bed2: { tint: 0xd4dcff, haze: 0.6, vignette: 0.55 },
   empty: { tint: 0xfff4dc, haze: 0.8, vignette: 0.25 },
   old: { tint: 0xfff6e8, haze: 0.4, vignette: 0.35 },
+  old_living: { tint: 0xfff2e0, haze: 0.45, vignette: 0.35 },
+  old_bath: { tint: 0xfcfcf0, haze: 0.4, vignette: 0.35 },
+  old_bedroom: { tint: 0xffe8cc, haze: 0.45, vignette: 0.5 },
+  old_small: { tint: 0xe8ecff, haze: 0.5, vignette: 0.45 },
+  old_cellar: { tint: 0xfff0d0, haze: 0.35, vignette: 0.55 },
 };
 
 /** Everything you could switch off: what makes a noise, and the lights. When all are off, only you are left humming. */
@@ -32,7 +37,7 @@ const EVENING = ['main', 'bath', 'bed', 'stairs']; // it never gets late behind 
 const LATER_VISIT_EVENING = 240; // seconds until dusk on days when you wake up already tired
 /** These have no switch. They stop by themselves once everything else has. */
 const LAST_HUMS = ['fridge', 'baby_monitor', 'hall_pipes', 'bath_drip', 'alarm_clock'];
-const DOOR_LABELS = { front: 'the door', white: 'the door', closet: 'the closet', old: 'the door', pine: 'the front door' };
+const DOOR_LABELS = { front: 'the door', white: 'the door', closet: 'the closet', old: 'the door', pine: 'the front door', glass: 'the glass doors', cellar: 'the green door' };
 const smooth = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 const key = (space, id) => (space === 'bed2' ? `bed2/${id}` : id); // the two bedrooms share prop ids
 
@@ -121,7 +126,7 @@ export class Game {
     scene.remove(s.group);
   }
 
-  warmDoors() { for (const style of ['front', 'white', 'closet']) { this.transition.start(style, { toward: 'main' }); this.transition.update(0.016); this.ps1.render(this.transition.scene, this.transition.camera); } }
+  warmDoors() { for (const style of ['front', 'white', 'closet', 'old', 'pine', 'glass', 'cellar']) { this.transition.start(style, { toward: 'main' }); this.transition.update(0.016); this.ps1.render(this.transition.scene, this.transition.camera); } }
 
   // ---- small services used by interactions.js ------------------------------------------------------------------
 
@@ -434,7 +439,7 @@ export class Game {
     if (quiet !== this._quiet) { this._quiet = quiet; this._gaveUp = false; this.humTime = 0; if (!quiet) for (const id of LAST_HUMS) this.emitters.get(id).setOn(true); }
     this.humTime += dt;
     if (quiet && !this._gaveUp && this.humTime > 3) { this._gaveUp = true; for (const id of LAST_HUMS) this.emitters.get(id).setOn(false); } // even the fridge gives up
-    const elsewhere = this.spaceId === 'empty' || this.spaceId === 'old' || LAYOUT[this.spaceId].tone === 'night'; // those rooms have fans of their own
+    const elsewhere = this.spaceId === 'empty' || this.spaceId.startsWith('old') || LAYOUT[this.spaceId].tone === 'night'; // those rooms have fans of their own
     const goal = quiet && !elsewhere && this.humTime > 9 ? 1 : 0;
     if (goal !== this.innerHum) { this.innerHum += Math.sign(goal - this.innerHum) * Math.min(Math.abs(goal - this.innerHum), dt / 5); this.audio.setInnerHum(this.innerHum); }
     if (this.innerHum === 1 && !this.state.has('hum')) this.notice('hum');

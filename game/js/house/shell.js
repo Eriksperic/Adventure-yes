@@ -45,7 +45,8 @@ export function roomShade([x0, x1, z0, z1], height, grounded = true) {
 }
 
 /** One wall as a grid of cells, leaving out those inside an opening. u runs along x or z; `openings` are { u0, u1, y0, y1 }. */
-export function wall(b, { side, plane, us, ys, openings = [], tex, shade, color }) {
+export function wall(b, { side, plane, us, ys, openings = [], tex, shade, color, fitY = null }) {
+  const V = fitY ? (y) => (y - fitY[0]) / fitY[1] : (y) => y / TEXTURE_METRES[tex]; // fitY [from, height]: one picture stretched over that height
   const m = TEXTURE_METRES[tex], flip = side === 'S' || side === 'W', alongX = side === 'N' || side === 'S';
   const first = us[0], last = us[us.length - 1], P = (u, y) => (alongX ? [u, y, plane] : [plane, y, u]);
   for (let i = 0; i + 1 < us.length; i++) for (let j = 0; j + 1 < ys.length; j++) {
@@ -53,7 +54,7 @@ export function wall(b, { side, plane, us, ys, openings = [], tex, shade, color 
     if (openings.some((o) => u > o.u0 && u < o.u1 && y > o.y0 && y < o.y1)) continue;
     const [l, r] = flip ? [us[i + 1], us[i]] : [us[i], us[i + 1]]; // left and right as seen from inside
     const s = (v) => (flip ? last - v : v - first) / m;
-    b.face([P(l, ys[j]), P(r, ys[j]), P(r, ys[j + 1]), P(l, ys[j + 1])], { w: 1, h: 1, tex, color, shade, uvRect: [s(l), ys[j] / m, s(r), ys[j + 1] / m] });
+    b.face([P(l, ys[j]), P(r, ys[j]), P(r, ys[j + 1]), P(l, ys[j + 1])], { w: 1, h: 1, tex, color, shade, uvRect: [s(l), V(ys[j]), s(r), V(ys[j + 1])] });
   }
 }
 
@@ -141,7 +142,7 @@ export function buildShell(b, room, openings, { walls = 'NSEW', floor = true, sk
   const shade = roomShade(room.bounds, h, grounded);
   for (const side of walls) {
     const alongX = side === 'N' || side === 'S', us = alongX ? xs : zs, at = { N: z0, S: z1, W: x0, E: x1 }[side];
-    wall(b, { side, plane: at, us, ys, openings: on(side), tex: room.wall, shade: shade.wall(side) });
+    wall(b, { side, plane: at, us, ys, openings: on(side), tex: room.walls?.[side] ?? room.wall, shade: shade.wall(side) });
     const low = on(side).filter((o) => o.y0 <= 0);
     if (skirt) for (const [a, c] of runs(us[0], us[us.length - 1], low)) skirting(b, side, at, a, c, 0, { color: trim, shade: shade.trim });
     if (rail) moulding(b, side, at, us[0], us[us.length - 1], rail, rail + 0.03, 0.018, { faces: 'ZYy', color: trim, shade: (p) => 0.9 * shade.ceiling(p) });

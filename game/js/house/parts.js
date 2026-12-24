@@ -23,22 +23,23 @@ function glowing(mesh) {
 // ---- doors
 
 /** What to cut out of the wall for a door: up to 2 cm under its casing. `u` is its position along the wall. */
-export function doorOpening(side, u, y = 0) {
-  const half = DOOR.width / 2 + CASING - TUCK;
+export function doorOpening(side, u, y = 0, width = DOOR.width) {
+  const half = width / 2 + CASING - TUCK;
   return { side, u0: u - half, u1: u + half, y0: y, y1: y + DOOR.height + CASING - TUCK };
 }
 
 const grounded = (y) => (p) => (p.y < y + 0.15 ? 0.72 : 1);
 
-export function doorFrame(b, matrix, { color, y = 0 } = {}) {
-  const w = DOOR.width / 2, h = DOOR.height, o = { matrix, color, shade: grounded(y) };
+export function doorFrame(b, matrix, { color, y = 0, width = DOOR.width } = {}) {
+  const w = width / 2, h = DOOR.height, o = { matrix, color, shade: grounded(y) };
   board(b, [w, -SINK, -DEEP], [w + CASING, h, PROUD], { along: 'y', faces: 'ZxX', ...o });
   board(b, [-w - CASING, -SINK, -DEEP], [-w, h, PROUD], { along: 'y', faces: 'ZxX', ...o });
   board(b, [-w - CASING, h, -DEEP], [w + CASING, h + CASING, PROUD], { faces: 'ZyYxX', ...o });
   board(b, [-w, -SINK, -DEEP], [w, 0.012, 0.03], { faces: 'ZY', ...o, color: DOORSTEP, shade: null });
 }
 
-const DOOR_TEXTURE = { front: 'door_front', white: 'door_white', closet: 'door_closet', old: 'door_old', pine: 'door_pine' };
+const DOOR_TEXTURE = { front: 'door_front', white: 'door_white', closet: 'door_closet', old: 'door_old', pine: 'door_pine', cellar: 'door_cellar', glass: 'door_glass' };
+const PAIR = new Set(['closet', 'glass']);
 
 /** A small round pull, for closets. */
 function pull(b, x, z, matrix) {
@@ -50,7 +51,7 @@ function pull(b, x, z, matrix) {
 
 /** The handle on the side facing +z, at about a metre, on the right; closets are a pair of doors with a pull each. `z` is the face of the door. */
 export function doorHandle(b, style, { matrix = null, z = LEAF_Z, side = 1 } = {}) {
-  if (style === 'closet') { for (const s of [-1, 1]) pull(b, s * 0.047, z, matrix); return; }
+  if (PAIR.has(style)) { for (const s of [-1, 1]) pull(b, s * 0.047, z, matrix); return; }
   const x = side * (DOOR.width / 2 - 0.075), rot = [Math.PI / 2, 0, 0], brass = { tex: 'brass', rot, matrix };
   b.cylinder({ r: 0.034, rTop: 0.03, h: 0.01, sides: 8, at: [x, 1, z], ...brass, color: 0xd8c8a8 });
   b.cylinder({ r: 0.012, h: 0.03, sides: 5, at: [x, 1, z + 0.008], caps: '', ...brass, color: 0xb0a080 });
@@ -63,9 +64,9 @@ export function doorHandle(b, style, { matrix = null, z = LEAF_Z, side = 1 } = {
 }
 
 /** The closed door in a wall: the thing you aim at. `gap` lifts it to let light out underneath. */
-export function doorLeaf(rig, style, { gap = 0 } = {}) {
+export function doorLeaf(rig, style, { gap = 0, width = DOOR.width } = {}) {
   const b = new MeshBuilder(rig), y0 = gap || -0.02, y1 = DOOR.height + 0.03;
-  b.quad({ size: [DOOR.width + 0.06, y1 - y0], at: [0, (y0 + y1) / 2, LEAF_Z], seg: [2, 4], tex: DOOR_TEXTURE[style], shade: (p, s, t) => (t < 0.01 ? 0.8 : t > 0.99 ? 0.82 : 1) });
+  b.quad({ size: [width + 0.06, y1 - y0], at: [0, (y0 + y1) / 2, LEAF_Z], seg: [2, 4], tex: DOOR_TEXTURE[style], shade: (p, s, t) => (t < 0.01 ? 0.8 : t > 0.99 ? 0.82 : 1) });
   doorHandle(b, style);
   if (gap) b.quad({ size: [DOOR.width + 0.02, gap + 0.02], at: [0, gap / 2, LEAF_Z - 0.015], color: 0xffc070, emissive: 1, fog: 0.12, uv: 'fit' });
   return b.build();
@@ -86,7 +87,7 @@ export function doorSpill(rig, matrix) {
  * hinge, at the back, so it opens clear of the frame. userData.swing is the sign of rotation.y that opens it away from +z.
  */
 export function swingingDoor(rig, style) {
-  const pair = style === 'closet', w = DOOR.width / (pair ? 2 : 1), h = DOOR.height, T = pair ? 0.03 : 0.045, tex = DOOR_TEXTURE[style];
+  const pair = PAIR.has(style), w = DOOR.width / (pair ? 2 : 1), h = DOOR.height, T = pair ? 0.03 : 0.045, tex = DOOR_TEXTURE[style];
   return (pair ? [1, -1] : [1]).map((hand) => { // 1: hinged on the left
     const b = new MeshBuilder(rig), matrix = MeshBuilder.matrix([(hand * w) / 2, 0, T]), back = MeshBuilder.matrix([(hand * w) / 2, 0, 0], [0, Math.PI, 0]);
     const uvRect = !pair ? [0, 0, 1, 1] : hand > 0 ? [0, 0, 0.5, 1] : [0.5, 0, 1, 1], seg = [pair ? 2 : 4, 8];
@@ -115,16 +116,17 @@ const THICK = 0.15;
 /** The two holes an archway needs, one in each room's wall. `at` maps a room id to the side of it the arch is on. */
 export function archOpening(arch, side) {
   const half = arch.width / 2 + CASING - TUCK;
-  return { side, u0: arch.center - half, u1: arch.center + half, y0: 0, y1: arch.height + CASING - TUCK };
+  return { side, u0: arch.center - half, u1: arch.center + half, y0: arch.sill ? arch.sill - CASING + TUCK : 0, y1: arch.height + CASING - TUCK };
 }
 
 export function archway(b, arch, { color } = {}) {
-  const mid = (arch.from + arch.to) / 2, w = arch.width / 2, h = arch.height, z = THICK / 2 + PROUD;
+  const mid = (arch.from + arch.to) / 2, w = arch.width / 2, h = arch.height, z = THICK / 2 + PROUD, foot = arch.sill ?? -SINK;
   const matrix = arch.axis === 'z' ? MeshBuilder.matrix([arch.center, 0, mid]) : MeshBuilder.matrix([mid, 0, arch.center], [0, Math.PI / 2, 0]);
   const o = { matrix, color, shade: grounded(0) };
-  board(b, [w, -SINK, -z], [w + CASING, h, z], { along: 'y', faces: 'ZzxX', ...o });
-  board(b, [-w - CASING, -SINK, -z], [-w, h, z], { along: 'y', faces: 'ZzxX', ...o });
+  board(b, [w, foot, -z], [w + CASING, h, z], { along: 'y', faces: 'ZzxX', ...o });
+  board(b, [-w - CASING, foot, -z], [-w, h, z], { along: 'y', faces: 'ZzxX', ...o });
   board(b, [-w - CASING, h, -z], [w + CASING, h + CASING, z], { faces: 'ZzyYxX', ...o });
+  if (arch.sill) { board(b, [-w - CASING, foot - CASING, -z], [w + CASING, foot, z], { faces: 'ZzyYxX', ...o }); return; }
   board(b, [-w, -SINK, -z - 0.005], [w, 0.012, z + 0.005], { faces: 'ZzY', ...o, color: DOORSTEP, shade: null });
   if (arch.square) return;
   // Cut corners turn the doorway into an arch.

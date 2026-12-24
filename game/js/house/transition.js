@@ -9,7 +9,7 @@ const DARK = 2.3, DONE = 2.6; // seconds
 const START_Z = 3.15, TRAVEL = 3.5; // far enough back to see the whole door, and out the other side
 const BLACK = 0x000000, GLOW = 0xffe6bc;
 const NIGHT = new Set(['hall2', 'bed2', 'stairs']);
-const STYLES = { front: { frame: 0xb89878 }, white: { frame: 0xf0e8dc }, closet: { frame: 0xf0e4d4 }, old: { frame: 0xf0e8dc }, pine: { frame: 0xd8b888 } };
+const STYLES = { front: { frame: 0xb89878 }, white: { frame: 0xf0e8dc }, closet: { frame: 0xf0e4d4 }, old: { frame: 0xf0e8dc }, pine: { frame: 0xd8b888 }, cellar: { frame: 0x8c7448 }, glass: { frame: 0xf0e8dc } };
 
 const smooth = (a, b, t) => { const k = Math.min(1, Math.max(0, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
 

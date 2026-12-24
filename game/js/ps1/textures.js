@@ -5,6 +5,7 @@ import * as surfaces from './art-surfaces.js';
 import * as scenes from './art-scenes.js';
 import * as objects from './art-objects.js';
 import * as old from './art-old.js';
+import * as home from './art-home.js';
 
 /** name -> metres covered by one repeat. Every name used in the game must be listed here. */
 export const TEXTURE_METRES = {
@@ -17,6 +18,8 @@ export const TEXTURE_METRES = {
   calendar: 1, clock_face: 1, book_spines: 1, height_marks: 1, note_a: 1, note_b: 1, note_c: 1, drawing: 1, fridge_notes: 1,
   alarm_clock: 1, microwave_panel: 1, plant_leaf: 1, water: 0.4, dust: 1, stars: 1, carpet_dents: 1,
   pine_floor: 0.9, pine_boards: 0.8, pine_orange: 0.6, cabinet_yellow: 0.6, tile_green: 0.52, wallpaper_old: 0.8, wallpaper_old_hall: 0.8, ceiling_hall: 0.8, gingham: 0.14, pine_ceiling: 0.9, door_old: 1, door_pine: 1, wall_border: 0.44, portrait_empty: 1, seat_cloth: 0.3, rag_rug: 1,
+  floor_tile_brown: 0.9, floor_chequer: 0.8, tile_white: 0.6, tile_flower: 0.45, border_scroll: 0.5, parquet: 1.2, plaster_pink: 0.9, wallpaper_leaf: 0.6, wallpaper_plain: 0.8, wallpaper_navy: 0.7,
+  curtain_flowers: 0.8, curtain_fern: 0.8, blind_stars: 0.5, rug_runner: 1, rug_rag: 1, rug_flowers: 1, rug_shag: 0.5, window_forest: 1, cellar_floor: 1.2, cellar_wall: 1.2, door_cellar: 1, door_glass: 1, firewood: 1, wicker: 0.2, brick_fire: 0.3, blanket_grey: 0.5,
   spice_rack: 1, pantry_shelves: 1, poster_moto: 1, clock_green: 1,
   photo_0: 1, photo_1: 1, photo_2: 1, photo_3: 1, photo_4: 1, photo_blank: 1,
   photo_blank_0: 1, photo_blank_1: 1, photo_blank_2: 1, photo_blank_3: 1, photo_blank_4: 1, // photo_0..4 with nobody in them; photo_blank is photo_blank_1
@@ -24,7 +27,7 @@ export const TEXTURE_METRES = {
 
 const cache = new Map();
 
-const PAINTERS = { ...surfaces, ...scenes, ...objects, ...old };
+const PAINTERS = { ...surfaces, ...scenes, ...objects, ...old, ...home };
 const pixels = new Map();
 
 /** @returns {{width:number,height:number,data:Uint8Array}} RGBA, row 0 at the TOP of the image. Cached: do not write to `data`. */

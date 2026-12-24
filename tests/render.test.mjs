@@ -14,7 +14,8 @@ const NAMES = Object.keys(TEXTURE_METRES);
 const ALPHA = ['plant_leaf', 'stars', 'dust', 'height_marks', 'carpet_dents'];
 const TILING = ['wallpaper_hall', 'wallpaper_hall_b', 'wallpaper_living', 'wallpaper_bed', 'wallpaper_kitchen', 'tile_bath', 'carpet_living', 'carpet_hall', 'carpet_bed', 'lino_kitchen',
   'tile_floor_bath', 'stair_carpet', 'ceiling', 'wood_dark', 'wood_light', 'wood_panel', 'fabric_couch', 'fabric_blanket_a', 'fabric_blanket_b', 'sheet', 'towel', 'curtain',
-  'metal_fridge', 'plastic_beige', 'plastic_white', 'counter', 'chrome', 'brass', 'porcelain', 'glass', 'water', 'pine_floor', 'pine_boards', 'pine_orange', 'tile_green', 'wallpaper_old', 'gingham', 'pine_ceiling', 'seat_cloth', 'wall_border', 'wallpaper_old_hall', 'ceiling_hall'];
+  'metal_fridge', 'plastic_beige', 'plastic_white', 'counter', 'chrome', 'brass', 'porcelain', 'glass', 'water', 'pine_floor', 'pine_boards', 'pine_orange', 'tile_green', 'wallpaper_old', 'gingham', 'pine_ceiling', 'seat_cloth', 'wall_border', 'wallpaper_old_hall', 'ceiling_hall',
+  'floor_tile_brown', 'floor_chequer', 'tile_white', 'parquet', 'plaster_pink', 'wallpaper_leaf', 'wallpaper_plain', 'wallpaper_navy', 'curtain_flowers', 'curtain_fern', 'blind_stars', 'rug_shag', 'cellar_floor', 'cellar_wall', 'brick_fire', 'blanket_grey', 'wicker'];
 
 test('every texture paints: sane size, right length, a small 15-bit palette', () => {
   for (const name of NAMES) {

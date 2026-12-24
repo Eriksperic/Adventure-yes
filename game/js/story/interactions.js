@@ -146,8 +146,55 @@ export const PROP_ACTIONS = {
   old_pantry: remark('the shelves', 'Enough for a long winter.'),
   old_chair_b: remark('the jacket', 'Somebody will be back for it.'),
   old_portrait_b: remark('the portraits', 'Three portraits. Nobody has sat down for them yet.'),
-  old_glass_door: remark('the glass', 'It is dark on the other side. The handle is warm.'),
   old_dark_chair: remark('the chair', 'This one is older than the house.', { priority: -0.2 }),
+  old_dresser: remark('the dresser', 'Eleven drawers. I open the one with the keys in it, first try.'),
+  old_round_mirror: remark('the mirror', 'The hall is in it, all the way down. It takes a moment to notice me.', { priority: 0.3 }),
+  old_oval: remark('the small picture', 'Too dark to see who it is. They are looking this way.', { priority: 0.4 }),
+  old_hall_mirror: remark('the mirror', 'Somebody has left both lamps on, for whoever comes home last.', { priority: 0.2 }),
+  old_extinguisher: remark('the extinguisher', 'Checked every year. The last tag is from next year.', { priority: 0.2 }),
+  old_keypad: remark('the alarm', 'Four numbers. My fingers know them. I do not.', { priority: 0.4 }),
+  old_baskets: remark('the baskets', 'One inside the other inside the other.'),
+  old_hall_switch: lightSwitch('the light', 'old_hall_bulb'),
+
+  old_fire: { ...look('the fire', 'old_fire'), range: 2.3 },
+  old_sofa: remark('the sofa', 'Five cushions. Room for everyone, if everyone was here.'),
+  old_armchair: remark('the armchair', 'It is still turning a little.'),
+  old_tv: remark('the screen', 'Off. The whole room is in the glass, and the lamps are lit in there too.'),
+  old_logs: remark('the firewood', 'Birch. Somebody split it, and stacked it, and meant to stay.', { priority: 0.2 }),
+  old_plaque_b: remark('the candle', 'It has never been lit. It smells as if it has.', { priority: 0.3 }),
+  old_picture: remark('the picture', 'Sea, and a frame. That is all there is in it.', { priority: 0.3 }),
+  old_inner_sill: remark('the little window', 'A window from one room into another. Someone in there could see if you were asleep.', { priority: 0.3 }),
+  old_living_switch: lightSwitch('the light', 'old_living_lamp'),
+  old_dining_table: look('the table', 'old_dining'),
+  old_tall_clock: remark('the tall clock', 'Thirteen to four. They must have agreed on it.'),
+  old_dining_switch: lightSwitch('the light', 'old_dining_lamp'),
+
+  old_tub: remark('the bath', 'Pale blue, and dry. There is a warm patch where you would lean your back.'),
+  old_bath_mirror: remark('the cabinet', 'The mirror shows the door behind me. It shows it open.', { priority: 0.3 }),
+  old_red_cross: remark('the window', 'Red tape, corner to corner. From outside it would mean: here.', { priority: 0.5 }),
+  old_bath_switch: lightSwitch('the light', 'old_bath_bulb'),
+
+  old_double_bed: look('the bed', 'old_bed'),
+  old_blind_s: remark('the blind', 'Yellow stars on dark blue. I used to know how many.', { range: 2.4 }),
+  old_blind_e: remark('the blind', 'It is always the middle of the night in here.', { priority: 0.1 }),
+  old_chest_white: remark('the red horse', 'The paint is worn off its back, where a small hand would hold it.'),
+  old_clothes: remark('the clothes', 'Everything here has been worn by somebody my size.'),
+  old_brown_door: remark('the brown door', 'They put the wardrobe in front of it. It opens inwards.', { priority: 0.2 }),
+  old_demijohn: remark('the flowers', 'Magnolias. They have been about to open for as long as I have been here.'),
+  old_bedside_a: appliance('old_bedside_a', 'the lamp', 'switch'),
+  old_bedside_b: appliance('old_bedside_b', 'the lamp', 'switch'),
+  old_bedroom_switch: lightSwitch('the light', 'old_ceiling_spots'),
+
+  old_desk: look('the drawing', 'old_small'),
+  old_single_bed: remark('the bed', 'My feet would stick out. They did not use to.'),
+  old_bookcase: remark('the globe', 'There is a pencil dot on it. It is in the middle of the sea.'),
+  old_small_switch: lightSwitch('the light', 'old_small_lamp'),
+
+  old_meter: remark('the fuses', 'Ten fuses. One of them has my room written on it.', { range: 2.2 }),
+  old_shoe_shelf: remark('the shoes', 'All sizes. They get bigger towards the top.'),
+  old_bottles: remark('the bottles', 'Blackcurrant, it says. The year has been rubbed out.'),
+  old_boots: remark('the boots', 'Wet. It has not rained.'),
+
   old_ball: remark('the silver ball', 'The whole kitchen is in it. I am not.', { priority: 0.3 }),
 };
 
@@ -168,12 +215,15 @@ export const SPACE_ACTIONS = {
 export const WINDOW_ACTIONS = {
   day: { verb: 'Look', label: 'outside', range: 1.7, run: (g) => g.notice('window') },
   night: { verb: 'Look', label: 'outside', range: 1.7, run: (g) => g.say('One light on, over there.') },
+  forest: { verb: 'Look', label: 'outside', range: 1.7, run: (g) => g.notice('forest') },
 };
 
 /** Lines said on the way through particular doors, the first time each visit. */
 export const DOOR_LINES = {
   'main/front': (g) => g.notice('front_door'),
   'main/kitchen_back': (g) => g.notice('front_door'),
+  'old/cellar': (g) => g.say('It smells of stone, and apples.'),
+  'old_cellar/deep': (g) => g.notice('old_cellar'),
   'bed/closet': (g) => g.say(LINES.closet),
   'bed2/closet': (g) => g.say(LINES.emptyClosetNight),
 };

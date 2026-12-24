@@ -6,10 +6,11 @@ import { LAYOUT, doorSpawn, propFootprint } from './layout.js';
 import { board, buildShell, cuts, liner, moulding, roomShade, runs, sideOf, skirting, wall, SKIRTING, TUCK } from './shell.js';
 import { archOpening, archway, curtainRod, curtains, doorFrame, doorLeaf, doorOpening, doorSpill, windowBeams, windowFrame, windowOpening, windowPane } from './parts.js';
 import { buildStairs, stairFloor } from './stairs.js';
+import { buildCellar, cellarFloor, cellarWalls } from './cellar.js';
 
 const OUTER = 0.6; // thickness of an outside wall's collider
 const RAIL = 2.2; // picture rail height in the hallways
-const TRIM = { main: 0xf4e8d8, bath: 0xf0f4ee, bed: 0xf4e6de, stairs: 0xc8bcc4, hall2: 0xc4c4dc, bed2: 0xd4d0e4, empty: 0xf8ecdc, old: 0xf0e6d0 };
+const TRIM = { main: 0xf4e8d8, bath: 0xf0f4ee, bed: 0xf4e6de, stairs: 0xc8bcc4, hall2: 0xc4c4dc, bed2: 0xd4d0e4, empty: 0xf8ecdc, old: 0xf0e6d0, old_living: 0xf2ece0, old_bath: 0xf0ece2, old_bedroom: 0xf0ebe0, old_small: 0xe8e4dc, old_cellar: 0x9a7c50 };
 const LINER = 0x4a3c38;
 const isHall = (room) => room.id.startsWith('hall');
 
@@ -21,12 +22,13 @@ function archSide(arch, room) {
 }
 
 function wallColliders(layout) {
+  if (layout.winder) return cellarWalls(layout);
   const out = [];
   for (const room of layout.rooms) {
     const [x0, x1, z0, z1] = room.bounds, lap = 0.1; // boxes overlap a little behind each corner
     for (const side of 'NSEW') {
       if (layout.stretch && side === 'W') continue; // the sliding end wall makes its own
-      const arches = layout.arches.filter((a) => a.between.includes(room.id) && archSide(a, room) === side);
+      const arches = layout.arches.filter((a) => !a.sill && a.between.includes(room.id) && archSide(a, room) === side);
       const thick = arches.length ? arches[0].to - arches[0].from : OUTER, alongX = side === 'N' || side === 'S';
       const [u0, u1] = alongX ? [x0, x1] : [z0, z1], gaps = arches.map((a) => ({ u0: a.center - a.width / 2, u1: a.center + a.width / 2 }));
       for (const [a, b] of runs(u0 - lap, u1 + lap, gaps)) {
@@ -42,6 +44,23 @@ function wallColliders(layout) {
 function beams(b, room, xs, color) {
   const [, , z0, z1] = room.bounds, h = room.height;
   for (const x of xs) board(b, [x - 0.07, h - 0.09, z0 - 0.01], [x + 0.07, h + 0.01, z1 + 0.01], { along: 'z', faces: 'xXy', color, shade: (p) => 0.8 + 0.2 * Math.sin(((p.z - z0) / (z1 - z0)) * Math.PI) });
+}
+
+/** What a wall wears over its paper: panelling or tiles up to a height, and a strip of border running round. */
+function clad(b, room, { xs, zs, shade }, openings) {
+  const { dado, border, bounds: [x0, x1, z0, z1] } = room; if (!dado && !border) return;
+  for (const side of 'NSEW') {
+    const inward = side === 'N' || side === 'W' ? 1 : -1, at = { N: z0, S: z1, W: x0, E: x1 }[side], us = side === 'N' || side === 'S' ? xs : zs, on = openings.filter((o) => o.side === side);
+    const strip = (depth, y0, y1, tex, uv = null) => {
+      const ys = cuts(y0, y1, on.flatMap((o) => [o.y0, o.y1]).filter((y) => y > y0 && y < y1), 1.3).filter((y, i, a) => i === 0 || i === a.length - 1 || on.some((o) => Math.abs(o.y0 - y) < 1e-6 || Math.abs(o.y1 - y) < 1e-6));
+      wall(b, { side, plane: at + inward * depth, us, ys, openings: on, tex, shade: shade.wall(side), fitY: uv });
+    };
+    if (dado) {
+      strip(0.01, SKIRTING.height - TUCK, dado.height, dado.tex);
+      for (const [a, c] of runs(us[0], us[us.length - 1], on.filter((o) => o.y0 < dado.height && o.y1 > dado.height))) moulding(b, side, at, a, c, dado.height - 0.01, dado.height + 0.025, 0.028, { faces: 'ZYy', color: dado.rail });
+    }
+    if (border) strip(border.over ? 0.018 : 0.006, border.y, border.y + border.height, border.tex, [border.y, border.height]);
+  }
 }
 
 /** The end of the night hallway: a wall with a door in it, built at x = 0 so it can slide. Its edges run on past the walls it meets. */
@@ -91,13 +110,13 @@ export function buildSpace(id) {
   const rig = new LightRig(layout.rig), color = TRIM[id];
   for (const l of layout.lights) rig.addLight(l);
   const group = new THREE.Group(); group.name = id;
-  const floorY = layout.stairs ? stairFloor(layout.stairs) : () => 0;
+  const floorY = layout.winder ? cellarFloor(layout.winder) : layout.stairs ? stairFloor(layout.stairs) : () => 0;
   const colliders = wallColliders(layout), sways = [], panes = [], glowing = [];
   for (const p of layout.props) { const f = propFootprint(p); if (f) colliders.push({ minX: f[0], maxX: f[1], minZ: f[2], maxZ: f[3], id: p.id }); }
 
   // Doors: the frames join their room's trim, the leaves are separate so they can be aimed at.
   const doors = layout.doors.map((def) => {
-    const object = doorLeaf(rig, def.style, { gap: def.moving ? 0.03 : 0 });
+    const object = doorLeaf(rig, def.style, { gap: def.moving ? 0.03 : 0, width: def.width });
     object.name = `door_${def.id}`; object.userData.door = def.id;
     object.position.set(...def.pos); object.rotation.y = def.yaw;
     return { id: def.id, def, object, position: new THREE.Vector3(...def.pos), spawn: doorSpawn(id, def.id) };
@@ -111,8 +130,13 @@ export function buildSpace(id) {
       roomGroup.add(d.object);
       if (def.moving) continue;
       const side = sideOf(def.yaw);
-      openings.push(doorOpening(side, side === 'N' || side === 'S' ? def.pos[0] : def.pos[2], def.pos[1]));
-      doorFrame(b, MeshBuilder.matrix(def.pos, [0, def.yaw, 0]), { color, y: def.pos[1] });
+      openings.push(doorOpening(side, side === 'N' || side === 'S' ? def.pos[0] : def.pos[2], def.pos[1], def.width));
+      doorFrame(b, MeshBuilder.matrix(def.pos, [0, def.yaw, 0]), { color, y: def.pos[1], width: def.width });
+    }
+    if (layout.winder) {
+      buildCellar(b, room, layout, openings, color);
+      for (const mesh of [...b.build().children]) roomGroup.add(mesh);
+      group.add(roomGroup); continue;
     }
     for (const arch of layout.arches) {
       if (!arch.between.includes(room.id)) continue;
@@ -128,15 +152,17 @@ export function buildSpace(id) {
       windowFrame(b, matrix, w, { color });
       roomGroup.add(pane); panes.push(pane);
       if (w.curtains) {
-        const c = curtains(rig, matrix, w, { glow: w.view === 'night' ? 0.05 : 0.35 });
+        const c = curtains(rig, matrix, w, { glow: w.view === 'day' ? 0.35 : 0.05 });
         curtainRod(b, matrix, w, { color: 0xb08a60 });
         roomGroup.add(c); sways.push(c.userData.sway); glowing.push(c);
       }
     }
-    const { shade } = buildShell(b, room, openings, {
+    const cut = buildShell(b, room, openings, {
       walls: layout.stretch ? 'NSE' : 'NSEW', floor: !layout.stairs, skirt: !layout.stairs, trim: color, grounded: !layout.stairs, rail: isHall(room) ? RAIL : null,
     });
     liner(b, room, layout.arches.filter((a) => a.between.includes(room.id)).map((a) => archSide(a, room)), LINER);
+    const { shade } = cut;
+    clad(b, room, cut, openings);
     if (layout.stairs) buildStairs(b, room, layout.stairs, openings, { trim: color, shade });
     if (isHall(room)) {
       const lights = layout.props.filter((p) => p.prop === 'ceiling_light' && inside(p.pos)).map((p) => p.pos[0]), step = Math.abs(lights[1] - lights[0]) / 2, xs = [];
@@ -194,6 +220,7 @@ export function buildSpace(id) {
     cull(x, z) {
       let here = null; // null outside, and in an archway, where everything stays in view
       for (let i = 0; i < rooms.length; i++) { const b = bounds[i]; if (x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3]) here = rooms[i].id; }
+      if (layout.winder) here = null; // a stairwell: everything is in sight of everything
       for (const id in roomGroups) roomGroups[id].visible = here === null;
       if (here !== null) look(x, z, here);
     },
