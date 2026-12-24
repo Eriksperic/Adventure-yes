@@ -50,10 +50,10 @@ export function counter_sink(rig) {
   return finish(b.done({ ground: 0.3, name: 'counter_sink' }));
 }
 
-export function faucet(rig, { on = false, small = false } = {}) {
-  const k = small ? 0.62 : 1, reach = small ? 0.135 : 0.225, rise = small ? 0.1 : 0.24, drop = small ? 0.115 : SINK.depth - 0.002, chrome = 0xc8ccc8, tapX = small ? 0.075 : 0.11;
+export function faucet(rig, { on = false, small = false, old = false } = {}) {
+  const k = small ? 0.62 : 1, reach = small ? 0.135 : old ? 0.17 : 0.225, rise = small ? 0.1 : old ? 0.16 : 0.24, drop = small ? 0.115 : SINK.depth - 0.002, chrome = old ? 0x8c8c86 : 0xc8ccc8, tapX = small ? 0.075 : old ? 0.085 : 0.11, top = old ? 0.115 : 0.058;
   const b = new Shaper(rig);
-  b.extrude(rounded(tapX * 2 + 0.07, 0.055, 0.02), 0.022 + (small ? 0.02 : 0), { at: [0, 0.011 + (small ? 0.01 : 0), 0], rot: [-PI / 2, 0, 0], color: chrome, cap: { color: 0xe4e6e0 } });
+  b.extrude(rounded(tapX * 2 + 0.07, 0.055, 0.02), 0.022 + (small ? 0.02 : 0), { at: [0, 0.011 + (small ? 0.01 : 0), 0], rot: [-PI / 2, 0, 0], color: chrome, cap: { color: old ? 0x74746e : 0xe4e6e0 } });
   // spout: a swan neck in the kitchen, a stubby curve in the bathroom
   const pts = [], n = small ? 4 : 7;
   pts.push([0, 0.01, 0]);
@@ -64,12 +64,17 @@ export function faucet(rig, { on = false, small = false } = {}) {
   const tap = (c, at) => { // four-armed cross with a coloured button
     c.lathe([[0.017, 0], [0.012, 0.02], [0.012, 0.04]], { sides: 6, at, color: chrome });
   };
-  tap(b, [-tapX, 0.02, 0]); tap(b, [tapX, 0.02, 0]);
+  if (old) { // two posts, a bar between them, and levers gone dull with other people's hands
+    for (const s of [-1, 1]) b.lathe([[0.02, 0], [0.013, 0.015], [0.013, 0.05], [0.021, 0.062], [0.021, 0.095], [0.013, 0.112]], { sides: 7, at: [s * tapX, 0.02, 0], color: chrome });
+    b.tube([[-tapX, 0.08, 0], [0, 0.074, 0.004], [tapX, 0.08, 0]], 0.014, { sides: 6, color: 0x787872 });
+  } else { tap(b, [-tapX, 0.02, 0]); tap(b, [tapX, 0.02, 0]); }
   const cross = (c, at, dot) => { for (const a of [0, PI / 2]) c.box({ size: [0.076 * (small ? 0.85 : 1), 0.013, 0.017], at, rot: [0, a, 0], color: 0xdcded8, faces: 'xXYyzZ' }); c.lathe([[0.014, 0.0], [0.013, 0.017], [0, 0.019, dot]], { sides: 7, at, color: 0xe4e6e0 }); };
-  cross(b, [-tapX, 0.058, 0], 0xb85040);
+  const lever = (c, at, dot, s) => { c.lathe([[0.017, 0], [0.019, 0.014], [0, 0.02, dot]], { sides: 7, at, color: 0x4c4c4a }); c.tube([[at[0], at[1] + 0.01, at[2]], [at[0] + s * 0.03, at[1] + 0.02, at[2] + 0.012], [at[0] + s * 0.062, at[1] + 0.042, at[2] + 0.02]], (t) => lerp(0.008, 0.011, t), { sides: 5, color: 0x3c3c3c }); };
+  const grip = old ? lever : cross;
+  grip(b, [-tapX, top, 0], old ? 0x7c3830 : 0xb85040, -1);
   const g = b.done({ name: 'faucet' });
-  const h = new Shaper(rig); cross(h, [0, 0, 0], 0x4c70a8);
-  const handle = h.done(); handle.position.set(tapX, 0.058, 0); g.add(handle);
+  const h = new Shaper(rig); grip(h, [0, 0, 0], old ? 0x3c5478 : 0x4c70a8, 1);
+  const handle = h.done(); handle.position.set(tapX, top, 0); g.add(handle);
 
   const y1 = tip[1] - 0.02, len = y1 + drop, z = tip[2];
   const w = new Shaper(rig);
@@ -85,7 +90,7 @@ export function faucet(rig, { on = false, small = false } = {}) {
   const st = { running: !!on, flow: on ? 1 : 0, turn: on ? 1 : 0, drip: Infinity, falling: -1, ring: 9 };
   const su = stream.children[0].material.uniforms, pu = splash.children[0].material.uniforms;
   const pose = (t) => {
-    handle.rotation.y = -st.turn * 2.3; handle.position.y = 0.058 + st.turn * 0.006;
+    handle.rotation.y = -st.turn * 2.3; handle.position.y = top + st.turn * 0.006;
     stream.visible = st.flow > 0.01;
     if (stream.visible) { const a = Math.sin(t * 7.3) * 0.6 + Math.sin(t * 12.1) * 0.4; stream.scale.set(lerp(0.25, 1, st.flow) * (1 + a * 0.06), 1, lerp(0.25, 1, st.flow) * (1 - a * 0.06)); stream.rotation.x = -0.012 - a * 0.006; stream.rotation.z = Math.sin(t * 5.1) * 0.006; su.uOpacity.value = 0.72 * smooth(0, 0.3, st.flow); }
     const r = st.ring < 0.5 ? st.ring / 0.5 : -1;

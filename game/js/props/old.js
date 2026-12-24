@@ -2,7 +2,9 @@
 // Where the scan had holes (under the table, behind the glass, the ceiling) this is a guess.
 import { Shaper, finish, rounded, dim, lerp, rand, smooth, PI, TAU } from './shapes.js';
 import { mug } from './living.js';
+import { pantry_shelves } from '../ps1/art-old.js';
 
+const PANTRY = pantry_shelves.boards;
 const Y = 'cabinet_yellow', PANEL = { uvRect: [0, 0, 1, 1] }, EDGE = { uvRect: [0.03, 0.2, 0.1, 0.8] };
 const WHITE = 0xe8e0cc, IRON = 0x2c2622, PINE = 'pine_orange';
 
@@ -130,7 +132,24 @@ export function old_pantry(rig) {
   b.quad({ size: [w - 0.06, h - 0.06], at: [0, h / 2, 0.02], seg: [1, 5], tex: 'pantry_shelves', shade: (p, u, v) => 0.75 + 0.25 * Math.sin(u * PI) });
   for (const s of [-1, 1]) b.box({ size: [0.05, h, 0.58], at: [s * (w / 2 - 0.025), 0, -0.01], faces: 'xXZ', tex: s > 0 ? 'pine_boards' : null, color: s > 0 ? 0xf0d8a0 : WHITE, seg: 0.8 });
   b.box({ size: [w - 0.1, 0.06, 0.2], at: [0, 0, 0.12], faces: 'YZ', color: 0x9c8460 }); b.box({ size: [w - 0.1, 0.05, 0.56], at: [0, h - 0.05, 0], faces: 'yZ', color: WHITE });
-  for (const y of [18, 34, 50, 66, 82, 98, 114]) b.box({ size: [w - 0.1, 0.018, 0.2], at: [0, 0.03 + (h - 0.06) * (1 - y / 128) - 0.018, 0.12], faces: 'yYZ', color: 0xe4dccc });
+  for (const y of PANTRY) b.box({ size: [w - 0.1, 0.018, 0.2], at: [0, y - 0.018, 0.12], faces: 'yYZ', color: 0xe4dccc });
+  const box = (x, y, z, sx, sy, sz, color, band, turn = 0) => { b.box({ size: [sx, sy, sz], at: [x, y, z], rot: [0, turn, 0], faces: 'xXYZ', color: dim(color, 0.8) }); if (band) b.box({ size: [sx * 0.8, sy * 0.3, 0.004], at: [x + Math.sin(turn) * (sz / 2 + 0.003), y + sy * 0.38, z + Math.cos(turn) * (sz / 2 + 0.003)], rot: [0, turn, 0], faces: 'Z', color: dim(band, 0.8) }); };
+  const jar = (x, y, z, r, hh, color, lid) => { const L = dim(lid, 0.8); b.lathe([[r, 0], [r, hh * 0.8], [r * 0.85, hh * 0.84, L], [r * 0.85, hh, L], [0, hh, L]], { sides: 6, at: [x, y, z], color: dim(color, 0.8) }); };
+  const [a, c, d, e, f, g, k] = PANTRY;
+  // a plastic basket with a round tin in it, and a yellow packet
+  b.box({ size: [0.26, 0.13, 0.15], at: [-0.13, a, 0.12], faces: 'xXYZ', color: 0x8498a4, per: { Y: { color: 0x3c444c } } }); for (let i = 0; i < 3; i++) b.box({ size: [0.23, 0.008, 0.004], at: [-0.13, a + 0.035 + i * 0.03, 0.198], faces: 'Z', color: 0x54646f });
+  b.lathe([[0.085, 0], [0.085, 0.035], [0, 0.04]], { sides: 9, at: [-0.14, a + 0.09, 0.12], rot: [0.9, 0, 0], color: 0xd8ccb0 }); box(0.18, a, 0.12, 0.14, 0.15, 0.1, 0xd89c28, 0x6c3c18); box(0.17, a + 0.15, 0.12, 0.17, 0.05, 0.1, 0xc0b8a8);
+  jar(-0.23, c, 0.12, 0.03, 0.11, 0x30282c, 0xb8342c); jar(-0.155, c, 0.14, 0.032, 0.13, 0x4c5c50, 0xc83c30); box(-0.08, c, 0.13, 0.06, 0.18, 0.05, 0x4888c0, 0xe4ecf0, 0.15); box(0.0, c, 0.13, 0.07, 0.14, 0.05, 0xa0b0c8, 0x40588c, -0.2); box(0.12, c, 0.13, 0.055, 0.2, 0.07, 0xe0b820, 0xb03820); box(0.18, c, 0.13, 0.05, 0.19, 0.07, 0xdcdccc, 0x4c8c50);
+  box(-0.24, d, 0.14, 0.09, 0.16, 0.09, 0x1c1e24, 0, 0.1); b.lathe([[0, 0], [0.045, 0], [0.045, 0.11], [0, 0.112, 0xd0d0c8]], { sides: 8, at: [-0.14, d + 0.046, 0.1], rot: [PI / 2, 0, 0], color: 0x9ca0a0 }); box(-0.03, d, 0.13, 0.09, 0.13, 0.06, 0x54242c, 0xb89058, -0.15); box(0.08, d, 0.13, 0.08, 0.12, 0.06, 0x7c4c24, 0xd8b050, 0.2); box(0.19, d, 0.12, 0.09, 0.1, 0.07, 0x402420, 0xc88c34);
+  jar(-0.25, e, 0.15, 0.028, 0.08, 0xe0c030, 0xe8d468); box(-0.18, e, 0.13, 0.055, 0.15, 0.06, 0x5c9854, 0xdce4cc); box(-0.105, e, 0.13, 0.075, 0.17, 0.06, 0xe0e0d4, 0x3c8048); box(-0.03, e, 0.13, 0.05, 0.16, 0.06, 0x6c4428); jar(0.04, e, 0.14, 0.03, 0.07, 0x7888a0, 0xb8c0c8); box(0.12, e, 0.13, 0.06, 0.11, 0.05, 0xdcb42c, 0x5c3c18, 0.2); box(0.2, e, 0.13, 0.06, 0.13, 0.05, 0xd8a824, 0xf0e0a0, -0.25);
+  for (const y of [0, 0.06]) box(-0.18, f + y, 0.12, 0.13, 0.058, 0.08, 0x24407c, 0xc8d4dc); jar(-0.075, f, 0.14, 0.036, 0.06, 0x201c1c, 0x2c2828); jar(0.0, f, 0.13, 0.03, 0.1, 0x8c2428, 0xc8b8a0); jar(0.07, f, 0.13, 0.032, 0.11, 0x241a1c, 0x1c1c1c); jar(0.15, f, 0.13, 0.036, 0.11, 0xc88c28, 0xe0c878); box(0.21, f, 0.13, 0.1, 0.02, 0.1, 0xd4501c);
+  for (let i = 0; i < 8; i++) box(-0.2 + i * 0.06, g, 0.13, 0.054, 0.125, 0.08, i % 3 ? 0x94784c : 0x846a40, 0x347870); // the same carton, eight times
+  box(-0.25, k, 0.13, 0.07, 0.26, 0.12, 0xe4e4dc, 0x7c8088);
+  b.box({ size: [0.09, 0.17, 0.08], at: [-0.155, k, 0.14], rot: [0, 0.2, 0.16], faces: 'xXYZ', color: 0x6cac3c }); b.box({ size: [0.1, 0.03, 0.09], at: [-0.155, k, 0.14], rot: [0, 0.2, 0], faces: 'xXYZ', color: 0xe0e4d8 }); jar(-0.075, k, 0.12, 0.04, 0.1, 0xd4d4cc, 0xe8e8e0); // an iron, stood on its end
+  b.lathe([[0.062, 0, 0x1c1c1e], [0.064, 0.05, 0x1c1c1e], [0.064, 0.055], [0.056, 0.12], [0.03, 0.18], [0, 0.195]], { sides: 9, at: [0.03, k, 0.13], color: 0x8c8078 }); // a kettle like an egg
+  b.lathe([[0.068, 0], [0.072, 0.14], [0.074, 0.142, 0x1c1c1c], [0.074, 0.16, 0x1c1c1c], [0.06, 0.2, 0xc8c8c0], [0, 0.205, 0xc8c8c0]], { sides: 9, at: [0.185, k, 0.12], color: 0xc4b498 });
+  b.lathe([[0.045, 0], [0.045, 0.08, 0xd8541c], [0.045, 0.14, 0xe0dcd0], [0.014, 0.21, 0xd8c8a8], [0.016, 0.215, 0x5c94d0], [0.016, 0.24, 0x5c94d0], [0, 0.24, 0x5c94d0]], { sides: 7, at: [-0.14, 0.06, 0.16], color: 0xe08c20 });
+  b.box({ size: [0.24, 0.1, 0.12], at: [0.07, 0.06, 0.15], faces: 'xXYZ', color: 0xc8c8c0 }); for (let i = 0; i < 4; i++) jar(-0.02 + i * 0.06, 0.1, 0.15, 0.027, 0.09, 0x283038, 0x8c9498); jar(0.24, 0.06, 0.14, 0.03, 0.25, 0x3c2c14, 0xc8a040); box(-0.24, 0.06, 0.13, 0.09, 0.16, 0.1, 0x9c3c24);
   return finish(b.done({ ground: 0.2, name: 'old_pantry' }));
 }
 

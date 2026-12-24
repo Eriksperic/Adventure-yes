@@ -98,21 +98,25 @@ export function spice_rack() {
   return p.out({ colors: 24, dither: 0.5 });
 }
 
-export function pantry_shelves() { // everything nobody has room for
-  const r = rng('pantry'), p = new Px(64, 128, 0x5c4830), n = noise(r, 4, 8);
+const PANTRY = [2.12, 1.72, 1.5, 1.25, 1.0, 0.8, 0.42]; // shelf heights in metres; the prop puts its boards where these say
+export function pantry_shelves() { // everything nobody has room for: this is only what stands at the back
+  const r = rng('pantry'), p = new Px(64, 128, 0x8c7c68, {}), n = noise(r, 4, 8), row = (y) => Math.round(128 * (1 - (y - 0.03) / 2.43));
   p.each((c, x, y) => add(c, n(x / 64, y / 128) * 6));
-  const G = [[0xd8b030, 0xc83828], [0x282828, 0x8c8c88], [0xe0c050, 0xe0c050], [0xc8b070, 0xa83020], [0x3c5c8c, 0xd8d0c0], [0xd8d0bc, 0x6c7c80], [0x8c6c3c, 0x2c2824], [0x5c7044, 0xc8c0a8], [0xb45c2c, 0xe0c060]];
-  const rows = [18, 34, 50, 66, 82, 98, 114, 127];
-  rows.forEach((y, i) => {
-    p.rect(0, y - 15, 64, 5, 0x1c120a, 0.55);
-    if (i === 0) { p.ellipse(18, y - 6, 13, 6, 0x5c7890).ellipse(18, y - 9, 11, 3, 0x2c3840).ellipse(47, y - 5, 12, 6, 0x282830).ellipse(47, y - 8, 10, 2.5, 0x484850); }
-    else if (i === 4) { for (let x = 2; x < 60;) { const w = r.int(2, 4); p.rect(x, y - r.int(9, 12), w, 12, r.pick([0x7c2c24, 0x2c4460, 0xc8b88c, 0x3c5c40, 0x8c6430])); x += w; } } // cookery books
-    else if (i === 6) { for (const [x, c] of [[12, 0x9ca0a0], [32, 0x2c2c30], [52, 0xb0b0a8]]) p.ellipse(x, y - 4, 9, 5, c).rect(x - 9, y - 7, 18, 1, 0xe0e0d8, 0.6); }
-    else jars(p, r, 2, 62, y, 11, G);
-    p.rect(0, y, 64, 2, 0xe4dccc).rect(0, y + 1, 64, 1, 0x9c9080);
+  const G = [
+    [[0x54646c, 0x9ca4a4], [0xb08430, 0xd8c890]], [[0x3c6c9c, 0xc8d4dc], [0x54241c, 0xc83c30], [0xd8d4c8, 0x5c8c4c]],
+    [[0x4c2028, 0x8c6440], [0x7c5428, 0xd0a048], [0x26262c, 0x50545c]], [[0x3c6c3c, 0xd8dccc], [0x5c3c24, 0xa88458], [0xd0a828, 0xe8d060]],
+    [[0x1e3464, 0xc8d0d8], [0x5c1c20, 0x982c2c], [0x241c1c, 0x6c5c50], [0xa86c1c, 0xe0b048]], [[0x6c5434, 0x2c6c64]],
+    [[0x302c30, 0x5c4c6c], [0x8c8c88, 0xb8b8b0]], [[0x1c1816, 0x3c3028], [0x20281c, 0x6c5c30], [0x4c1814, 0x8c2c20]],
+  ];
+  [...PANTRY.map(row), 127].forEach((y, i) => {
+    const top = i ? row(PANTRY[i - 1]) + 2 : 0; p.rect(0, top, 64, Math.min(6, y - top), 0x1c120a, 0.5);
+    jars(p, r, 2, 62, y, Math.min(11, y - top - 1), G[i]);
+    p.rect(0, top, 64, y - top, 0x1c140c, 0.3); // in the shade of what is in front
+    if (i < 7) p.rect(0, y, 64, 2, 0xe4dccc);
   });
-  return p.out({ colors: 26, dither: 0.5 });
+  return p.out({ colors: 32, dither: 0.5 });
 }
+pantry_shelves.boards = PANTRY;
 
 export function poster_moto() { // a race somebody went to
   const p = new Px(64, 88, 0xe2bc68, { ss: 3 }), Y = 0xf0a818, K = 0x28201c, R = 0xd84820;
