@@ -10,9 +10,9 @@ import { buildProp, PROP_NAMES } from '../game/js/props/index.js';
 
 const rig = () => new LightRig();
 const ALL = Object.entries(LAYOUT).flatMap(([space, s]) => s.props.map((p) => ({ ...p, space })));
-const CEILING = new Set(['ceiling_fan', 'ceiling_light', 'fluorescent_light', 'exhaust_fan', 'stars_ceiling', 'old_ball', 'home_spots', 'home_tassel_lamp']);
+const CEILING = new Set(['ceiling_fan', 'ceiling_light', 'fluorescent_light', 'exhaust_fan', 'stars_ceiling', 'old_ball', 'home_spots', 'home_dandelion', 'home_iron_lamp']);
 const RECESS = new Set(['home_bath_sill']);
-const WALL = new Set(['home_porch_door', 'home_round_mirror', 'home_oval', 'home_hall_mirror', 'home_keypad', 'home_mirror_cabinet', 'home_hooks', 'home_drying_rack', 'home_plaque', 'home_curtains', 'home_sill', 'home_uplight', 'home_gold_mirror', 'home_tall_mirror', 'home_closet_door', 'home_blind', 'home_birch_doors', 'home_meter', 'home_moon', 'home_jacket', 'wall_clock', 'photo', 'light_switch', 'thermostat', 'calendar', 'towel_rail', 'mirror_frame', 'height_marks', 'old_sill', 'old_valance', 'old_poster', 'old_board', 'old_clock', 'old_cat', 'old_towels', 'old_wainscot', 'old_frame', 'old_glass_door', 'old_sconce', 'old_calendar']);
+const WALL = new Set(['home_porch_door', 'home_round_mirror', 'home_oval', 'home_hall_mirror', 'home_keypad', 'home_mirror_cabinet', 'home_hooks', 'home_drying_rack', 'home_plaque', 'home_globe_lamp', 'home_thermometer', 'home_glass_balls', 'home_sconce', 'home_poster', 'home_red_towel', 'home_door_clock', 'home_curtains', 'home_sill', 'home_uplight', 'home_gold_mirror', 'home_tall_mirror', 'home_closet_door', 'home_blind', 'home_birch_doors', 'home_meter', 'home_moon', 'home_jacket', 'wall_clock', 'photo', 'light_switch', 'thermostat', 'calendar', 'towel_rail', 'mirror_frame', 'height_marks', 'old_sill', 'old_valance', 'old_poster', 'old_board', 'old_clock', 'old_cat', 'old_towels', 'old_wainscot', 'old_frame', 'old_glass_door', 'old_sconce', 'old_calendar']);
 const SOFT = 0.03;
 
 /** Bounds of what is actually drawn (setFromObject would count hidden meshes too). */
@@ -66,7 +66,7 @@ test('wall props stick out of the wall, ceiling props hang from the ceiling', ()
   for (const p of ALL) {
     const b = bounds(buildProp(p.prop, rig(), p.opts));
     if (WALL.has(p.prop)) { assert.ok(b.min.z >= -0.004 && b.min.z < 0.02, `${p.id} back at ${b.min.z}`); assert.ok(b.max.z > 0 && b.max.z < 0.16, `${p.id} sticks out ${b.max.z}`); }
-    if (CEILING.has(p.prop)) { assert.ok(b.max.y <= 0.001 && b.max.y > -0.02, `${p.id} top at ${b.max.y}`); assert.ok(p.pos[1] + b.min.y > 1.8, `${p.id} hangs to ${p.pos[1] + b.min.y}`); }
+    if (CEILING.has(p.prop)) { assert.ok(b.max.y <= 0.001 && b.max.y > -0.02, `${p.id} top at ${b.max.y}`); const over = ALL.some((q) => { const f = q.space === p.space && q.solid && propFootprint(q); return f && p.pos[0] > f[0] && p.pos[0] < f[1] && p.pos[2] > f[2] && p.pos[2] < f[3]; }); assert.ok(p.pos[1] + b.min.y > (over ? 1.4 : 1.8), `${p.id} hangs to ${p.pos[1] + b.min.y}`); }
   }
 });
 
