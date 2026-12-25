@@ -232,8 +232,8 @@ export function old_stool(rig) {
 }
 
 /** Ribbed radiator on the wall under the window. */
-export function old_radiator(rig, { width = 1.3 } = {}) {
-  const b = new Shaper(rig); ribs(b, width, 0.56);
+export function old_radiator(rig, { width = 1.3, tall = 0.56 } = {}) {
+  const b = new Shaper(rig); ribs(b, width, tall);
   return finish(b.done({ ground: 0.2, name: 'old_radiator' }));
 }
 function ribs(b, width, H, c = 0xe4dac8) {

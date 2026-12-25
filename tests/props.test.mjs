@@ -11,8 +11,8 @@ import { buildProp, PROP_NAMES } from '../game/js/props/index.js';
 const rig = () => new LightRig();
 const ALL = Object.entries(LAYOUT).flatMap(([space, s]) => s.props.map((p) => ({ ...p, space })));
 const CEILING = new Set(['ceiling_fan', 'ceiling_light', 'fluorescent_light', 'exhaust_fan', 'stars_ceiling', 'old_ball', 'home_spots', 'home_dandelion', 'home_iron_lamp']);
-const RECESS = new Set(['home_bath_sill']);
-const WALL = new Set(['home_porch_door', 'home_round_mirror', 'home_oval', 'home_hall_mirror', 'home_keypad', 'home_mirror_cabinet', 'home_hooks', 'home_drying_rack', 'home_plaque', 'home_globe_lamp', 'home_thermometer', 'home_glass_balls', 'home_sconce', 'home_poster', 'home_red_towel', 'home_door_clock', 'home_curtains', 'home_sill', 'home_uplight', 'home_gold_mirror', 'home_tall_mirror', 'home_closet_door', 'home_blind', 'home_birch_doors', 'home_meter', 'home_moon', 'home_jacket', 'wall_clock', 'photo', 'light_switch', 'thermostat', 'calendar', 'towel_rail', 'mirror_frame', 'height_marks', 'old_sill', 'old_valance', 'old_poster', 'old_board', 'old_clock', 'old_cat', 'old_towels', 'old_wainscot', 'old_frame', 'old_glass_door', 'old_sconce', 'old_calendar']);
+const RECESS = new Set(['home_bath_sill', 'home_bay_sill', 'home_bay_radiator', 'home_glass_balls']);
+const WALL = new Set(['home_porch_door', 'home_round_mirror', 'home_oval', 'home_hall_mirror', 'home_keypad', 'home_mirror_cabinet', 'home_hooks', 'home_drying_rack', 'home_plaque', 'home_globe_lamp', 'home_thermometer', 'home_sconce', 'home_poster', 'home_red_towel', 'home_door_clock', 'home_curtains', 'home_sill', 'home_uplight', 'home_gold_mirror', 'home_tall_mirror', 'home_closet_door', 'home_blind', 'home_birch_doors', 'home_meter', 'home_moon', 'home_jacket', 'wall_clock', 'photo', 'light_switch', 'thermostat', 'calendar', 'towel_rail', 'mirror_frame', 'height_marks', 'old_sill', 'old_valance', 'old_poster', 'old_board', 'old_clock', 'old_cat', 'old_towels', 'old_wainscot', 'old_frame', 'old_glass_door', 'old_sconce', 'old_calendar']);
 const SOFT = 0.03;
 
 /** Bounds of what is actually drawn (setFromObject would count hidden meshes too). */
@@ -71,10 +71,13 @@ test('wall props stick out of the wall, ceiling props hang from the ceiling', ()
 });
 
 test('what stands in a deep window stands inside its recess', () => {
-  const on = ALL.filter((p) => RECESS.has(p.prop)); assert.equal(on.length, 1);
+  const on = ALL.filter((p) => RECESS.has(p.prop)); assert.equal(on.length, 4);
   for (const p of on) {
-    const w = LAYOUT[p.space].windows.find((q) => q.deep), b = bounds(buildProp(p.prop, rig(), p.opts)), foot = p.pos[1] - (w.pos[1] - w.size[1] / 2); assert.equal(p.pos[2], w.pos[2]); assert.ok(foot >= 0 && foot < 0.02, `${p.id}: ${foot} above the sill`);
-    assert.ok(b.min.z > -w.deep + 0.02 && b.max.z < 0 && b.min.x > -w.size[0] / 2 && b.max.x < w.size[0] / 2 && b.max.y < w.size[1], `${p.id}: ${JSON.stringify(b)}`);
+    const w = LAYOUT[p.space].windows.find((q) => q.deep || q.bay), b = bounds(buildProp(p.prop, rig(), p.opts)), sill = w.pos[1] - w.size[1] / 2, y = p.pos[1]; assert.equal(p.pos[2], w.pos[2]);
+    assert.ok(b.min.z > -(w.deep ?? w.bay.depth) + 0.02 && b.max.z < 0.001 && b.min.x > -w.size[0] / 2 && b.max.x < w.size[0] / 2 && y + b.max.y < w.pos[1] + w.size[1] / 2, `${p.id}: ${JSON.stringify(b)}`);
+    if (p.prop === 'home_bay_radiator') assert.ok(y + b.max.y < sill - 0.045 && b.min.z > -0.17, `${p.id} is under the stone, in its niche: ${JSON.stringify(b)}`);
+    else if (p.prop === 'home_glass_balls') assert.ok(y + b.min.y > sill + 0.45, `${p.id} hangs clear of the lamps`);
+    else assert.ok(y - sill >= 0 && y - sill < 0.02, `${p.id}: ${y - sill} above the sill`);
   }
 });
 
@@ -155,13 +158,14 @@ test('props survive long frames and zero-length frames', () => {
 });
 
 // old_range is a whole kitchen wall in one piece: sink, stove, cupboards and what is on them
+// home_bay_sill is everything on two metres of window board: lamps with cats, plants, figures, leads
 // old_pantry is forty separate packets, jars and boxes on eight shelves; the room's own total below still has to hold
 test('triangle and draw-call budgets hold', () => {
-  for (const n of PROP_NAMES) { const g = buildProp(n, rig(), ALL.find((p) => p.prop === n)?.opts), c = cost(g); assert.ok(c.tris <= ({ figure: 1000, old_range: 3600, old_sideboard: 1100, old_coats: 1500, old_pantry: 1350, home_low_shelf: 1100 }[n] ?? 900), `${n}: ${c.tris} triangles`); assert.ok(c.calls <= (n === 'old_range' ? 12 : 9), `${n}: ${c.calls} draw calls`); }
+  for (const n of PROP_NAMES) { const g = buildProp(n, rig(), ALL.find((p) => p.prop === n)?.opts), c = cost(g); assert.ok(c.tris <= ({ figure: 1000, old_range: 3600, old_sideboard: 1100, old_coats: 1500, old_pantry: 1350, home_low_shelf: 1100, home_bay_sill: 1650 }[n] ?? 900), `${n}: ${c.tris} triangles`); assert.ok(c.calls <= (n === 'old_range' ? 12 : 9), `${n}: ${c.calls} draw calls`); }
   for (const [id, s] of Object.entries(LAYOUT)) {
     const sum = s.props.reduce((a, p) => { const c = cost(placed(p)); return { tris: a.tris + c.tris, calls: a.calls + c.calls }; }, { tris: 0, calls: 0 });
     console.log(`${id}: ${s.props.length} props, ${sum.tris} triangles, ${sum.calls} draw calls`);
-    const [T, C] = id === 'old' ? [17500, 155] : [14000, 125]; // three rooms, and never all of them in sight at once
+    const [T, C] = { old: [17500, 155], old_living: [15000, 125] }[id] ?? [14000, 125]; // three rooms, and two: never all of them in sight at once
     assert.ok(sum.tris <= T, `${id}: ${sum.tris}`); assert.ok(sum.calls <= C, `${id}: ${sum.calls} draw calls`);
   }
 });

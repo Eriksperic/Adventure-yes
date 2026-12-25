@@ -146,6 +146,7 @@ export function archway(b, arch, { color } = {}) {
 const SILL = 0.035, PANE_Z = -0.1, REVEAL = 0.12, WCASING = 0.07;
 
 export function windowOpening(def, side) {
+  if (def.bay) { const [w, h] = def.size; return { side, u0: def.pos[2] - w / 2, u1: def.pos[2] + w / 2, y0: 0, y1: def.pos[1] + h / 2 }; } // open to the floor: the radiator stands in under the stone
   if (def.deep) { const u = side === 'N' || side === 'S' ? def.pos[0] : def.pos[2], [w, h] = def.size; return { side, u0: u - w / 2, u1: u + w / 2, y0: def.pos[1] - h / 2, y1: def.pos[1] + h / 2 }; }
   const u = side === 'N' || side === 'S' ? def.pos[0] : def.pos[2], half = def.size[0] / 2 + WCASING - TUCK, h = def.size[1] / 2;
   return { side, u0: u - half, u1: u + half, y0: def.pos[1] - h - TUCK, y1: def.pos[1] + h + WCASING - TUCK };
@@ -169,7 +170,47 @@ function deepWindow(b, matrix, { size: [W, H], deep: D }) {
   for (const s of [-1, 1]) b.box({ size: [0.012, 0.05, 0.014], at: [s * (i - g), u + 0.09, -D + 0.02], matrix, color: 0x9098a0 }); // catches
 }
 
+/** A plain hinged window standing in its frame, w by h, its foot in the middle at the origin. `catches`: sides (-1, 1) with two little oval ones; `handle`: a side with a lever halfway up. */
+function casement(b, matrix, w, h, { color, catches = [], handle = 0, past = [0, 0] }) { // `past`: how far the frame runs on to the left and right, behind what it meets
+  const x = w / 2, o = { matrix, color, tex: 'plastic_white' };
+  for (const [m, r, z0, z1, k] of [[0, 0.052, -0.05, 0, 0.94], [0.04, 0.045, -0.04, 0.012, 1.04]]) {
+    const X = x - m, y0 = m, y1 = h - m, q = { ...o, shade: () => k }, e = m ? 0 : 0.02, l = -X - (m ? 0 : past[0]), g = X + (m ? 0 : past[1]);
+    board(b, [l, y1 - r, z0], [g, y1 + e, z1], { faces: 'Zy', ...q }); board(b, [l, y0 - e, z0], [g, y0 + r, z1], { faces: 'ZY', ...q });
+    board(b, [l, y0 + r, z0], [-X + r, y1 - r, z1], { along: 'y', faces: 'ZX', ...q }); board(b, [X - r, y0 + r, z0], [g, y1 - r, z1], { along: 'y', faces: 'Zx', ...q });
+  }
+  const steel = { matrix, color: 0xa8a49c };
+  for (const s of catches) for (const t of [0.2, 0.8]) b.box({ size: [0.018, 0.05, 0.022], at: [s * (x - 0.035), h * t, 0.012], ...steel });
+  if (handle) { b.box({ size: [0.022, 0.06, 0.012], at: [handle * (x - 0.02), h * 0.46, 0.012], ...steel }); b.box({ size: [0.018, 0.13, 0.016], at: [handle * (x - 0.02), h * 0.46 - 0.1, 0.03], ...steel }); }
+}
+
+/**
+ * A bay: the wall opens, and the window stands `bay.depth` further out, two casements in front (`bay.front` wide) and one
+ * slantwise on each side. A deep stone board across the whole of it, and under the board room for a radiator.
+ */
+function bayWindow(b, matrix, { size: [W, H], pos: [, Y], bay: { depth: D, front } }, color) {
+  const w = W / 2, f = front / 2, J = 0.13, lo = -H / 2, hi = H / 2, floor = -Y, white = { matrix, color: 0xf0e8d8 };
+  const soft = (p, u, v) => 0.72 + 0.28 * v;
+  // the ceiling of it, in strips, so that light and fog have corners to work with
+  for (let i = 0; i < 4; i++) { const x = (t) => -1 + t * 0.5, a = x(i), c = x(i + 1); b.face([[a * f, hi, -D], [c * f, hi, -D], [c * w, hi, 0], [a * w, hi, 0]], { w: 0.5, h: D, seg: [1, 2], ...white, shade: soft }); }
+  for (const s of [-1, 1]) { const T = [[s * f, hi, -D], [s * w, hi, -J], [s * w, hi, 0]]; b.face([...(s > 0 ? T : [T[0], T[2], T[1]]), T[0]], { w: 0.4, h: D, ...white, shade: () => 0.88 }); }
+  for (const s of [-1, 1]) { const [n, m] = s < 0 ? [0, -J] : [-J, 0]; b.face([[s * w, lo, n], [s * w, lo, m], [s * w, hi, m], [s * w, hi, n]], { w: J, h: H, ...white, shade: () => 0.9 }); }
+  // the board: two slabs that do not quite meet, their front edge out over the radiator
+  const lip = 0.02, stone = { matrix, tex: 'stone_sill', color: 0xffffff };
+  for (const s of [-1, 1]) { const [a, c] = s < 0 ? [-1, 0] : [0, 1], m = [a, (a + c) / 2, c]; for (let i = 0; i < 2; i++) b.face([[m[i] * w, lo, lip], [m[i + 1] * w, lo, lip], [m[i + 1] * f, lo, -D], [m[i] * f, lo, -D]], { w: 0.5, h: 0.62, seg: [1, 2], ...stone, uvRect: [m[i], 0, m[i + 1], 0.62], shade: (p, u, v) => 1 - 0.12 * v }); }
+  for (const s of [-1, 1]) { const T = [[s * w, lo, lip], [s * w, lo, -J], [s * f, lo, -D]]; b.face([...(s > 0 ? T : [T[0], T[2], T[1]]), T[0]], { w: 0.3, h: 0.5, ...stone, shade: () => 0.9 }); }
+  b.box({ size: [W, 0.045, 0.02], at: [0, lo - 0.045, lip / 2], faces: 'Z', ...stone, color: 0xd8d0c0 }); b.box({ size: [0.006, 0.045, 0.002], at: [0, lo - 0.045, lip + 0.001], faces: 'Z', matrix, color: 0x6c6458 });
+  // under it
+  const back = -0.17, top = lo - 0.045, wall = { matrix, tex: 'plaster_pink', w: W, h: top - floor };
+  b.face([[-w, floor, back], [w, floor, back], [w, top, back], [-w, top, back]], { ...wall, seg: [3, 2], uv: 'tile', shade: (p, u, v) => 0.62 - 0.2 * v }); for (const s of [-1, 1]) { const [n, m] = s < 0 ? [0, back] : [back, 0]; b.face([[s * w, floor, n], [s * w, floor, m], [s * w, top, m], [s * w, top, n]], { ...wall, w: 0.17, uv: 'tile', shade: () => 0.6 }); }
+  b.face([[-w, top, back], [w, top, back], [w, top, lip], [-w, top, lip]], { w: W, h: 0.2, matrix, color: 0x6c6458 }); b.face([[-w, floor, 0.0], [w, floor, 0.0], [w, floor, back], [-w, floor, back]], { w: W, h: 0.17, seg: [3, 1], matrix, tex: 'parquet', uv: 'tile', shade: () => 0.55 });
+  // the glass stands in these
+  const L = Math.hypot(w - f, D - J), turn = Math.atan2(D - J, w - f), set = (x, z, yaw) => matrix.clone().multiply(MeshBuilder.matrix([x, lo, z], [0, yaw, 0]));
+  for (const s of [-1, 1]) { casement(b, set(s * f / 2, -D, 0), f, H, { color, handle: s < 0 ? 1 : 0, past: s < 0 ? [0.02, 0] : [0, 0.02] }); casement(b, set(s * (w + f) / 2, -(D + J) / 2, -s * turn), L, H, { color, catches: [s < 0 ? 1 : -1], past: [0.02, 0.02] }); }
+  b.box({ size: [0.06, H, 0.01], at: [0, lo, -D - 0.02], faces: 'Z', matrix, color: 0xc8bca8 }); // behind the crack where the two in front meet
+}
+
 export function windowFrame(b, matrix, def, { color } = {}) {
+  if (def.bay) { bayWindow(b, matrix, def, color); return; }
   if (def.deep) { deepWindow(b, matrix, def); return; }
   const [W, H] = def.size, w = W / 2, h = H / 2, o = { matrix, color };
   board(b, [w, -h, -REVEAL], [w + WCASING, h, 0.022], { along: 'y', faces: 'ZxX', ...o });

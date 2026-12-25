@@ -12,7 +12,6 @@ const PROP_SOUND = {
   exhaust_fan: { kind: 'exhaust_fan', volume: 0.9, reach: 5, rise: 0 },
   old_fridge: { kind: 'fridge', volume: 0.7, reach: 3.6, rise: 0.5 },
   home_short_fridge: { kind: 'fridge', volume: 0.35, reach: 2.4, rise: 0.4 }, // you have to stand next to it
-  home_tall_clock: { kind: 'clock', volume: 0.9, reach: 4, rise: 1.6 },
   home_meter: { kind: 'fluorescent', volume: 0.4, reach: 2.6, rise: 0 }, // the one thing awake down there
   old_clock: { kind: 'clock', volume: 0.8, reach: 3, rise: 0 },
   faucet: { kind: 'faucet', volume: 1, reach: 8, rise: 0 },

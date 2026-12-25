@@ -134,6 +134,11 @@ export function cushion_lines() { // flowers drawn without lifting the pen, on s
   [[14, 14, 11, 0.2], [44, 10, 9, 0.9], [30, 36, 12, 0.5], [56, 40, 10, 1.4], [10, 50, 10, 1.1], [40, 58, 9, 0.1]].forEach(([x, y, s, t], i) => { for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU + t, q = [x + Math.cos(a) * s, y + Math.sin(a) * s], l = [x + Math.cos(a - 0.4) * s * 0.6, y + Math.sin(a - 0.4) * s * 0.6], r = [x + Math.cos(a + 0.4) * s * 0.6, y + Math.sin(a + 0.4) * s * 0.6], c = (i + k) % 3 ? L : S; p.limb(x, y, 0.5, ...l, 0.6, c).limb(...l, 0.6, ...q, 0.4, c).limb(...q, 0.4, ...r, 0.6, c).limb(...r, 0.6, x, y, 0.5, c); if ((i + k) % 4 === 0) p.limb(x, y, 1.4, ...q, 0.5, L, 0.5); } });
   return p.out({ colors: 12, dither: 0.3 });
 }
+export function stone_sill() { // pale marble, its grey all drawn out one way
+  const r = rng('stone'), p = new Px(128, 64, 0xdcd4c0, { wrap: true }), n = noise(r, 3, 22), m = noise(r, 9, 40);
+  p.each((c, x, y) => { const v = n(x / 128, y / 64), g = m(x / 128, y / 64); add(c, v * 13 + g * 7 + (r() - 0.5) * 8); if (v + g * 0.6 < -0.5) { c[0] -= 16; c[1] -= 8; c[2] -= 2; } }); for (let i = 0; i < 40; i++) p.rect(r.int(0, 127), r.int(0, 63), r.int(1, 3), 1, 0xb0885c, 0.35);
+  return p.out({ colors: 18, dither: 0.5 });
+}
 export function towel_hearts() {
   const r = rng('hearts'), p = new Px(48, 64, 0xc8b898, { ss: 2 }), B = 0x34489c; p.rect(0, 0, 48, 2, 0xd8ccb0).rect(3, 0, 5, 64, B).rect(0, 56, 48, 6, B); for (let j = 0; j < 6; j++) for (let i = 0; i < 5; i++) { const x = 13 + i * 8, y = 4 + j * 9; p.ellipse(x - 1.4, y, 1.9, 1.9, B).ellipse(x + 1.4, y, 1.9, 1.9, B).poly([[x - 3.1, y + 0.7], [x + 3.1, y + 0.7], [x, y + 4.4]], B); }
   p.each((c) => add(c, (r() - 0.5) * 16)); return p.out({ colors: 12, dither: 0.3 });

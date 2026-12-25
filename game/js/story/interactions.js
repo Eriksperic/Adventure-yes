@@ -171,7 +171,7 @@ export const PROP_ACTIONS = {
   old_low_shelf: remark('the photographs', 'Frames, side by side. The lamp is in all of them, just where the faces are.', { priority: 0.1 }),
   old_short_fridge: remark('the radio', 'It is off. The fridge under it has kept it a little warm.', { priority: 0.1 }),
   old_dining_table: look('the table', 'old_dining'),
-  old_tall_clock: remark('the tall clock', 'Thirteen to four. They must have agreed on it.'),
+  old_floor_lamp: appliance('old_floor_lamp', 'the lamp', 'switch'),
   old_dining_switch: lightSwitch('the light', 'old_dining_lamp'),
 
   old_tub: remark('the bath', 'Pale blue, and dry. There is a warm patch where you would lean your back.'),
