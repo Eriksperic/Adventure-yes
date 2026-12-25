@@ -158,8 +158,11 @@ export function windowFrame(b, matrix, def, { color } = {}) {
   board(b, [w, -h, -REVEAL], [w + WCASING, h, 0.022], { along: 'y', faces: 'ZxX', ...o });
   board(b, [-w - WCASING, -h, -REVEAL], [-w, h, 0.022], { along: 'y', faces: 'ZxX', ...o });
   board(b, [-w - WCASING, h, -REVEAL], [w + WCASING, h + WCASING, 0.022], { faces: 'ZyYxX', ...o });
-  board(b, [-w - WCASING - 0.03, -h - SILL, -REVEAL], [w + WCASING + 0.03, -h, 0.07], { faces: 'ZYyxX', ...o });
-  board(b, [-w - WCASING, -h - SILL - 0.06, 0], [w + WCASING, -h - SILL, 0.014], { faces: 'ZyxX', ...o, shade: () => 0.85 });
+  if (def.door) board(b, [-w - WCASING, -h - WCASING, -REVEAL], [w + WCASING, -h, 0.022], { faces: 'ZyYxX', ...o }); // glass in a door has no sill
+  else {
+    board(b, [-w - WCASING - 0.03, -h - SILL, -REVEAL], [w + WCASING + 0.03, -h, 0.07], { faces: 'ZYyxX', ...o });
+    board(b, [-w - WCASING, -h - SILL - 0.06, 0], [w + WCASING, -h - SILL, 0.014], { faces: 'ZyxX', ...o, shade: () => 0.85 });
+  }
   // Sash and glazing bars, seen against the light. Pieces butt together, so none overlap.
   const post = def.post ?? 0, r = post ? 0.06 : 0.035, z0 = -0.07, z1 = -0.045, bar = post || 0.022, dim = { ...o, shade: () => (post ? 1.15 : 0.8) }; // post: two casements meeting at a wide middle
   board(b, [-w, h - r, z0], [w, h, z1], { faces: 'Zy', ...dim });

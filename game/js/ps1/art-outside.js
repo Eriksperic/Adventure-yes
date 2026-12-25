@@ -37,6 +37,16 @@ export function leaf_spray() { // the ragged edge of a tree, cut out
   for (let i = 0; i < 190; i++) { const a = r.range(0, 6.283), d = 29 * Math.sqrt(r()) * (0.75 + 0.25 * Math.sin(a * 5 + 1)); p.ellipse(32 + Math.cos(a) * d, 32 + Math.sin(a) * d, r.range(1.6, 3), r.range(0.9, 1.6), mix(0x34502a, 0x94ac6c, r()), 1, r.range(-1.4, 1.4)); }
   return p.out({ colors: 12, dither: 0 });
 }
+export function leaf_gold() { // a maple in September
+  const r = rng('leafgold'), p = new Px(64, 64, 0x54481c, { wrap: true });
+  for (let i = 0; i < 330; i++) { const k = i / 330; p.ellipse(r.range(0, 64), r.range(0, 64), r.range(1.4, 2.8), r.range(0.8, 1.5), mix(mix(0x5c501c, 0xe0b048, k), r.pick([0xc89838, 0xa89840, 0xd8a040]), 0.45), 1, r.range(-1.3, 1.3)); }
+  return p.out({ colors: 14, dither: 0.3 });
+}
+export function spray_gold() {
+  const r = rng('spraygold'), p = new Px(64, 64, 0x74601c, { alpha: 0 });
+  for (let i = 0; i < 190; i++) { const a = r.range(0, 6.283), d = 29 * Math.sqrt(r()) * (0.75 + 0.25 * Math.sin(a * 5 + 1)); p.ellipse(32 + Math.cos(a) * d, 32 + Math.sin(a) * d, r.range(1.6, 3), r.range(0.9, 1.6), mix(0x6c581c, 0xe8b850, r()), 1, r.range(-1.4, 1.4)); }
+  return p.out({ colors: 12, dither: 0 });
+}
 export function tree_line() { // far away: spruce tops against the sky, cut out
   const r = rng('treeline'), p = new Px(128, 32, 0x40583c, { alpha: 0, wrap: true });
   p.rect(0, 15, 128, 17, 0x384c34); for (let i = 0; i < 46; i++) { const x = r.range(0, 128), h = r.range(12, 25), w = h * r.range(0.16, 0.24), c = mix(0x344a32, 0x587050, r()); if (r() < 0.7) p.poly([[x - w, 32], [x, 32 - h], [x + w, 32]], c); else p.ellipse(x, 32 - h * 0.55, w * 1.5, h * 0.42, c); }

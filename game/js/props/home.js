@@ -213,6 +213,14 @@ export function home_bench(rig, { width = 1.6 } = {}) {
   const b = new Shaper(rig), c = 0x34302c, d = 0.62; for (const s of [-1, 1]) b.box({ size: [0.07, 0.62, d], at: [s * (width / 2 - 0.035), 0, 0], tex: 'wood_dark', color: 0x9c8878 }); b.box({ size: [width - 0.14, 0.26, d - 0.06], at: [0, 0.18, 0], tex: 'fabric_couch', color: c }); b.box({ size: [width - 0.14, 0.5, 0.12], at: [0, 0.42, -d / 2 + 0.09], rot: [-0.08, 0, 0], tex: 'fabric_couch', color: dim(c, 1.2) }); cushion(b, -0.45, 0.6, -0.08, 0.38, 0x7c3c34, [-0.3, 0, 0.2]);
   b.box({ size: [0.42, 0.012, d - 0.02], at: [0.5, 0.44, 0.03], tex: 'blanket_grey', color: 0xc8a8c0, faces: 'xXYZ' }); b.quad({ size: [0.42, 0.24], at: [0.5, 0.33, d / 2 - 0.012], tex: 'blanket_grey', color: 0xc8a8c0, uv: 'tile' }); for (let i = 0; i < 9; i++) b.quad({ size: [0.014, 0.08], at: [0.31 + i * 0.048, 0.17, d / 2 - 0.012], color: 0xb89cb0 }); return end(b, 'home_bench', 0.2);
 }
+/** The door out to the porch. The glass in its top half is a window in the wall (see layout.js); this is the rest of it. */
+export function home_porch_door(rig) {
+  const b = new Shaper(rig), c = 0xe4dcc8, d = 0.024; for (const s of [-1, 1]) { b.box({ size: [0.065, 2.12, 0.034], at: [s * 0.405, 0, 0.017], color: c }); b.box({ size: [0.055, 2.02, d], at: [s * 0.346, 0.02, d / 2], color: dim(c, 0.94) }); }
+  b.box({ size: [0.875, 0.07, 0.036], at: [0, 2.08, 0.018], color: c }); b.box({ size: [0.64, 0.12, d], at: [0, 1.955, d / 2], color: dim(c, 0.94) }); b.box({ size: [0.64, 0.96, d], at: [0, 0.02, d / 2], color: dim(c, 0.94) });
+  b.box({ size: [0.5, 0.68, 0.012], at: [0, 0.16, d + 0.004], color: dim(c, 0.84) }); b.box({ size: [0.44, 0.62, 0.014], at: [0, 0.19, d + 0.008], color: c }); b.box({ size: [0.7, 0.02, 0.07], at: [0, 0, 0.035], color: 0x6c5440 });
+  b.box({ size: [0.04, 0.17, 0.012], at: [0.31, 0.97, 0.034], color: 0xa8a090 }); b.tube([[0.31, 1.08, 0.04], [0.31, 1.08, 0.075], [0.2, 1.08, 0.075]], 0.01, { sides: 5, color: 0xc8c4b8 });
+  return end(b, 'home_porch_door', 0);
+}
 /** Little grey-white cabinet, painted more than once. */
 export function home_grey_cabinet(rig) {
   const b = new Shaper(rig), w = 0.62, h = 0.92, f = 0.18, c = 0xc4c4b8; for (const x of [-1, 1]) for (const z of [-1, 1]) b.box({ size: [0.05, 0.22, 0.05], at: [x * 0.27, 0, z * 0.14], color: c }); box(b, w - 0.04, h - 0.25, 0.34, 0, 0.2, 0, c, { faces: 'xXyZ' }); box(b, w, 0.03, 0.38, 0, h - 0.05, 0, dim(c, 1.1)); for (const s of [-1, 1]) { box(b, 0.27, 0.46, 0.014, s * 0.143, 0.22, f - 0.004, dim(c, 1.06)); box(b, 0.18, 0.35, 0.006, s * 0.143, 0.275, f + 0.006, dim(c, 0.92)); knob(b, s * 0.035, 0.45, f + 0.005, 0x4c4438, 0.012); } box(b, 0.55, 0.12, 0.014, 0, 0.71, f - 0.004, dim(c, 1.06)); knob(b, 0, 0.77, f + 0.005, 0x4c4438, 0.012);

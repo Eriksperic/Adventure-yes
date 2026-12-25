@@ -165,6 +165,7 @@ export const PROP_ACTIONS = {
   old_picture: remark('the picture', 'Sea, and a frame. That is all there is in it.', { priority: 0.3 }),
   old_inner_sill: remark('the little window', 'A window from one room into another. Someone in there could see if you were asleep.', { priority: 0.3 }),
   old_living_switch: lightSwitch('the light', 'old_living_lamp'),
+  old_porch_door: remark('the porch door', 'Locked. The glass is cold.'),
   old_dining_table: look('the table', 'old_dining'),
   old_tall_clock: remark('the tall clock', 'Thirteen to four. They must have agreed on it.'),
   old_dining_switch: lightSwitch('the light', 'old_dining_lamp'),
@@ -215,6 +216,8 @@ export const SPACE_ACTIONS = {
 export const WINDOW_ACTIONS = {
   day: { verb: 'Look', label: 'outside', range: 1.7, run: (g) => g.notice('window') },
   night: { verb: 'Look', label: 'outside', range: 1.7, run: (g) => g.say('One light on, over there.') },
+  garden: { verb: 'Look', label: 'outside', range: 1.7, run: (g) => g.notice('forest') },
+  porch: { verb: 'Look', label: 'outside', range: 1.7, run: (g) => g.say('Three chairs. The apple tree. Nobody has swept.') },
   forest: { verb: 'Look', label: 'outside', range: 1.7, run: (g) => g.notice('forest') },
 };
 

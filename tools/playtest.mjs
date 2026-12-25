@@ -88,6 +88,8 @@ const scenarios = {
     await page.evaluate(() => game.enter('old_living', game.spaces.old_living.doors[0].spawn)); await page.use('old_fire'); await page.sleep(700); check(await has(page, 'old_fire'), 'the fire is written down');
     await page.leave(); await page.title(); check(await page.evaluate(() => game.ui.stack[0].hasSave), 'the title offers Continue'); await page.waitForTimeout(1200); await page.shot('home_title_continue');
     await page.reload(); await page.waitForFunction(() => window.game?.mode === 'title', null, { timeout: 60000 }); await page.waitForTimeout(800); await page.start(); check(await has(page, 'old_fire') && await page.evaluate(() => game.spaceId === 'old_living'), 'and it is all still there after closing the tab');
+    await page.evaluate(() => game.enter('old_living', game.spaces.old_living.doors[1].spawn)); await page.use('old_porch_door'); await page.sleep(400); check(await page.evaluate(() => game.spaceId === 'old_living' && game.mode === 'play'), 'the porch door stays shut');
+    check(await page.evaluate(() => ['old/old_kitchen', 'old_living/old_dining'].every((k) => { const [s, r] = k.split('/'); return !!game.spaces[s].roomGroups[r].getObjectByName('garden'); })), 'the garden is outside the kitchen and the dining room');
     noErrors(page); await page.context().close();
   },
   async things() {

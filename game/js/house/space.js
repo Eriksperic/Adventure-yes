@@ -4,6 +4,7 @@ import { LightRig } from '../ps1/material.js';
 import { MeshBuilder } from '../ps1/kit.js';
 import { LAYOUT, doorSpawn, propFootprint } from './layout.js';
 import { board, buildShell, cuts, liner, moulding, roomShade, runs, sideOf, skirting, wall, SKIRTING, TUCK } from './shell.js';
+import { gardenView } from './outside.js';
 import { archOpening, archway, curtainRod, curtains, doorFrame, doorLeaf, doorOpening, doorSpill, windowBeams, windowFrame, windowOpening, windowPane } from './parts.js';
 import { buildStairs, stairFloor } from './stairs.js';
 import { buildCellar, cellarFloor, cellarWalls } from './cellar.js';
@@ -11,7 +12,7 @@ import { buildCellar, cellarFloor, cellarWalls } from './cellar.js';
 const OUTER = 0.6; // thickness of an outside wall's collider
 const RAIL = 2.2; // picture rail height in the hallways
 const TRIM = { main: 0xf4e8d8, bath: 0xf0f4ee, bed: 0xf4e6de, stairs: 0xc8bcc4, hall2: 0xc4c4dc, bed2: 0xd4d0e4, empty: 0xf8ecdc, old: 0xf0e6d0, old_living: 0xf2ece0, old_bath: 0xf0ece2, old_bedroom: 0xf0ebe0, old_small: 0xe8e4dc, old_cellar: 0x9a7c50 };
-const LINER = 0x4a3c38;
+const LINER = 0x4a3c38, isOutdoors = (w) => w.view === 'garden' || w.view === 'porch';
 const isHall = (room) => room.id.startsWith('hall');
 
 /** An archway seen from one of its rooms: which wall it is in. */
@@ -145,12 +146,12 @@ export function buildSpace(id) {
     }
     for (const w of layout.windows) {
       if (w.room !== room.id) continue;
-      const matrix = MeshBuilder.matrix(w.pos, [0, w.yaw, 0]), pane = windowPane(rig, w);
+      const matrix = MeshBuilder.matrix(w.pos, [0, w.yaw, 0]), pane = isOutdoors(w) ? null : windowPane(rig, w);
       const beam = windowBeams(rig, w, sideOf(w.yaw));
       if (beam) { roomGroup.add(beam); panes.push(beam); }
       openings.push(windowOpening(w, sideOf(w.yaw)));
       windowFrame(b, matrix, w, { color });
-      roomGroup.add(pane); panes.push(pane);
+      if (pane) { roomGroup.add(pane); panes.push(pane); } else if (!roomGroup.getObjectByName('garden')) roomGroup.add(gardenView()); // nothing painted: it is really out there
       if (w.curtains) {
         const c = curtains(rig, matrix, w, { glow: w.view === 'day' ? 0.35 : 0.05 });
         curtainRod(b, matrix, w, { color: 0xb08a60 });
@@ -160,7 +161,8 @@ export function buildSpace(id) {
     const cut = buildShell(b, room, openings, {
       walls: layout.stretch ? 'NSE' : 'NSEW', floor: !layout.stairs, skirt: !layout.stairs, trim: color, grounded: !layout.stairs, rail: isHall(room) ? RAIL : null,
     });
-    liner(b, room, layout.arches.filter((a) => a.between.includes(room.id)).map((a) => archSide(a, room)), LINER);
+    const views = layout.windows.filter((w) => w.room === room.id && isOutdoors(w)).map((w) => sideOf(w.yaw)); // nothing may stand in front of the garden
+    liner(b, room, [...layout.arches.filter((a) => a.between.includes(room.id)).map((a) => archSide(a, room)), ...views], LINER);
     const { shade } = cut;
     clad(b, room, cut, openings);
     if (layout.stairs) buildStairs(b, room, layout.stairs, openings, { trim: color, shade });

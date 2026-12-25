@@ -85,14 +85,14 @@ export class Game {
     for (const d of space.doors) targets.push(this._target(`${id}/${d.id}`, d.object, { verb: 'Open', label: DOOR_LABELS[d.def.style], range: 1.7, run: (g) => g.goThrough(id, d.id) }, d.def.moving));
     for (const w of LAYOUT[id].windows) {
       const action = WINDOW_ACTIONS[w.view];
-      if (!action) continue;
+      if (!action || w.door) continue;
       const alongX = Math.abs(Math.sin(w.yaw)) < 0.5, [x, y, z] = w.pos, [ww, wh] = w.size;
       const half = new THREE.Vector3(alongX ? ww / 2 : 0.1, wh / 2, alongX ? 0.1 : ww / 2), c = new THREE.Vector3(x, y, z);
       targets.push({ id: `${id}/window`, action, range: action.range, priority: -0.4, center: c, box: new THREE.Box3(c.clone().sub(half), c.clone().add(half)) });
     }
     if (id === 'bath') this._addMirror(space);
     for (const w of LAYOUT[id].windows) {
-      if (w.view === 'frosted') continue;
+      if (w.view === 'frosted' || w.door) continue;
       const [x, , z] = w.pos, nx = Math.sin(w.yaw), nz = Math.cos(w.yaw), r = 1.1;
       const motes = new DustMotes({ rig: space.rig, bounds: { min: [x + nx * r - r, 0.4, z + nz * r - r], max: [x + nx * r + r, 2.2, z + nz * r + r] }, count: 26 });
       space.group.add(motes.object); space.extras.push(motes);

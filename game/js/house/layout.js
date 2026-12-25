@@ -251,7 +251,7 @@ export const LAYOUT = {
       { id: 'old_cloakroom', bounds: [-4.2, -2.43, 3.12, 4.84], height: 2.5, wall: 'wallpaper_old', floor: 'floor_tile_brown', ceiling: 'ceiling', step: 'tile', dado: { tex: 'pine_boards', height: 1.15, rail: 0xc89860 }, border: { tex: 'wall_border', y: 1.3, height: 0.12 } },
     ],
     arches: [{ between: ['old_kitchen', 'old_hall'], axis: 'x', from: -0.15, to: 0, center: 2.98, width: 0.86, height: 2.05, square: true }, { between: ['old_hall', 'old_cloakroom'], axis: 'x', from: -2.43, to: -2.28, center: 3.9, width: 1.02, height: 2.05, square: true }],
-    windows: [{ room: 'old_kitchen', pos: [3.15, 1.45, 2.65], yaw: FACE.W, size: [1.36, 1.12], view: 'forest', beams: false, panes: [2, 1], post: 0.12 }],
+    windows: [{ room: 'old_kitchen', pos: [3.15, 1.45, 2.65], yaw: FACE.W, size: [1.36, 1.12], view: 'garden', beams: false, panes: [2, 1], post: 0.12 }],
     doors: [
       { id: 'out', pos: [-4.2, 0, 3.87], yaw: FACE.E, style: 'pine', to: { space: 'empty', door: 'kitchen' } },
       { id: 'north', pos: [0.52, 0, 0], yaw: FACE.S, style: 'old', to: { space: 'old_living', door: 'kitchen' } },
@@ -339,7 +339,8 @@ export const LAYOUT = {
     ],
     windows: [
       { room: 'old_living', pos: [-4.07, 1.5, -0.5], yaw: FACE.E, size: [1.4, 1.2], view: 'forest', panes: [2, 1], post: 0.1 },
-      { room: 'old_dining', pos: [3.15, 1.5, -1.95], yaw: FACE.W, size: [1.3, 1.15], view: 'forest', panes: [2, 1], post: 0.1 },
+      { room: 'old_dining', pos: [1.6, 1.46, -3.6], yaw: FACE.S, size: [1.24, 1.12], view: 'porch', panes: [2, 1], post: 0.12 },
+      { room: 'old_dining', pos: [0.47, 1.47, -3.6], yaw: FACE.S, size: [0.5, 0.84], view: 'porch', panes: [1, 1], door: true }, // the glass in the porch door
     ],
     doors: [
       { id: 'glass', pos: [-1.42, 0, 2.31], yaw: FACE.N, style: 'glass', width: 1.4, to: { space: 'old', door: 'glass' } },
@@ -378,16 +379,17 @@ export const LAYOUT = {
       { id: 'old_stick_chair', prop: 'home_spindle_chair', pos: [-2.5, 0, 1.8], yaw: FACE.N - 0.2, solid: [0.42, 0.44] },
       { id: 'old_living_lamp', prop: 'home_tassel_lamp', pos: [-2.1, 2.5, -0.5], yaw: 0, opts: { on: true }, light: 'old_living_ceiling' },
       { id: 'old_living_switch', prop: 'light_switch', pos: [-2.3, 1.15, 2.308], yaw: FACE.N, opts: { on: true }, switches: ['old_living_lamp', 'old_uplight_a', 'old_uplight_b'] },
-      // the dining room: only ever seen through the doorway, so most of this is a guess
+      // the dining room: the window and the door to the porch are from a photograph of the outside; the furniture is mostly a guess
       { id: 'old_inner_sill', prop: 'home_sill', pos: [0.002, 1.1, -2.25], yaw: FACE.E, opts: { width: 0.86, depth: 0.13 } },
-      { id: 'old_bench', prop: 'home_bench', pos: [0.33, 0, -2.6], yaw: FACE.E, solid: [1.6, 0.66] },
+      { id: 'old_bench', prop: 'home_bench', pos: [0.33, 0, -2.2], yaw: FACE.E, solid: [1.6, 0.66] },
       { id: 'old_grey_cabinet', prop: 'home_grey_cabinet', pos: [1.5, 0, -0.35], yaw: FACE.N, solid: [0.64, 0.4] },
       { id: 'old_dining_table', prop: 'home_dining_table', pos: [1.95, 0, -1.95], yaw: FACE.E, solid: [1.5, 0.85] },
       { id: 'old_dining_chair_a', prop: 'home_spindle_chair', pos: [1.52, 0, -1.6], yaw: FACE.E + 0.1, solid: [0.44, 0.44], opts: { color: 0xc8824c, seat: null } },
       { id: 'old_dining_chair_b', prop: 'home_spindle_chair', pos: [2.0, 0, -2.8], yaw: 0.1, solid: [0.44, 0.44], opts: { color: 0xc8824c, seat: null } },
       { id: 'old_tall_clock', prop: 'home_tall_clock', pos: [2.8, 0, -3.45], yaw: FACE.S, solid: [0.46, 0.26] },
-      { id: 'old_dining_radiator', prop: 'old_radiator', pos: [3.09, 0, -1.95], yaw: FACE.W, solid: [1.1, 0.12], opts: { width: 1.1 } },
-      { id: 'old_dining_sill', prop: 'home_sill', pos: [3.149, 0.88, -1.95], yaw: FACE.W, opts: { width: 1.4 } },
+      { id: 'old_dining_radiator', prop: 'old_radiator', pos: [1.6, 0, -3.54], yaw: FACE.S, solid: [1.1, 0.12], opts: { width: 1.1 } },
+      { id: 'old_dining_sill', prop: 'home_sill', pos: [1.62, 0.86, -3.599], yaw: FACE.S, opts: { width: 1.28 } },
+      { id: 'old_porch_door', prop: 'home_porch_door', pos: [0.47, 0, -3.598], yaw: FACE.S },
       { id: 'old_dining_lamp', prop: 'home_tassel_lamp', pos: [1.95, 2.5, -1.95], yaw: 0, opts: { on: true, rose: false, color: 0xf0c078 }, light: 'old_dining_ceiling' },
       { id: 'old_dining_switch', prop: 'light_switch', pos: [1.1, 1.15, -0.152], yaw: FACE.N, opts: { on: true }, switches: ['old_dining_lamp'] },
     ],
@@ -418,7 +420,7 @@ export const LAYOUT = {
     rooms: [{ id: 'old_bedroom', bounds: [0, 3.15, 5.49, 9.3], height: 2.5, wall: 'wallpaper_plain', walls: { N: 'wallpaper_leaf', S: 'wallpaper_leaf' }, floor: 'pine_floor', ceiling: 'pine_ceiling', step: 'lino' }],
     arches: [],
     windows: [
-      { room: 'old_bedroom', pos: [3.15, 1.5, 7.3], yaw: FACE.W, size: [1.0, 1.2], view: 'frosted', panes: [2, 1] },
+      { room: 'old_bedroom', pos: [3.15, 1.5, 6.95], yaw: FACE.W, size: [1.0, 1.2], view: 'frosted', panes: [2, 1] },
       { room: 'old_bedroom', pos: [1.55, 1.6, 9.3], yaw: FACE.N, size: [1.5, 1.05], view: 'frosted', panes: [2, 1] },
     ],
     doors: [{ id: 'out', pos: [0, 0, 6.42], yaw: FACE.E, style: 'old', to: { space: 'old', door: 'bedroom' } }],
@@ -434,9 +436,9 @@ export const LAYOUT = {
       { id: 'old_wardrobe', prop: 'home_wardrobe', pos: [2.34, 0, 5.78], yaw: FACE.S, solid: [0.6, 0.55] },
       { id: 'old_brown_door', prop: 'home_closet_door', pos: [2.7, 0, 5.492], yaw: FACE.S },
       { id: 'old_green_chair', prop: 'home_spindle_chair', pos: [2.84, 0, 6.12], yaw: FACE.W + 0.5, solid: [0.48, 0.48], opts: { color: 0x202c28, seat: null, clothes: true } },
-      { id: 'old_blind_e', prop: 'home_blind', pos: [3.12, 1.47, 7.3], yaw: FACE.W, opts: { size: [0.94, 1.2] } },
-      { id: 'old_white_curtains', prop: 'home_curtains', pos: [3.148, 2.27, 7.3], yaw: FACE.W, opts: { width: 1.05, wide: 0.4, drop: 2.15, color: 0xece8dc, loops: true } },
-      { id: 'old_bedroom_radiator', prop: 'old_radiator', pos: [3.09, 0, 7.3], yaw: FACE.W, solid: [0.9, 0.12], opts: { width: 0.9 } },
+      { id: 'old_blind_e', prop: 'home_blind', pos: [3.12, 1.47, 6.95], yaw: FACE.W, opts: { size: [0.94, 1.2] } },
+      { id: 'old_white_curtains', prop: 'home_curtains', pos: [3.148, 2.27, 6.95], yaw: FACE.W, opts: { width: 1.05, wide: 0.4, drop: 2.15, color: 0xece8dc, loops: true } },
+      { id: 'old_bedroom_radiator', prop: 'old_radiator', pos: [3.09, 0, 6.95], yaw: FACE.W, solid: [0.9, 0.12], opts: { width: 0.9 } },
       { id: 'old_demijohn', prop: 'home_demijohn', pos: [2.97, 0, 7.98], yaw: 0.4, solid: [0.32, 0.34] },
       { id: 'old_blind_s', prop: 'home_blind', pos: [1.55, 1.62, 9.27], yaw: FACE.N, opts: { size: [1.55, 1.0], ruffle: true } },
       { id: 'old_double_bed', prop: 'home_double_bed', pos: [1.44, 0, 8.26], yaw: FACE.N, solid: [1.56, 2.05] },

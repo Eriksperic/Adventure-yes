@@ -274,7 +274,8 @@ test('no two surfaces share a plane where they overlap (z-fighting)', () => {
 
 test('cheap: few draw calls per room, few triangles, and separate meshes per room for culling', () => {
   for (const id of IDS) {
-    let calls = 0, tris = 0; spaces[id].group.traverse((o) => { if (o.isMesh) { calls++; tris += o.geometry.index.count / 3; } });
+    let calls = 0, tris = 0; spaces[id].group.traverse((o) => { if (o.isMesh && o.parent.name !== 'garden') { // the garden has its own budget, in houses.test.mjs
+      calls++; tris += o.geometry.index.count / 3; } });
     assert.ok(calls <= 14 * LAYOUT[id].rooms.length, `${id}: ${calls} draw calls`);
     assert.ok(tris < 4500 * LAYOUT[id].rooms.length, `${id}: ${tris} triangles`);
   }
