@@ -13,12 +13,12 @@ const hint = (action, label, onTap) => choice('hint', onTap, glyph(action), el('
 // ---- title
 
 export class TitleScreen {
-  constructor(ui, { hasSave = false, backdrop = true }) {
+  constructor(ui, { hasSave = false, backdrop = true, outside = false }) {
     this.ui = ui; this.hasSave = hasSave; this.index = 0; this.t = 0; this.lit = 0; this.next = 16;
     this.sky = el('div.title-sky', { 'aria-hidden': 'true' });
     this.options = hasSave ? ['Continue', 'Start over'].map((label, i) => choice('menu-item', () => { this.index = i; this._choose(); }, label)) : [];
     const ask = el('p.title-ask', {}, el('span.for-gamepad', {}, 'Press ', glyph('interact')), el('span.for-keyboard', {}, 'Press Enter'), el('span.for-touch', {}, 'Tap'));
-    this.el = el(`section.screen.title${backdrop ? '' : '.is-bare'}`, { 'aria-label': 'The House' },
+    this.el = el(`section.screen.title${backdrop ? '' : '.is-bare'}${outside ? '.is-outside' : ''}`, { 'aria-label': 'The House' },
       this.sky, el('h1.title-name', {}, 'The House'), hasSave ? el('div.title-menu', {}, ...this.options) : ask);
     if (!hasSave) this.el.addEventListener('click', () => this.ui.canTap(this) && this._choose());
     this.slow = true; // fades in and out slowly

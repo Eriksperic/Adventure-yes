@@ -1,6 +1,7 @@
 // The running game: which space you are in, what is switched on, and what the player can reach.
 import * as THREE from 'three';
-import { LAYOUT } from './house/layout.js';
+import { LAYOUT, HOUSES } from './house/layout.js';
+import { buildOutside } from './house/outside.js';
 import { buildSpace } from './house/space.js';
 import { DoorTransition } from './house/transition.js';
 import { Player } from './player.js';
@@ -16,6 +17,7 @@ import { PROP_ACTIONS, SPACE_ACTIONS, WINDOW_ACTIONS, DOOR_LINES } from './story
 import { pickTarget, blocked } from './story/pick.js';
 
 const MOODS = {
+  outside: { tint: 0xf0f4ff, haze: 0.45, vignette: 0.4 },
   main: { tint: 0xfff0e0, haze: 0.5, vignette: 0.35 },
   bath: { tint: 0xf0fff8, haze: 0.45, vignette: 0.35 },
   bed: { tint: 0xffece4, haze: 0.55, vignette: 0.4 },
@@ -42,8 +44,10 @@ const smooth = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3
 const key = (space, id) => (space === 'bed2' ? `bed2/${id}` : id); // the two bedrooms share prop ids
 
 export class Game {
-  constructor({ ps1, audio, input, ui, settings, state = new GameState() }) {
-    Object.assign(this, { ps1, audio, input, ui, settings, state });
+  constructor({ ps1, audio, input, ui, settings, state = new GameState(), house = HOUSES.home }) {
+    Object.assign(this, { ps1, audio, input, ui, settings, state, house });
+    this.first = house === HOUSES.first; // the first house has a day, a television and a mirror; the other one does not
+    this.layout = Object.fromEntries(house.spaces.map((id) => [id, LAYOUT[id]]));
     this.mode = 'title'; // title | play | door | scene
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(64, ps1.aspect, 0.04, 60);
@@ -54,8 +58,9 @@ export class Game {
     this.spaces = {}; this.props = new Map(); this.switchState = new Map(); this.openState = new Map(); this.lights = new Map(); this.emitters = new Map();
     this.time = 0; this.timers = []; this.tweens = []; this.counts = {}; this.busy = new Set(); this.emptied = new Set(); this.target = null; this.innerHum = 0; this.humTime = 0;
     this._dir = new THREE.Vector3(); this._box = new THREE.Box3();
-    for (const id of Object.keys(LAYOUT)) this._build(id);
-    for (const e of houseEmitters()) this.emitters.set(key(e.space, e.id.split('/')[1]), audio.addEmitter(e));
+    for (const id of house.spaces) this._build(id);
+    if (house.outside) this.outside = buildOutside();
+    for (const e of houseEmitters(this.layout)) this.emitters.set(key(e.space, e.id.split('/')[1]), audio.addEmitter(e));
   }
 
   // ---- building ------------------------------------------------------------------------------------------------
@@ -128,6 +133,8 @@ export class Game {
 
   warmDoors() { for (const style of ['front', 'white', 'closet', 'old', 'pine', 'glass', 'cellar']) { this.transition.start(style, { toward: 'main' }); this.transition.update(0.016); this.ps1.render(this.transition.scene, this.transition.camera); } }
 
+  warmOutside() { if (!this.outside) return; this.outside.resize(this.ps1.aspect); this.outside.drift(0); this.ps1.render(this.outside.scene, this.outside.camera); }
+
   // ---- small services used by interactions.js ------------------------------------------------------------------
 
   prop(id) { return this.props.get(key(this.spaceId, id)) ?? this.props.get(id); }
@@ -158,6 +165,7 @@ export class Game {
   _setEvening(k) { this.evening = k; for (const id of EVENING) this.spaces[id].setEvening(smooth(k)); }
 
   _growLate(dt) {
+    if (!this.first) return;
     this.visitTime += dt;
     const late = this.state.tired && (this.state.visit === 1 || this.visitTime > LATER_VISIT_EVENING);
     if (!late) return;
@@ -202,7 +210,7 @@ export class Game {
   }
 
   _syncSwitchPlates() {
-    for (const [sid, s] of Object.entries(LAYOUT)) for (const p of s.props) if (p.switches) this.props.get(key(sid, p.id))?.userData.set?.('on', this.switchState.get(key(sid, p.switches[0])));
+    for (const [sid, s] of Object.entries(this.layout)) for (const p of s.props) if (p.switches) this.props.get(key(sid, p.id))?.userData.set?.('on', this.switchState.get(key(sid, p.switches[0])));
   }
 
   setOpen(id, open) {
@@ -235,6 +243,8 @@ export class Game {
 
   async goThrough(spaceId, doorId) {
     if (this.mode !== 'play') return;
+    const shut = this.house.shut[`${spaceId}/${doorId}`];
+    if (shut) { this.say(shut); return; }
     const door = this.spaces[spaceId].doors.find((d) => d.id === doorId), { to, style } = door.def;
     this.mode = 'door';
     this.ui.setPrompt(null);
@@ -264,7 +274,7 @@ export class Game {
     this.changes = visitChanges(this.state.visit);
     const c = this.changes;
     this.spaceId = null; // so ids resolve literally below
-    for (const [sid, s] of Object.entries(LAYOUT)) for (const p of s.props) {
+    for (const [sid, s] of Object.entries(this.layout)) for (const p of s.props) {
       const k = key(sid, p.id);
       let on = p.opts?.on;
       if (p.id === 'faucet' || p.id === 'bath_faucet') on = c.faucet === p.id;
@@ -272,6 +282,9 @@ export class Game {
       if (k in this.state.switches) on = this.state.switches[k];
       if (on !== undefined) this.setOn(k, on, { remember: false });
     }
+    this.quietAt = 0;
+    this.audio.setInnerHum(0); this.innerHum = 0;
+    if (!this.first) return;
     for (const id of ['bed_left', 'bed_right']) this.props.get(id).userData.set('made', this.bedMade(id));
     for (const id of ['fridge', 'dresser']) { this.openState.set(id, false); this._openLevel = { ...this._openLevel, [id]: 0 }; this.props.get(id).userData.set('open', 0); }
     this.props.get('chair_b').rotation.y = LAYOUT.main.props.find((p) => p.id === 'chair_b').yaw + c.chairAngle;
@@ -279,10 +292,10 @@ export class Game {
     this.props.get('empty_phone').userData.set('blink', true);
     this.figure.userData.set('height', c.figureHeight);
     this.mirror.fog = 0.9;
-    this.visitTime = 0; this.photoTime = 0; this.quietAt = 0; this._setEvening(0);
+    this.visitTime = 0; this.photoTime = 0; this._setEvening(0);
     for (let i = 0; i < 5; i++) this._setPhoto(`photo_${i}`, c.blankPhoto === `photo_${i}`);
     for (const id of LAST_HUMS) this.emitters.get(id).setOn(true);
-    this.audio.setInnerHum(0); this.innerHum = 0; this.humTime = 0; this._quiet = undefined;
+    this.humTime = 0; this._quiet = undefined;
   }
 
   /** On the way back to the title: the picture fades, and nothing in the house can be started or finished any more. */
@@ -291,13 +304,17 @@ export class Game {
     this.timers = []; this.tweens = [];
   }
 
-  /** The title screen drifts through the living room. */
+  /** Wherever this house has you wake up. */
+  _enterStart() { const { space } = this.house.seat; this.enter(space, LAYOUT[space].spawns.start); }
+
+  /** The title screen: the garden at midnight, or, in the first house, the living room. */
   showTitle() {
     this.mode = 'title';
     this.timers = []; this.tweens = []; this.busy.clear();
     this.scene.children.slice().forEach((c) => this.scene.remove(c));
     this._restore();
-    this.enter('main', LAYOUT.main.spawns.start);
+    this._enterStart();
+    if (this.outside) { this.ps1.setMood(MOODS.outside, 0); this.audio.setSpace(this.spaceId, 'night'); this.camera.position.set(0, 60, 0); } // out of earshot of the clocks
     this.player.enabled = false;
   }
 
@@ -309,15 +326,16 @@ export class Game {
     this.scene.remove(this.space.group);
     this._restore();
     if (room) { this.enter(room, this.spaces[room].doors[0].spawn); this.player.enabled = true; this.mode = 'play'; this.ui.fade(0, 1.5, '#000'); return; }
-    this.enter('main', LAYOUT.main.spawns.start);
+    this._enterStart();
     this.mode = 'scene';
     await this._wake();
   }
 
-  /** Seated on the couch, TV on. The first push of the stick stands you up. */
+  /** Seated on the couch, TV on, or on the sofa across from the fire. The first push of the stick stands you up. */
   async _wake() {
-    this._pose([3.3, 1.02, 2.4], Math.PI / 2, -0.06);
-    const lines = !this.isOn('tv') ? LINES.wakeDark : this.state.visit > 1 ? LINES.wakeAgain : LINES.wake;
+    const { position, yaw, pitch } = this.house.seat;
+    this._pose(position, yaw, pitch);
+    const lines = this.house.wake === 'home' ? LINES.wakeHome : !this.isOn('tv') ? LINES.wakeDark : this.state.visit > 1 ? LINES.wakeAgain : LINES.wake;
     this.ui.fade(0, 4, '#000');
     await this.wait(2.6);
     for (const line of lines) { this.say(line); await this.wait(3.4); }
@@ -340,8 +358,8 @@ export class Game {
   async _standUp() {
     this.awaitingStand = true;
     await new Promise((resolve) => { this._stand = resolve; });
-    const { position, yaw, pitch } = this.pose, a = position.clone(), spawn = LAYOUT.main.spawns.start;
-    const b = new THREE.Vector3(spawn.pos[0], LAYOUT.main.eyeHeight, spawn.pos[2]);
+    const { position, yaw, pitch } = this.pose, a = position.clone(), { spawns, eyeHeight } = LAYOUT[this.house.seat.space], spawn = spawns.start;
+    const b = new THREE.Vector3(spawn.pos[0], eyeHeight, spawn.pos[2]);
     await this.tween(1.1, (t) => { this.pose.position.lerpVectors(a, b, smooth(t)); });
     this.player.teleport({ pos: spawn.pos, yaw });
     this.player.pitch = pitch;
@@ -372,7 +390,7 @@ export class Game {
     this.state.sleep();
     this.scene.remove(this.space.group);
     this._restore();
-    this.enter('main', LAYOUT.main.spawns.start);
+    this._enterStart();
     this._hushThenReturn();
     await this._wake();
   }
@@ -435,6 +453,7 @@ export class Game {
   }
 
   _listenForSilence(dt) {
+    if (!this.first) return;
     const quiet = HUMS.every((id) => !this.switchState.get(id));
     if (quiet !== this._quiet) { this._quiet = quiet; this._gaveUp = false; this.humTime = 0; if (!quiet) for (const id of LAST_HUMS) this.emitters.get(id).setOn(true); }
     this.humTime += dt;
@@ -484,6 +503,7 @@ export class Game {
   }
 
   _drift() {
+    if (this.outside) { this.outside.drift(this.time); return; }
     const t = this.time * 0.05;
     this.camera.position.set(4.7 + Math.sin(t) * 0.35, 1.35, 3.6 + Math.cos(t * 0.8) * 0.3);
     this.camera.rotation.set(-0.08 + Math.sin(t * 1.3) * 0.02, 1.15 + Math.sin(t * 0.7) * 0.12, 0);
@@ -515,11 +535,13 @@ export class Game {
 
   render() {
     if (this.mode === 'door' && this._doorDark && this.transition.active) this.ps1.render(this.transition.scene, this.transition.camera);
+    else if (this.mode === 'title' && this.outside) this.ps1.render(this.outside.scene, this.outside.camera);
     else this.ps1.render(this.scene, this.camera);
   }
 
   resize() {
     this.ps1.resize();
     for (const c of [this.camera, this.transition.camera]) { c.aspect = this.ps1.aspect; c.updateProjectionMatrix(); }
+    this.outside?.resize(this.ps1.aspect);
   }
 }

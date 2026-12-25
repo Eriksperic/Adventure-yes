@@ -33,7 +33,7 @@ export const FRAGMENTS = {
   monitor: { title: 'The receiver', text: 'It is switched on. You can hear a room. There is a fan in it, and it is later there.' },
   empty: { title: 'Behind the closet', text: 'The living room, before. Or after. The carpet remembers where everything goes.' },
   empty_phone: { title: 'No messages', text: 'They left the phone plugged in. In case.' },
-  old_kitchen: { title: 'The other kitchen', text: 'One cup, a bowl of something orange, and the coffee machine is still on. I have never been here. I know which drawer the spoons are in.' },
+  old_kitchen: { title: 'The kitchen', text: 'One cup, a bowl of something orange, and the coffee machine is still on. I have never been here. I know which drawer the spoons are in.' },
   old_coats: { title: 'Coats', text: 'So this is where they went. One of them is my size. There is a bus ticket in the pocket, and it hasn\'t been used.' },
   forest: { title: 'The forest', text: 'It starts where the grass stops, and it does not stop. From in there you would see every lit window. You would know who was still up.' },
   old_fire: { title: 'The fire', text: 'Somebody let it burn down and went to bed. It is only embers. I put my hands out anyway.' },
@@ -60,6 +60,7 @@ export const PHOTO_BACKS = {
 export const FRAGMENTS_BEFORE_SLEEP = 12;
 
 export const LINES = {
+  wakeHome: ['The fire is nearly out.'],
   wake: ['The TV is on.'],
   wakeAgain: ['The TV is on.', 'I must have dozed off.'],
   wakeDark: ['The TV is off. I must have done that.'],

@@ -345,7 +345,7 @@ export const LAYOUT = {
       { id: 'glass', pos: [-1.42, 0, 2.31], yaw: FACE.N, style: 'glass', width: 1.4, to: { space: 'old', door: 'glass' } },
       { id: 'kitchen', pos: [0.6, 0, -0.15], yaw: FACE.N, style: 'old', to: { space: 'old', door: 'north' } },
     ],
-    spawns: {},
+    spawns: { start: { pos: [-1.75, 0, -1.85], yaw: PI + 0.25 } }, // just off the sofa, facing the fire
     lights: [
       { id: 'old_living_ceiling', position: [-2.1, 2.0, -0.5], color: 0xffdcb0, intensity: 0.7, radius: 5.5, bounds: [-4.07, -0.1, -3.26, 2.31] },
       { id: 'old_fire', position: [-1.35, 0.6, 0.85], color: 0xff8840, intensity: 0.5, radius: 2.4, bounds: [-4.07, -0.1, -3.26, 2.31] },
@@ -505,6 +505,20 @@ export const LAYOUT = {
       { id: 'old_jacket', prop: 'home_jacket', pos: [0.42, 1.62, 4.452], yaw: FACE.S },
     ],
   },
+};
+
+const OLD = ['old', 'old_living', 'old_bath', 'old_bedroom', 'old_small', 'old_cellar'];
+/**
+ * The game is one house at a time. `home` is the one you play. `first` is the house the game began with, put away complete:
+ * open the page with ?house=first to walk around in it. Doors in `shut` say their line instead of opening.
+ */
+export const HOUSES = {
+  home: {
+    spaces: OLD, save: 'the-house/home', outside: true, wake: 'home',
+    seat: { space: 'old_living', position: [-1.75, 1.02, -2.5], yaw: PI + 0.25, pitch: -0.08 },
+    shut: { 'old/out': 'Locked. It is late, anyway.', 'old_cellar/deep': 'Locked. The handle is cold.' },
+  },
+  first: { spaces: Object.keys(LAYOUT), save: 'the-house/save', outside: false, wake: 'first', seat: { space: 'main', position: [3.3, 1.02, 2.4], yaw: PI / 2, pitch: -0.06 }, shut: {} },
 };
 
 /** Where you stand, and which way you look, after coming in through a door. */

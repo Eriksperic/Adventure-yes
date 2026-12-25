@@ -1,6 +1,6 @@
 # The House
 
-It is 1995. The TV is on.
+It is 1995. The fire is nearly out.
 
 A first-person walk through a house you may or may not remember, in the style of a PlayStation 1 game. Nothing chases you. There is no music, only the things that hum.
 
@@ -22,7 +22,7 @@ Plain ES modules, no build step. three.js is vendored in `game/vendor`.
 
 ```
 npm ci                        # three.js for the node tests
-npm run serve                 # http://127.0.0.1:8080/game/  (add ?debug for window.game, ?room=old to start in that room)
+npm run serve                 # http://127.0.0.1:8080/game/  (add ?debug for window.game, ?room=old to start in that room, ?house=first for the house the game began with)
 npm test                      # unit tests
 node tools/playtest.mjs       # plays the whole game headlessly (--only name, --shots)
 node tools/ui-check.mjs       # controller, touch and keyboard through every screen

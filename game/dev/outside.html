@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>outside</title><style>body{margin:0;background:#000}canvas{width:100vw;height:100vh;display:block}</style><canvas id="view"></canvas>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
+<script type="module">
+// The title picture on its own, for looking at.
+import { PS1Renderer } from '../js/ps1/renderer.js'; import { buildOutside } from '../js/house/outside.js';
+const ps1 = new PS1Renderer(document.getElementById('view')), t0 = performance.now(), o = buildOutside(); let tris = 0, calls = 0; o.scene.traverse((m) => { if (m.isMesh) { calls++; tris += m.geometry.index.count / 3; } });
+o.resize(ps1.aspect); o.drift(0); ps1.setMood({ tint: 0xf0f4ff, haze: 0.4, vignette: 0.4 }, 0); for (let i = 0; i < 3; i++) ps1.render(o.scene, o.camera);
+window.stats = { ms: Math.round(performance.now() - t0), tris, calls }; console.log(JSON.stringify(window.stats)); window.ready = true;
+</script>

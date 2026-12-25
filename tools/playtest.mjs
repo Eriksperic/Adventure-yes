@@ -13,15 +13,16 @@ const browser = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle
 let failed = 0;
 const check = (ok, what) => { console.log(`${ok ? '  ok  ' : '  FAIL'} ${what}`); if (!ok) failed++; };
 
-async function open({ save = null, w = 640, h = 288, phone = false, storage = true } = {}) {
+/** house: 'home' is the game; 'first' is the house that was put away, which must go on working. */
+async function open({ house = 'first', save = null, w = 640, h = 288, phone = false, storage = true } = {}) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone });
   if (phone) await ctx.addInitScript(() => { delete Element.prototype.requestFullscreen; }); // a full-screen window cannot be turned
   if (!storage) await ctx.addInitScript(() => { Storage.prototype.getItem = Storage.prototype.setItem = () => { throw new Error('denied'); }; });
-  if (save) await ctx.addInitScript((s) => { if (!sessionStorage.seeded) { localStorage.setItem('the-house/save', s); sessionStorage.seeded = '1'; } }, JSON.stringify(save));
+  if (save) await ctx.addInitScript((s) => { if (!sessionStorage.seeded) { localStorage.setItem('the-house/save', s); localStorage.setItem('the-house/home', s); sessionStorage.seeded = '1'; } }, JSON.stringify(save));
   const page = await ctx.newPage(); page.errors = [];
   page.on('console', (m) => { if (m.type() === 'error' || (m.type() === 'warning' && !/GPU stall|GL Driver/.test(m.text()))) page.errors.push(m.text()); });
   page.on('pageerror', (e) => page.errors.push(e.stack ?? String(e)));
-  await page.goto(`${url}/game/?debug`);
+  await page.goto(`${url}/game/?debug${house === 'first' ? '&house=first' : ''}`);
   await page.waitForFunction(() => window.game?.mode === 'title', null, { timeout: 60000 });
   await page.waitForTimeout(800);
   page.shot = async (name) => { if (shots) await page.screenshot({ path: `.shots/play/${name}.png` }); };
@@ -65,11 +66,28 @@ const scenarios = {
     const p0 = await page.evaluate(() => game.player.position.z); await page.keyboard.down('KeyA'); await page.sleep(900); await page.keyboard.up('KeyA');
     check(Math.abs(await page.evaluate(() => game.player.position.z) - p0) > 0.3, 'walking works');
     // every target in every space can be reached and prompts
-    for (const s of ['main', 'bath', 'bed', 'stairs', 'hall2', 'bed2', 'empty', 'old', 'old_living', 'old_bath', 'old_bedroom', 'old_small', 'old_cellar']) {
+    for (const s of ['main', 'bath', 'bed', 'stairs', 'hall2', 'bed2', 'empty']) {
       const ids = await page.evaluate((s) => { const g = game, d = g.spaces[s].doors[0]; g.enter(s, d.spawn); return g.space.targets.map((t) => t.id); }, s);
       const bad = []; for (const id of ids) { const r = await page.face(id); if (r.err) bad.push(r.err); }
       check(bad.length === 0, `${s}: all ${ids.length} targets reachable ${bad.join('; ')}`);
     }
+    noErrors(page); await page.context().close();
+  },
+  /** The game as it opens now: midnight in the garden, then the sofa. */
+  async opening() {
+    let page = await open({ house: 'home', save: null }); await page.shot('home_title');
+    check(await page.evaluate(() => game.mode === 'title' && !!game.outside && Object.keys(game.spaces).join() === 'old,old_living,old_bath,old_bedroom,old_small,old_cellar'), 'only the one house, seen from the garden');
+    check(!await page.evaluate(() => game.ui.stack[0].hasSave), 'nothing to continue yet');
+    await page.start(); await page.shot('home_start'); check(await page.evaluate(() => game.spaceId === 'old_living' && game.space.roomAt(game.player.position.x, game.player.position.z) != null), 'standing in the living room');
+    const z = await page.evaluate(() => game.player.position.z); await page.keyboard.down('KeyW'); await page.sleep(900); await page.keyboard.up('KeyW'); check(await page.evaluate((z) => game.player.position.z - z > 0.3, z), 'walking works');
+    for (const s of await page.evaluate(() => Object.keys(game.spaces))) {
+      const ids = await page.evaluate((s) => { const g = game, d = g.spaces[s].doors[0]; g.enter(s, d.spawn); return g.space.targets.map((t) => t.id); }, s), bad = [];
+      for (const id of ids) { const r = await page.face(id); if (r.err) bad.push(r.err); } check(bad.length === 0, `${s}: all ${ids.length} targets reachable ${bad.join('; ')}`);
+    }
+    for (const [space, door] of [['old', 'out'], ['old_cellar', 'deep']]) { await page.evaluate((s) => game.enter(s, game.spaces[s].doors[0].spawn), space); await page.use(`${space}/${door}`); await page.sleep(500); check(await page.evaluate((s) => game.spaceId === s && game.mode === 'play' && /Locked/.test(game.ui._caption?.text ?? document.body.innerText), space), `${space}/${door} is locked`); }
+    await page.evaluate(() => game.enter('old_living', game.spaces.old_living.doors[0].spawn)); await page.use('old_fire'); await page.sleep(700); check(await has(page, 'old_fire'), 'the fire is written down');
+    await page.leave(); await page.title(); check(await page.evaluate(() => game.ui.stack[0].hasSave), 'the title offers Continue'); await page.waitForTimeout(1200); await page.shot('home_title_continue');
+    await page.reload(); await page.waitForFunction(() => window.game?.mode === 'title', null, { timeout: 60000 }); await page.waitForTimeout(800); await page.start(); check(await has(page, 'old_fire') && await page.evaluate(() => game.spaceId === 'old_living'), 'and it is all still there after closing the tab');
     noErrors(page); await page.context().close();
   },
   async things() {
@@ -129,10 +147,9 @@ const scenarios = {
     await page.evaluate(() => { game.enter('bed', game.spaces.bed.doors[0].spawn); }); await page.sleep(800); await page.shot('evening_bed'); await page.evaluate(() => { game.enter('hall2', game.spaces.hall2.doors[0].spawn); }); await page.sleep(2500); await page.shot('evening_hall2');
     noErrors(page); await page.context().close();
   },
-  /** The kitchen from the scan: in through the empty room, out into the other kitchen. */
+  /** The kitchen from the scan. */
   async old() {
-    const page = await open(); await page.start();
-    await page.evaluate(() => game.enter('empty', game.spaces.empty.doors[0].spawn)); await page.door('empty/kitchen', 'old');
+    const page = await open({ house: 'home' }); await page.start(); await page.door('old_living/kitchen', 'old');
     await page.use('old_coats'); await page.sleep(1500); check(await has(page, 'old_coats'), 'coats');
     await page.use('old_table'); await page.sleep(1500); check(await has(page, 'old_kitchen'), 'the other kitchen'); await page.sleep(3000); await page.shot('old_table');
     for (const id of ['old_fridge', 'old_clock', 'old_cat', 'old_poster', 'old_sideboard', 'old_chair_b', 'old_portrait_b', 'old_dresser', 'old_ball']) { await page.use(id); await page.sleep(400); check(await page.evaluate(() => !!game.ui._caption), id); }
@@ -140,9 +157,9 @@ const scenarios = {
     await page.use('old_switch'); await page.sleep(1200); check(await page.evaluate(() => !game.isOn('old_bulb')), 'the light goes out'); await page.shot('old_dark');
     noErrors(page); await page.context().close();
   },
-  /** The rest of that house: every room of it, down to the cellar and out the other way. */
+  /** The rest of that house: every room of it, down to the cellar. */
   async rooms() {
-    const page = await open(); await page.start(); await page.evaluate(() => game.enter('old', game.spaces.old.doors[0].spawn));
+    const page = await open({ house: 'home' }); await page.start(); await page.evaluate(() => game.enter('old', game.spaces.old.doors[0].spawn));
     await page.use('old/window'); await page.sleep(900); check(await has(page, 'forest'), 'the forest');
     // come in anywhere, turn round, and the way out is in front of you
     const stuck = await page.evaluate(() => { const g = game, bad = []; for (const id of Object.keys(g.spaces).filter((k) => k.startsWith('old'))) for (const d of g.spaces[id].doors) { g.enter(id, d.spawn); g.player.yaw += Math.PI; g.player.pitch = 0; g.player.update(0, { move: { x: 0, y: 0 }, look: { x: 0, y: 0 } }, g.space); g.camera.updateMatrixWorld(true); g._pick(); if (g.target?.id !== `${id}/${d.id}`) bad.push(`${id}/${d.id}: ${g.target?.id}`); } g.enter('old', g.spaces.old.doors[0].spawn); return bad; });
@@ -157,13 +174,18 @@ const scenarios = {
     await page.door('old/cellar', 'old_cellar'); await page.shot('stairhead'); await page.keyboard.down('KeyW');
     await page.waitForFunction(() => { const p = game.player; p.yaw = p.position.x < 1.2 ? -Math.PI / 2 : 0; p.pitch = -0.4; return p.position.y < -2.45 && p.position.z < 3.3; }, null, { timeout: 40000 }).catch(() => {}); await page.keyboard.up('KeyW');
     check(await page.evaluate(() => game.player.position.y < -2.44), 'walked down to the cellar'); await page.shot('cellar'); await page.use('old_meter'); await page.sleep(400); check(await page.evaluate(() => !!game.ui._caption), 'the fuses');
-    await page.door('old_cellar/deep', 'main'); check(await has(page, 'old_cellar'), 'under the kitchen'); noErrors(page); await page.context().close();
+    noErrors(page); await page.context().close();
   },
   async silence() {
     const page = await open(); await page.start();
     await page.evaluate(() => { for (const id of ['tv', 'ceiling_fan', 'living_lamp', 'kitchen_light', 'hall_light_a', 'hall_light_b', 'faucet', 'exhaust_fan', 'stand_fan', 'bed_ceiling']) game.setOn(id, false); });
     await page.waitForFunction(() => game.innerHum === 1, null, { timeout: 90000 }).catch(() => {}); await page.sleep(300);
     check(await has(page, 'hum'), 'only you are left humming'); await page.shot('silence'); noErrors(page); await page.context().close();
+  },
+  /** From the first house you could still get through to the other one, and back up out of its cellar. */
+  async between() {
+    const page = await open(); await page.start(); await page.evaluate(() => game.enter('empty', game.spaces.empty.doors[0].spawn)); await page.door('empty/kitchen', 'old');
+    await page.evaluate(() => game.enter('old_cellar', game.spaces.old_cellar.doors[0].spawn)); await page.door('old_cellar/deep', 'main'); check(await has(page, 'old_cellar'), 'under the kitchen'); noErrors(page); await page.context().close();
   },
   /** Two things at once: leaving, turning the phone or closing the tab in the middle of something. */
   async interrupted() {

@@ -7,6 +7,7 @@ import { UI } from './ui/ui.js';
 import { loadSettings, saveSettings } from './ui/settings.js';
 import { Game } from './game.js';
 import { GameState } from './story/state.js';
+import { HOUSES } from './house/layout.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -16,7 +17,10 @@ async function boot() {
   const input = new Input({ surface: canvas, touchRoot: $('touch'), settings });
   const ui = new UI($('ui'), { input, settings });
   const audio = new AudioEngine();
-  const state = new GameState();
+  // ?room=old_cellar starts in that room, once: a shortcut for looking at something new. ?house=first opens the house that was put away.
+  const query = new URLSearchParams(location.search), wanted = query.get('room');
+  const house = query.get('house') === 'first' || (HOUSES.first.spaces.includes(wanted) && !HOUSES.home.spaces.includes(wanted)) ? HOUSES.first : HOUSES.home;
+  const state = new GameState(undefined, house.save);
   // Painting every texture takes a few seconds on a phone. Do it in slices so the loading text can move.
   const names = Object.keys(TEXTURE_METRES), loading = $('loading');
   for (let i = 0; i < names.length; i += 6) { await warmTextures(names.slice(i, i + 6), 12); loading.textContent = `Loading${'.'.repeat(1 + ((i / 6) % 3))}`; }
@@ -28,7 +32,7 @@ async function boot() {
     game.player.settings.bob = settings.bob;
     audio.setMasterVolume(settings.volume);
   };
-  const game = new Game({ ps1, audio, input, ui, settings, state });
+  const game = new Game({ ps1, audio, input, ui, settings, state, house });
   apply();
   ui.onSettings = apply;
   ui.onSound = (name) => audio.play(name, {});
@@ -38,15 +42,13 @@ async function boot() {
   for (const e of ['pointerdown', 'pointerup', 'keydown', 'touchend']) addEventListener(e, wakeAudio, { passive: true });
   document.addEventListener('visibilitychange', () => (document.hidden ? audio.suspend() : audio.resume()));
 
-  // ?room=old starts in that room, once: a shortcut for looking at something new.
-  const wanted = new URLSearchParams(location.search).get('room');
   let room = Object.hasOwn(game.spaces, wanted ?? '') ? wanted : null;
 
   const runTitle = async () => {
     input.setTouchVisible(false);
     game.showTitle();
     ui.fade(0, 2.5, '#000');
-    const choice = await ui.title({ hasSave: state.begun, backdrop: false });
+    const choice = await ui.title({ hasSave: state.begun, backdrop: false, outside: house.outside });
     audio.start();
     input.setTouchVisible(true);
     const start = room; room = null;
@@ -61,7 +63,7 @@ async function boot() {
   addEventListener('resize', () => game.resize());
   game.resize();
   for (const id of Object.keys(game.spaces)) { game.warm(id); await new Promise((f) => setTimeout(f)); }
-  game.warmDoors();
+  game.warmDoors(); game.warmOutside();
   runTitle();
   loading.remove();
 
@@ -84,7 +86,7 @@ async function boot() {
     watchSpeed(dt);
   };
   requestAnimationFrame(frame);
-  if (new URLSearchParams(location.search).has('debug')) window.game = game;
+  if (query.has('debug')) window.game = game;
 }
 
 boot().catch((e) => { console.error(e); const l = $('loading'); if (l) l.textContent = 'The house could not be loaded. ' + e.message; });
