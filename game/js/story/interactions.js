@@ -172,7 +172,7 @@ export const PROP_ACTIONS = {
 
   old_tub: remark('the bath', 'Pale blue, and dry. There is a warm patch where you would lean your back.'),
   old_bath_mirror: remark('the cabinet', 'The mirror shows the door behind me. It shows it open.', { priority: 0.3 }),
-  old_red_cross: remark('the window', 'Red tape, corner to corner. From outside it would mean: here.', { priority: 0.5 }),
+  old_bath_sill: remark('the flowers', 'Cloth and plastic. The earth in the pot is damp.', { priority: -0.35, range: 1.9 }),
   old_bath_switch: lightSwitch('the light', 'old_bath_bulb'),
 
   old_double_bed: look('the bed', 'old_bed'),
@@ -219,6 +219,7 @@ export const WINDOW_ACTIONS = {
   garden: { verb: 'Look', label: 'outside', range: 1.7, run: (g) => g.notice('forest') },
   porch: { verb: 'Look', label: 'outside', range: 1.7, run: (g) => g.say('Three chairs. The apple tree. Nobody has swept.') },
   road: { verb: 'Look', label: 'outside', range: 1.7, run: (g) => g.say('The road. Nobody drives on it at this hour.') },
+  steps: { verb: 'Look', label: 'outside', range: 1.9, run: (g) => g.say('The front steps, from above. Nobody is standing on them.') },
   forest: { verb: 'Look', label: 'outside', range: 1.7, run: (g) => g.notice('forest') },
 };
 

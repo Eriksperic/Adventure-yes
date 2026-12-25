@@ -11,7 +11,8 @@ import { buildProp, PROP_NAMES } from '../game/js/props/index.js';
 const rig = () => new LightRig();
 const ALL = Object.entries(LAYOUT).flatMap(([space, s]) => s.props.map((p) => ({ ...p, space })));
 const CEILING = new Set(['ceiling_fan', 'ceiling_light', 'fluorescent_light', 'exhaust_fan', 'stars_ceiling', 'old_ball', 'home_spots', 'home_tassel_lamp']);
-const WALL = new Set(['home_porch_door', 'home_round_mirror', 'home_oval', 'home_hall_mirror', 'home_keypad', 'home_mirror_cabinet', 'home_red_cross', 'home_hooks', 'home_plaque', 'home_curtains', 'home_sill', 'home_uplight', 'home_gold_mirror', 'home_tall_mirror', 'home_closet_door', 'home_blind', 'home_birch_doors', 'home_meter', 'home_moon', 'home_jacket', 'wall_clock', 'photo', 'light_switch', 'thermostat', 'calendar', 'towel_rail', 'mirror_frame', 'height_marks', 'old_sill', 'old_valance', 'old_poster', 'old_board', 'old_clock', 'old_cat', 'old_towels', 'old_wainscot', 'old_frame', 'old_glass_door', 'old_sconce', 'old_calendar']);
+const RECESS = new Set(['home_bath_sill']);
+const WALL = new Set(['home_porch_door', 'home_round_mirror', 'home_oval', 'home_hall_mirror', 'home_keypad', 'home_mirror_cabinet', 'home_hooks', 'home_plaque', 'home_curtains', 'home_sill', 'home_uplight', 'home_gold_mirror', 'home_tall_mirror', 'home_closet_door', 'home_blind', 'home_birch_doors', 'home_meter', 'home_moon', 'home_jacket', 'wall_clock', 'photo', 'light_switch', 'thermostat', 'calendar', 'towel_rail', 'mirror_frame', 'height_marks', 'old_sill', 'old_valance', 'old_poster', 'old_board', 'old_clock', 'old_cat', 'old_towels', 'old_wainscot', 'old_frame', 'old_glass_door', 'old_sconce', 'old_calendar']);
 const SOFT = 0.03;
 
 /** Bounds of what is actually drawn (setFromObject would count hidden meshes too). */
@@ -69,8 +70,16 @@ test('wall props stick out of the wall, ceiling props hang from the ceiling', ()
   }
 });
 
+test('what stands in a deep window stands inside its recess', () => {
+  const on = ALL.filter((p) => RECESS.has(p.prop)); assert.equal(on.length, 1);
+  for (const p of on) {
+    const w = LAYOUT[p.space].windows.find((q) => q.deep), b = bounds(buildProp(p.prop, rig(), p.opts)), foot = p.pos[1] - (w.pos[1] - w.size[1] / 2); assert.equal(p.pos[2], w.pos[2]); assert.ok(foot >= 0 && foot < 0.02, `${p.id}: ${foot} above the sill`);
+    assert.ok(b.min.z > -w.deep + 0.02 && b.max.z < 0 && b.min.x > -w.size[0] / 2 && b.max.x < w.size[0] / 2 && b.max.y < w.size[1], `${p.id}: ${JSON.stringify(b)}`);
+  }
+});
+
 test('nothing pokes through the walls of its room', () => {
-  for (const p of ALL) {
+  for (const p of ALL.filter((q) => !RECESS.has(q.prop))) {
     const room = LAYOUT[p.space].rooms.find(({ bounds: [a, b, c, d] }) => p.pos[0] >= a - 0.02 && p.pos[0] <= b + 0.02 && p.pos[2] >= c - 0.02 && p.pos[2] <= d + 0.02), [a, b, c, d] = room.bounds, B = bounds(placed(p)), e = 0.012;
     assert.ok(B.min.x >= a - e && B.max.x <= b + e && B.min.z >= c - e && B.max.z <= d + e && B.max.y <= room.height + e, `${p.space}/${p.id}: ${JSON.stringify(B)} vs ${room.bounds}`);
   }
@@ -78,7 +87,7 @@ test('nothing pokes through the walls of its room', () => {
 
 test('things that stand on furniture find a surface there', () => {
   const ray = new THREE.Raycaster();
-  for (const p of ALL.filter((q) => q.pos[1] > 0.1 && !WALL.has(q.prop) && !CEILING.has(q.prop) && q.prop !== 'upper_cabinet')) {
+  for (const p of ALL.filter((q) => q.pos[1] > 0.1 && !WALL.has(q.prop) && !RECESS.has(q.prop) && !CEILING.has(q.prop) && q.prop !== 'upper_cabinet')) {
     const under = ALL.filter((q) => q.space === p.space && q.solid).find((q) => { const f = propFootprint(q); return p.pos[0] > f[0] && p.pos[0] < f[1] && p.pos[2] > f[2] && p.pos[2] < f[3]; });
     assert.ok(under, `${p.id} stands on nothing`);
     ray.set(new THREE.Vector3(p.pos[0], p.pos[1] + 0.04, p.pos[2]), new THREE.Vector3(0, -1, 0));

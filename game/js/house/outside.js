@@ -1,10 +1,11 @@
 // The garden at midnight, and the house standing in it. The title screen looks at it from outside; from the kitchen and the
 // dining room you look out into the same garden, so what is behind the glass is where it should be.
-// Everything is measured from two photographs and one picture from the air. Here the long wall lies on z = 0 facing +Z, the gable with the porch on x = 0
+// Everything is measured from photographs of the place, two of them from the air. Here the long wall lies on z = 0 facing +Z, the gable with the porch on x = 0
 // facing +X, and y = 0 is the grass. There are no lamps: the moon is baked into the vertex colours.
 import * as THREE from 'three';
 import { Shaper, PI, TAU, lerp, smooth, rand, dim } from '../props/shapes.js';
 import { LightRig } from '../ps1/material.js';
+import { cottage, entrance, groundY, ironwork, leaningTree, neighbours, stone, well } from './outbuildings.js';
 
 const EYE = [26.9, 6.6, 10.25], YAW = 1.46, PITCH = -0.122, FOCAL = 1756, WIDE = 59.3; // the photograph is 2000 x 923; WIDE is degrees across
 const L = 13.65, W = 8.25, EAVE = 3.17, RIDGE = 5.0, OUT = 0.47, SIDE = 0.37, MID = -W / 2;
@@ -52,6 +53,12 @@ function ground({ b, fine, keep }) {
   }
 }
 
+/** Everything put down so far follows the ground as it falls towards the road. What belongs to the house is built afterwards, and stays level. */
+function settle({ b, crowns }) {
+  for (const { pos } of b.batches.values()) for (let i = 0; i < pos.length; i += 3) pos[i + 1] += groundY(pos[i + 2]);
+  for (const c of crowns) c[1] += groundY(c[2]);
+}
+
 // ---- the house, from outside
 function house({ b, box }) {
   const brick = { tex: 'brick_wall' }, top = roofY(0) - 0.02;
@@ -59,7 +66,7 @@ function house({ b, box }) {
   b.face([[-L, 0, 0], [0, 0, 0], [0, top, 0], [-L, top, 0]], { w: L, h: top, seg: [26, 8], ...brick });
   b.face([[0, 0, 0], [0, 0, -W], [0, 3.05, -W], [0, 3.05, 0]], { w: W, h: 3.05, seg: [17, 7], ...brick });
   for (let i = 0; i < 16; i++) { const z0 = (-W * i) / 16, z1 = (-W * (i + 1)) / 16; b.poly([[0, 3.05, z0], [0, 3.05, z1], [0, roofY(z1), z1], [0, roofY(z0), z0]], brick); }
-  box(L + 0.06, 0.32, 0.03, -L / 2, 0, 0.015, 0x4c4c50, { seg: 1.2 }); box(0.03, 0.32, W + 0.04, 0.015, 0, MID, 0x4c4c50, { seg: 1.2 });
+  box(L + 0.06, 0.32, 0.03, -L / 2, 0, 0.015, 0x4c4c50, { seg: 1.2 }); box(0.03, 1.02, W + 0.04, 0.015, -0.7, MID, 0x4c4c50, { seg: 1.2 });
   for (const s of [1, -1]) {
     const e = MID + s * (W / 2 + OUT), A = [[-L - SIDE, EAVE, e], [SIDE, EAVE, e], [SIDE, RIDGE, MID], [-L - SIDE, RIDGE, MID]], len = Math.hypot(RIDGE - EAVE, W / 2 + OUT), low = ([x, y, z]) => [x, y - 0.12, z];
     b.face(s > 0 ? A : [A[1], A[0], A[3], A[2]], { w: L + SIDE * 2, h: len, seg: [28, 9], tex: 'roof_tile' });
@@ -91,7 +98,7 @@ function porch({ b, box }) {
   for (const [up, tex, y] of [[true, 'roof_corrugated', 0], [false, null, -0.06]]) { const Q = [[X, porchY(X) + y, 0.15], [X, porchY(X) + y, Z], [0, porchY(0) + y, Z], [0, porchY(0) + y, 0.15]]; b.face(up ? Q : [Q[1], Q[0], Q[3], Q[2]], { w: len, h: X, seg: [12, 7], tex, color: tex ? 0xffffff : 0x7c746c }); }
   for (let i = 0; i < 6; i++) { const z = -0.1 - i * 0.98; b.face([[0, porchY(0) - 0.16, z], [X, porchY(X) - 0.16, z], [X, porchY(X) - 0.05, z], [0, porchY(0) - 0.05, z]], { w: X, h: 0.11, doubleSide: true, color: 0xa8a094 }); } // rafters
   b.box({ size: [0.06, 0.1, len], at: [X, porchY(X) - 0.1, (Z + 0.15) / 2], color: 0x34343a }); b.face([[0, porchY(0) - 0.12, 0.16], [X, porchY(X) - 0.12, 0.16], [X, porchY(X), 0.16], [0, porchY(0), 0.16]], { w: X, h: 0.12, color: 0x8c8880 });
-  box(P, F, -Z, P / 2, 0, Z / 2, 0x7c746c, { faces: 'XYZ', seg: 0.9 });
+  box(P, F + 0.3, -Z, P / 2, -0.3, Z / 2, 0x7c746c, { faces: 'XYZ', seg: 0.9 });
   for (const [x, z, s] of [[0.08, 0, 0.12], [1.75, 0, 0.12], [P, 0, 0.2], [P, -2.6, 0.12], [P, Z + 0.1, 0.12]]) box(s, porchY(x) - 0.08, s, x, 0, z, WHITE);
   const boards = (n, at, rot) => { for (let i = 0; i < n; i++) b.box({ size: [0.14, 1.0 + 0.012 * rand(i), 0.025], at: at(i), rot: [0, rot, 0], faces: 'xXYZz', color: dim(WHITE, 0.82 + 0.18 * rand(i * 3)) }); };
   boards(24, (i) => [0.22 + i * 0.152, 0.06, 0.08], 0); boards(33, (i) => [P + 0.09, 0.06, -0.08 - i * 0.152], PI / 2); box(P, 0.05, 0.14, P / 2, 1.06, 0.06, WHITE); box(0.14, 0.05, -Z, P + 0.07, 1.06, Z / 2, WHITE);
@@ -104,13 +111,10 @@ function yard({ b, box }) {
   const up = (t) => [-3.23 - 0.95 * t, 1.85 * t, 1.38 - 1.3 * t]; for (const s of [-0.21, 0.21]) b.tube([[up(0)[0] + s, 0, up(0)[2]], [up(1)[0] + s, up(1)[1], up(1)[2]]], 0.045, { sides: 4, color: 0xa0948c }); for (let i = 1; i < 8; i++) { const p = up(i / 8); box(0.42, 0.04, 0.08, p[0], p[1], p[2], 0xa8a098); } // ladder
   const R = [1.35, 1.95]; for (const x of R) { b.tube([[x, 0, 1.25], [x + 0.05, 1.45, 1.05]], 0.022, { sides: 4, color: WHITE }); b.tube([[x + 0.05, 1.45, 1.05], [x + 0.45, 0, 0.75]], 0.018, { sides: 3, color: WHITE }); } b.tube([[1.0, 1.45, 1.05], [2.4, 1.45, 1.05]], 0.018, { sides: 3, color: WHITE }); // where the washing hangs
   for (let i = 0; i < 4; i++) box(0.5, 0.52 - i * 0.03, 0.1, 3.0, 0, 0.42 + i * 0.12, i % 2 ? 0xb45034 : 0xc85c3c, { rot: [-0.12, 0.1, 0] }); // roof tiles that were left over
-  b.surf(12, 6, (u, v) => { const a = u * TAU, k = v < 0.7 ? 1 - 0.1 * v : lerp(0.93, 0, (v - 0.7) / 0.3), f = 1 + 0.07 * Math.sin(a * 5 + v * 3), s = Math.sin(a), c = Math.cos(a), q = (Math.abs(s) ** 4 + Math.abs(c) ** 4) ** -0.25; return [5.3 + s * q * 0.5 * k * f, Math.min(0.95, v * 1.35) + 0.05 * Math.sin(a * 2 + 1) * v, 2.3 + c * q * 0.75 * k * f]; }, { color: 0x4c6850, w: 3, h: 1.4, flat: true }); // something under a tarpaulin
-  b.box({ size: [0.5, 0.05, 0.7], at: [5.35, 0.98, 2.4], rot: [0.05, 0.3, -0.4], color: 0xc8ccd4 });
   { const m = Shaper.matrix([9.7, 0, -2.3], [0, 0.75, 0]), c = 0x586468; b.box({ size: [0.62, 0.26, 0.85], at: [0, 0.42, 0], taper: 1.25, faces: 'xXzZ', matrix: m, color: c }); b.quad({ size: [0.66, 0.9], at: [0, 0.6, 0], rot: FLAT, matrix: m, color: 0x4c3c34 }); b.cylinder({ r: 0.18, h: 0.08, sides: 9, at: [0.04, 0.18, 0.62], rot: [0, 0, PI / 2], caps: 'tb', matrix: m, color: 0x202024 }); for (const s of [-1, 1]) { b.tube([[s * 0.2, 0.2, 0.62], [s * 0.26, 0.42, 0.1], [s * 0.28, 0.55, -0.95]], 0.02, { sides: 4, matrix: m, color: 0x9ca0a4 }); b.tube([[s * 0.25, 0.42, -0.2], [s * 0.27, 0, -0.35]], 0.018, { sides: 4, matrix: m, color: 0x9ca0a4 }); } }
   { const m = Shaper.matrix([8.5, 0, -3.9], [0, 1.2, 0]), c = 0x2c2c34; b.box({ size: [0.55, 0.05, 0.52], at: [0, 0.42, 0], matrix: m, color: c }); b.box({ size: [0.55, 0.55, 0.05], at: [0, 0.46, -0.25], rot: [-0.15, 0, 0], matrix: m, color: c }); for (const s of [-1, 1]) b.box({ size: [0.05, 0.64, 0.5], at: [s * 0.27, 0, 0], matrix: m, color: c }); } // a chair under the apple tree
   b.tube([[-12.5, 0, 6.2], [-12.55, 0.9, 6.2], [-12.45, 1.8, 6.15], [-12.5, 2.3, 5.95], [-12.4, 2.7, 5.5]], 0.05, { sides: 4, color: 0xd8d0c0 }); b.tube([[-12.5, 0.75, 6.2], [-12.5, 1.1, 5.8], [-12.5, 1.15, 5.4]], 0.035, { sides: 4, color: 0xd8d0c0 }); // a forked branch, stuck in the lawn on purpose
-  for (const [x, z, r, h, c, k] of [[-25.8, 7.0, 1.35, 1.25, 0x94948c, 1], [-26.6, 4.4, 1.2, 1.2, 0x5c6054, 4], [2.9, 12.9, 0.75, 0.8, 0x74706c, 8]]) b.surf(7, 3, (u, v) => { const a = u * TAU, t = (v * PI) / 2, q = 1 + 0.2 * Math.sin((u % 1) * TAU * 2 + k) + 0.16 * Math.sin((u % 1) * TAU * 3 + v * 7 + k); return [x + Math.sin(a) * Math.cos(t) * r * q, Math.sin(t) * h * (1 + 0.1 * Math.sin((u % 1) * TAU + k) * (1 - v)), z + Math.cos(a) * Math.cos(t) * r * q]; }, { color: c, w: 3, h: 2, flat: true }); // boulders
-  b.surf(8, 1, (u, v) => [9.6 + v * 0.9, 0.12 + 0.05 * Math.sin(u * TAU * 4), 8.3 + u * 1.5], { color: 0xa8b0bc, w: 1, h: 1, doubleSide: true, flat: true }); // a sheet of tin
+  stone(b, -25.8, 7.0, 1.35, 1.25, 1, 0x94948c); stone(b, -26.6, 4.4, 1.2, 1.2, 4, 0x5c6054); stone(b, 2.9, 12.9, 0.75, 0.8, 8, 0x74706c);
 }
 
 // ---- the side the living room and the front door are on: a path, fruit trees, the road, and then fields
@@ -122,21 +126,16 @@ function front(p) {
   for (const e of [0.35, 5.65]) for (let x = x0; x < x1; x += 3) strip([x, roadAt(x) - e], [x + 1.4, roadAt(x + 1.4) - e], 0.07, 0.1, 0xe8e4e0, 1); // broken lines along both edges
   strip([-7.4, -10.3], [-7.9, -24.2], 0.85, 0.05, 0xb89c90, 12); for (const s of [-1, 1]) strip([-7.4 + s * 0.95, -10.8], [-7.9 + s * 0.95, -24], 0.1, 0.07, 0x7c5c50, 10); // from the front door to the road
   for (let i = 0; i < 9; i++) { const t = i / 8, x = lerp(-9.6, -19, t); b.box({ size: [i > 4 ? 0.6 : 1.35, 0.085, 1.2], at: [x, 0.01 + i * 0.006 + (i > 4 ? 0.05 * (i - 4) : 0), -10.4 + 3.2 * t * t], rot: [0, 0.35 * t, 0], color: 0xd0ccc0 }); } // pale stones round the corner, and a few steps
-  // the roof over the front door
-  { const y = 2.75, Q = [[-10.2, y, -10.5], [-6.7, y, -10.5], [-6.7, y + 0.42, -8.3], [-10.2, y + 0.42, -8.3]]; b.face([Q[1], Q[0], Q[3], Q[2]], { w: 3.5, h: 2.2, seg: [6, 4], tex: 'roof_tile' }); b.face(Q.map(([x, h, z]) => [x, h - 0.1, z]), { w: 1, h: 1, color: 0x7c746c }); for (const x of [-10.2, -6.7]) { b.box({ size: [0.05, 0.2, 2.25], at: [x, y + 0.05, -9.4], rot: [0.19, 0, 0], color: WHITE }); box(0.12, y - 0.05, 0.12, x + (x < -8 ? 0.15 : -0.15), 0, -10.3, WHITE); } box(3.4, 0.3, 2, -8.45, 0, -9.3, 0x9c9488); }
+  const phlox = (x, z, r) => { for (let i = 0; i < 26; i++) { const a = i * 2.4, k = r * 0.97 * Math.sqrt((i + 0.5) / 26), s = 0.2 + 0.14 * rand(i); b.quad({ size: [s, s * 0.8], at: [x + Math.sin(a) * k, 0.17 + 0.27 * Math.sqrt(1 - (k / r) ** 2), z + Math.cos(a) * k], rot: [-PI / 2 + 0.35 * rand(i + 4), 0, i], color: dim(i % 4 ? 0xf078e4 : 0xffa0f0, 0.62 + 0.3 * rand(i + z)) }); } };
   // old fruit trees, more branch than leaf
   const fruit = (x, z, r, s) => { b.tube([[x, -0.1, z], [x + 0.15, 1.1, z]], 0.16, { sides: 5, color: 0x6c5c50, caps: false }); for (let i = 0; i < 6; i++) { const a = i * 1.047 + rand(s + i) * 0.6, k = r * (0.75 + 0.35 * rand(s + i * 3)), X = (t, d = 0) => [x + 0.15 + Math.sin(a + d) * k * t, z + Math.cos(a + d) * k * t], [ax, az] = X(0.45), [bx, bz] = X(1, 0.25), [cx, cz] = X(0.85, -0.45); b.tube([[x + 0.15, 1.0, z], [ax, 1.9, az], [bx, 2.5 + rand(s + i), bz]], (t) => lerp(0.09, 0.025, t), { sides: 4, color: 0x74645c, caps: false }); b.tube([[ax, 1.9, az], [cx, 3.0 + 0.6 * rand(i + s), cz]], 0.03, { sides: 3, color: 0x74645c, caps: false }); if (i % 2) blob(bx, 2.7 + rand(s + i), bz, 0.75, 0.45, 0x98a878, { sides: 6, rings: 3, cards: 6, card: 0.9 }); } };
-  fruit(-1.8, -20.5, 2.7, 3); fruit(-13.9, -19.2, 2.3, 14); tree(-24.8, -13.1, 8, 2.8, 0xb0bc9c, { n: 4, from: 0.25 });
-  for (const [x, z, r] of [[-5.8, -12.5, 0.7], [-9.6, -12.7, 0.65], [-13.2, -14, 0.4], [-15.8, -13.7, 0.4]]) { b.cylinder({ r, h: 0.09, sides: 9, at: [x, 0, z], color: 0x6c4c40 }); blob(x, 0.22, z, r * 0.7, 0.25, 0xa0a880, { sides: 6, rings: 3, cards: 3, card: 0.45 }); } // round flower beds
+  fruit(-1.8, -20.5, 2.7, 3); leaningTree(p); tree(-24.8, -13.1, 8, 2.8, 0xb0bc9c, { n: 4, from: 0.25 });
+  for (const [x, z, r] of [[-5.5, -11.9, 0.9], [-4.6, -13.2, 0.8], [-9.5, -12.9, 0.95], [-10.6, -13.7, 0.7], [-6.2, -14.6, 0.55]]) blob(x, 0.12, z, r, 0.28, r > 0.75 ? 0xe07cdc : 0xb874c0, { sides: 7, rings: 3, cards: 0 }), phlox(x, z, r); // moss phlox on both sides of the path
+  blob(-9.2, 0.25, -11.7, 0.42, 0.38, 0xa88864, { sides: 6, rings: 3, cards: 6, card: 0.5 }); // last year's grass, tied up
+  for (const [x, z, r] of [[-13.2, -14, 0.4], [-15.8, -13.7, 0.4]]) { b.cylinder({ r, h: 0.09, sides: 9, at: [x, 0, z], color: 0x6c4c40 }); blob(x, 0.22, z, r * 0.7, 0.25, 0xa0a880, { sides: 6, rings: 3, cards: 3, card: 0.45 }); } // round flower beds
   for (let i = 0; i < 7; i++) if (i !== 4) blob(-0.4 + i * 1.35, 0.7, -13.4 + 0.5 * Math.sin(i * 2), 0.95, 0.75 + 0.35 * rand(i + 4), 0x7c9874, { cards: 6, card: 0.9 }); // a hedge that lost one of its bushes
-  b.cylinder({ r: 0.62, h: 0.55, sides: 10, at: [2.7, 0, -6.8], color: 0x74746c }); b.cylinder({ r: 0.68, h: 0.07, sides: 10, at: [2.7, 0.55, -6.8], color: 0xb0b8b8 }); // something round with a lid
   if (fine > 0.5) return; // the rest is out of the title picture
-  // towards the neighbours: something blue, a little shed, a vegetable patch, and the end of a big house
-  b.box({ size: [2.0, 0.7, 1.6], at: [12.5, 0, -7.4], rot: [0, 0.35, 0], taper: 0.85, color: 0x4c6cb0 });
-  { const m = Shaper.matrix([20.3, 0, -10.8], [0, 0.72, 0]); b.box({ size: [2.1, 2.1, 3.6], at: [0, 0, 0], matrix: m, color: 0x8c4c3c }); for (const s of [-1, 1]) { b.box({ size: [1.35, 0.07, 3.9], at: [s * 0.58, 2.32, 0], rot: [0, 0, -s * 0.5], matrix: m, color: 0x5c4c48 }); b.poly([[-1.05, 2.1, s * 1.8], [1.05, 2.1, s * 1.8], [0, 2.7, s * 1.8]], { matrix: m, color: 0x8c4c3c, doubleSide: true }); for (const k of [-1, 1]) b.box({ size: [1.35, 0.14, 0.05], at: [k * 0.58, 2.28, s * 1.96], rot: [0, 0, -k * 0.5], matrix: m, color: WHITE }); } b.box({ size: [0.8, 1.8, 0.04], at: [0, 0.05, 1.82], matrix: m, color: WHITE }); }
-  blob(14.8, 1.0, -12.3, 1.7, 1.2, 0x8c9474, { cards: 9, card: 1.1 }); blob(18.6, 0.7, -13.8, 1.1, 0.8, 0xa08c74, { cards: 6, card: 0.9 });
-  box(4.4, 0.06, 8.6, 18.8, 0, -20.6, 0x74604c, { rot: [0, 0.75, 0] });
-  { const X = 30, A = -20, B = -10, h = 5.6, c = 0x787470; b.face([[X, 0, B], [X, 0, A], [X, h, A], [X, h, B]], { w: 10, h, seg: [5, 3], color: c, doubleSide: true }); b.poly([[X, h, B], [X, h, A], [X, h + 3, (A + B) / 2]], { color: c, doubleSide: true }); b.face([[X, 0, B], [X, h, B], [X + 9, h, B], [X + 9, 0, B]], { w: 9, h, color: c, doubleSide: true }); for (const s of [A, B]) { const m = (A + B) / 2, e = s + Math.sign(s - m) * 0.5; b.face([[X - 0.5, h - 0.3, e], [X + 9, h - 0.3, e], [X + 9, h + 3, m], [X - 0.5, h + 3, m]], { w: 9.5, h: 6, color: 0x4c4444, doubleSide: true }); } for (const z of [-17.4, -12.6]) for (const y of [1.1, 3.8]) { b.box({ size: [0.05, 1.45, 1.3], at: [X - 0.03, y, z], color: WHITE }); b.box({ size: [0.05, 1.25, 1.1], at: [X - 0.06, y + 0.1, z], color: 0x3c4860 }); } }
+  neighbours(p); well(p);
 }
 
 // ---- trees and bushes, each where the photograph has it
@@ -164,7 +163,7 @@ function plants(p) {
   { const [x, z] = [-27.3, 1.7], c = 0xa8a098, T = (P, r0, r1) => b.tube(P.map(([s, y, t = 0]) => [x + t, y, z - s]), (t) => lerp(r0, r1, t), { sides: 5, color: c, caps: false }); T([[-0.7, -0.1], [-1.7, 2.4], [-2.7, 4.8], [-2.9, 7.5], [-2.2, 11]], 0.3, 0.12); T([[0.2, -0.1], [0.8, 2.6], [1.9, 4.6], [3.9, 6.6], [6.6, 9], [8, 12]], 0.28, 0.08); T([[1.9, 4.6], [1.9, 7], [1.2, 10]], 0.16, 0.08); T([[-2.7, 4.8], [-4, 6.6], [-4.4, 9]], 0.13, 0.05); for (const [s, y, r, ry] of [[-3.6, 9.2, 2.6, 1.7], [-1.6, 11.6, 2.6, 1.9], [1.4, 9.8, 2.2, 1.6], [4.6, 11.8, 3, 2], [7.4, 10, 2.5, 1.7], [3.4, 8, 1.4, 0.9]]) blob(x, y, z - s, r, ry, 0xb8c494, { cards: 12, card: 1.7 }); } // the old one that grew in two directions
   // the apple tree
   const tx = 8.3, tz = -3.1, S = 1.3, across = [Math.cos(1.1), -Math.sin(1.1)], at = (s, y, t = 0) => [tx + (across[0] * s + Math.sin(1.1) * t) * S, y * S, tz + (across[1] * s + Math.cos(1.1) * t) * S];
-  for (const P of [[at(0, 0), at(-0.1, 0.7), at(-0.9, 1.4), at(-2, 1.9)], [at(-0.1, 0.65), at(0.6, 1.3), at(2, 1.7), at(3, 1.8)], [at(-0.1, 0.7), at(0.1, 1.7), at(0.3, 2.6)]]) b.tube(P, (t) => lerp(0.16, 0.06, t), { sides: 5, color: 0x6c5c50, caps: false });
+  for (const P of [[at(0, 0), at(-0.1, 0.7), at(-0.9, 1.4), at(-2, 1.9)], [at(-0.1, 0.65), at(0.6, 1.3), at(2, 1.7), at(3, 1.8)], [at(-0.1, 0.7), at(0.1, 1.7), at(0.3, 2.6)], [at(-0.05, 0.7), at(0.5, 1.1, 0.8), at(0.7, 1.7, 1.7)], [at(-0.1, 0.7), at(-0.5, 1.2, -0.7), at(-0.7, 1.9, -1.5)]]) b.tube(P, (t) => lerp(0.2, 0.07, t), { sides: 6, color: 0x6c5c50, caps: false });
   for (const [s, y, t, r, ry] of [[-2.1, 1.6, 0.1, 0.95, 0.75], [-1.4, 2.1, -0.4, 1.0, 0.8], [-1.1, 1.35, 0.5, 0.9, 0.7], [-0.3, 2.3, 0.1, 1.05, 0.8], [0.2, 1.65, 0.7, 1.0, 0.75], [0.8, 2.35, -0.3, 0.95, 0.75], [1.5, 1.95, 0.3, 1.05, 0.85], [2.4, 1.75, 0, 1.0, 0.75], [2.95, 1.45, 0.2, 0.75, 0.6]]) blob(...at(s, y, t), r * S, ry * S, s < 0 ? 0xb4c89c : 0xa8c08c, { cards: 13, card: 0.95 });
   for (let i = 0; i < Math.round(130 * lerp(0.4, 1, fine)); i++) { const x = lerp(2, 13, rand(i)), z = lerp(-6, 9, rand(i + 200) ** 1.4); if (x > PORCH.x || z > 0.5) b.quad({ size: [0.1, 0.07], at: [x, 0.02, z], rot: [-PI / 2, 0, rand(i + 50) * 6], color: i % 3 ? 0xe0c860 : 0xc89848 }); }
 }
@@ -176,7 +175,7 @@ const still = (o) => o.traverse((m) => { m.matrixAutoUpdate = false; m.updateMat
 /** The title picture: the whole house, from where the photograph was taken. */
 export function buildOutside() {
   const rig = new LightRig({ ambient: 0xffffff, fogColor: 0x18203a, fogNear: 34, fogFar: 190 }), p = plot(rig, [EYE[0], EYE[2]], 1), sky = new Shaper(rig), { b, tree, blob } = p;
-  ground(p); house(p); porch(p); yard(p); plants(p); front(p);
+  ground(p); yard(p); plants(p); front(p); settle(p); house(p); porch(p); entrance(p);
   for (const [px, py, d, w, c] of [[1545, 70, 64, 3, 0x88a07c], [1640, 165, 64, 3.6, 0xb09878], [1715, 205, 66, 3.6, 0xa89c78], [1775, 235, 86, 4, 0x98a47c], [1850, 262, 82, 5, 0x98ac84], [1905, 285, 80, 5, 0xa4ac84], [1965, 270, 78, 5, 0x8ca47c], [2030, 280, 74, 5, 0x98a87c]]) { const [x, h, z] = seen(px, py, d); tree(x, z, h, w, c, { from: 0.2, n: 5 }); }
   for (let i = 0; i < 12; i++) { const [x, , z] = seen(1700 + i * 34, 461, 90 + 3 * rand(i)); blob(x, 1.4, z, 2.8, 2 + rand(i), 0x8c9c74, { sides: 6, rings: 3, cards: 2, card: 2 }); } // the hedge beyond the field
   for (let i = 0; i < 12; i++) { const q = seen(1300 + i * 75, 238, 135), r = seen(1375 + i * 75, 238, 135); b.face([[q[0], 0, q[2]], [r[0], 0, r[2]], [r[0], q[1], r[2]], [q[0], q[1], q[2]]], { w: 1, h: 1, tex: 'tree_line', uvRect: [i * 0.5, 0, i * 0.5 + 0.5, 1], alphaTest: 0.5, color: 0xa8bca4 }); }
@@ -208,8 +207,10 @@ export function gardenView(kind = 'kitchen') {
   const road = kind === 'living';
   if (!views[kind]) {
     const rig = new LightRig({ ambient: 0xffffff, fogColor: 0x18203a, fogNear: 14, fogFar: 75 }), p = plot(rig, [-3, road ? -5 : 0], 0, road ? (x, z) => x > -2 || z < -8 : (x, z) => z > -3), sky = new Shaper(rig), C = DOME, R = 48, around = (a, r = R) => [C[0] + Math.sin(a) * r, C[1] + Math.cos(a) * r];
-    ground(p); porch(p); yard(p); plants(p); if (road) front(p);
-    for (let i = 0; i < 5; i++) p.tree(30 + 3 * rand(i), 15 - i * 5, 8 + 4 * rand(i + 5), 3.6, [0x8ca47c, 0xa8a878, 0x98ac84][i % 3], { from: 0.2, n: 3 }); // the far side of the lawn, which no photograph shows
+    ground(p); yard(p); plants(p); cottage(p); if (road) { front(p); ironwork(p); }
+    for (const [x, z, h, c] of [[25, 14.5, 15, 0xb0b87c], [28, 9.5, 17, 0x8ca47c], [27, 4.5, 14, 0xb8c484], [30.5, 0, 15, 0x98ac84], [21, 18.5, 14, 0x8ca47c], [23, 11.5, 11, 0x98ac74], [25, 6.5, 12, 0xa8b87c]]) p.tree(x, z, h, 3.4, c, { from: 0.3, n: 3 }); // the wood begins again behind the cottage
+    for (const [x, z, r, c] of [[23.5, 14, 2.2, 0xc8d084], [25, 11, 2.4, 0xa8bc7c], [24.5, 5.5, 2.3, 0xd0d088], [26.5, 2, 2.4, 0xa0b880], [21, 16.5, 2.2, 0xb0c084], [28, 7.5, 3.4, 0x90ac78]]) p.blob(x, r * 0.95, z, r, r * 1.15, c, { cards: 10, card: 1.5 }); // young birch and hazel under it
+    settle(p); porch(p); if (road) entrance(p);
     const [from, to] = road ? [-0.1, 5.1] : [-1.6, 2], n = 14, high = (a) => (a > 2.4 ? 3.6 : 7); // low beyond the fields
     for (let i = 0; i < n; i++) { const a = lerp(from, to, i / n), c = lerp(from, to, (i + 1) / n), [x0, z0] = around(c, R - 2), [x1, z1] = around(a, R - 2); p.b.face([[x0, 0, z0], [x1, 0, z1], [x1, high((a + c) / 2), z1], [x0, high((a + c) / 2), z0]], { w: 1, h: 1, doubleSide: true, tex: 'tree_line', uvRect: [i * 0.6, 0, i * 0.6 + 0.6, 1], alphaTest: 0.5, color: 0xa8bca4 }); }
     sky.surf(16, 6, (u, v) => { const e = 1.5 * v ** 1.5, [x, z] = around(lerp(to, from, u), R * Math.cos(e)); return [x, R * Math.sin(e) - 1, z]; }, { w: 1, h: 1, ...GLOW, doubleSide: true, color: (u, v) => SKY(v, u) });

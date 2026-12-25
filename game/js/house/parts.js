@@ -146,6 +146,7 @@ export function archway(b, arch, { color } = {}) {
 const SILL = 0.035, PANE_Z = -0.1, REVEAL = 0.12, WCASING = 0.07;
 
 export function windowOpening(def, side) {
+  if (def.deep) { const u = side === 'N' || side === 'S' ? def.pos[0] : def.pos[2], [w, h] = def.size; return { side, u0: u - w / 2, u1: u + w / 2, y0: def.pos[1] - h / 2, y1: def.pos[1] + h / 2 }; }
   const u = side === 'N' || side === 'S' ? def.pos[0] : def.pos[2], half = def.size[0] / 2 + WCASING - TUCK, h = def.size[1] / 2;
   return { side, u0: u - half, u1: u + half, y0: def.pos[1] - h - TUCK, y1: def.pos[1] + h + WCASING - TUCK };
 }
@@ -153,7 +154,23 @@ export function windowOpening(def, side) {
 /** Glazing: how many panes across and down. */
 const panes = ({ size: [W, H], view, panes: given }) => given ?? (view === 'frosted' ? [1, 1] : [Math.max(2, Math.round(W / 0.6)), H > 0.8 ? 2 : 1]);
 
+/** A small window at the far end of a thick wall: a white recess that narrows on the way out, and tiles where the sill is. */
+function deepWindow(b, matrix, { size: [W, H], deep: D }) {
+  const w = W / 2 + 0.004, h = H / 2 + 0.004, i = w - 0.049, t = h - 0.059, u = -h + 0.015, g = 0.036, o = { matrix, color: 0xf4f4f4 }, fade = (p, s, v) => 0.8 + 0.2 * v;
+  b.face([[-w, -h, 0], [-i, u, -D], [-i, t, -D], [-w, h, 0]], { w: D, h: H, ...o, shade: (p, s) => 0.72 + 0.2 * s }); b.face([[i, u, -D], [w, -h, 0], [w, h, 0], [i, t, -D]], { w: D, h: H, ...o, shade: (p, s) => 1 - 0.2 * s });
+  b.face([[-i, t, -D], [i, t, -D], [w, h, 0], [-w, h, 0]], { w: W, h: D, ...o, shade: fade });
+  b.face([[-w, -h, 0], [w, -h, 0], [i, u, -D], [-i, u, -D]], { w: W, h: D, matrix, color: 0xf4ece4, shade: fade }); // glazed tiles, dark joints
+  for (const x of [-0.31, 0.02, 0.34]) b.face([[x * W - 0.004, -h + 0.002, 0], [x * W + 0.004, -h + 0.002, 0], [x * W * 0.84 + 0.003, u + 0.002, -D], [x * W * 0.84 - 0.003, u + 0.002, -D]], { w: 0.01, h: D, matrix, color: 0x342c28 });
+  board(b, [-w, -h - 0.018, 0], [w, -h, 0.012], { faces: 'ZYyxX', matrix, color: 0xd0b890 });
+  for (const [m, z0, z1, c] of [[0, -D, -D + 0.02, 0.92], [g, -D - 0.02, -D + 0.008, 1]]) { // the frame, and the casement inside it
+    const x = i - m, y1 = t - m, y0 = u + m, q = { matrix, tex: 'plastic_white', color: 0xffffff, shade: () => c }; board(b, [-x, y1 - g, z0], [x, y1, z1], { faces: 'Zy', ...q }); board(b, [-x, y0, z0], [x, y0 + g, z1], { faces: 'ZY', ...q });
+    board(b, [-x, y0 + g, z0], [-x + g, y1 - g, z1], { along: 'y', faces: 'ZX', ...q }); board(b, [x - g, y0 + g, z0], [x, y1 - g, z1], { along: 'y', faces: 'Zx', ...q });
+  }
+  for (const s of [-1, 1]) b.box({ size: [0.012, 0.05, 0.014], at: [s * (i - g), u + 0.09, -D + 0.02], matrix, color: 0x9098a0 }); // catches
+}
+
 export function windowFrame(b, matrix, def, { color } = {}) {
+  if (def.deep) { deepWindow(b, matrix, def); return; }
   const [W, H] = def.size, w = W / 2, h = H / 2, o = { matrix, color };
   board(b, [w, -h, -REVEAL], [w + WCASING, h, 0.022], { along: 'y', faces: 'ZxX', ...o });
   board(b, [-w - WCASING, -h, -REVEAL], [-w, h, 0.022], { along: 'y', faces: 'ZxX', ...o });

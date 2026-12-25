@@ -17,6 +17,10 @@ export function roof_corrugated() { // grey fibre cement, with moss in it
   const r = rng('corrugated'), p = new Px(64, 64, 0x8c8a88, { wrap: true }), n = noise(r, 7), m = noise(r, 16);
   p.each((c, x, y) => { add(c, Math.sin((x / 8) * Math.PI * 2) * 34 + n(x / 64, y / 64) * 14 + (r() - 0.5) * 12); add(c, -26 * smooth(0.2, 0.7, m(x / 64, y / 64)), 1, 0.8, 1.1); }); return p.out({ colors: 14, dither: 0.5 });
 }
+export function timber_red() { // old boards under a red paint that is mostly iron
+  const r = rng('timberred'), p = new Px(64, 64, 0x983430, { wrap: true }), n = noise(r, 5), tone = Array.from({ length: 8 }, () => r.range(-10, 10));
+  p.each((c, x, y) => { const j = y >> 3, e = y % 8; add(c, tone[j] + n(x / 64, y / 64) * 8 + (r() - 0.5) * 10 - (e === 7 ? 52 : 0) + (e === 0 ? 9 : 0), 1, 0.42, 0.4); }); return p.out({ colors: 14, dither: 0.4 });
+}
 export function grass_lawn() {
   const r = rng('lawn'), p = new Px(64, 64, 0x55803a, { wrap: true }), n = noise(r, 5), m = noise(r, 13);
   p.each((c, x, y) => add(c, n(x / 64, y / 64) * 12 + m(x / 64, y / 64) * 10, 0.9, 1, 0.6)); for (let i = 0; i < 420; i++) { const x = r.range(0, 64), y = r.range(0, 64); p.rect(x, y, 1, r.pick([1, 2, 2]), r.pick([0x6c9848, 0x44682e, 0x7ca454, 0x3c5c2a]), 0.7); }

@@ -80,7 +80,11 @@ export class Game {
       if (object.userData.update) space.animated.push(object);
       if (p.light) { const light = space.rig.light(p.light); this.lights.set(k, { light, base: light.intensity, level: 1, prop: p.prop }); }
       const action = SPACE_ACTIONS[id]?.[p.id] ?? PROP_ACTIONS[p.id];
-      if (action) targets.push(this._target(k, object, action));
+      if (action) {
+        const t = this._target(k, object, action), b = LAYOUT[id].rooms.find((r) => r.id === this._roomOf(id, p.pos))?.bounds;
+        if (b) { t.center.x = THREE.MathUtils.clamp(t.center.x, b[0], b[1]); t.center.z = THREE.MathUtils.clamp(t.center.z, b[2], b[3]); } // what stands in a recess is reached through the wall's face
+        targets.push(t);
+      }
     }
     for (const d of space.doors) targets.push(this._target(`${id}/${d.id}`, d.object, { verb: 'Open', label: DOOR_LABELS[d.def.style], range: 1.7, run: (g) => g.goThrough(id, d.id) }, d.def.moving));
     for (const w of LAYOUT[id].windows) {

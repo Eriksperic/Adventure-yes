@@ -80,11 +80,11 @@ export function home_bath(rig) {
   const b = new Shaper(rig), w = 1.6, d = 0.72, h = 0.54, blue = 0xa4c4d0;
   b.quad({ size: [w, h - 0.03], at: [0, (h - 0.03) / 2, d / 2 - 0.01], seg: [4, 2], tex: 'tile_white', uv: 'tile' }); for (const s of [-1, 1]) b.quad({ size: [d, h - 0.03], at: [s * (w / 2 - 0.005), (h - 0.03) / 2, 0], rot: [0, (s * PI) / 2, 0], tex: 'tile_white', uv: 'tile' });
   b.basin({ outer: [w, d], inner: [w - 0.16, d - 0.16], innerPow: 4, sides: 18, at: [0, h, 0], rings: [[0.97, -0.06], [0.9, -0.34], [0.8, -0.38]], color: blue, bowl: { color: 0xb4d0d8 } }); box(b, w, 0.035, 0.012, 0, h - 0.035, d / 2 - 0.004, blue, { faces: 'ZyY' });
-  // mixer, hose, shower on its rail
-  const C = 0xb8bcbc, z = -d / 2 + 0.05; b.cylinder({ r: 0.02, h: 0.26, sides: 7, at: [0.13, 0.78, z], rot: [0, 0, PI / 2], caps: 'tb', color: C }); b.tube([[0, 0.77, z], [0, 0.73, z + 0.05], [0, 0.72, z + 0.13]], 0.013, { sides: 5, color: C });
-  b.tube([[0.1, 0.76, z], [0.22, 0.62, z + 0.03], [0.4, 0.7, z + 0.02], [0.38, 1.3, z], [0.33, 1.72, z + 0.03]], 0.008, { sides: 4, color: C }); b.tube([[0.33, 1.0, z - 0.03], [0.33, 1.95, z - 0.03]], 0.009, { sides: 5, color: C }); b.lathe([[0.012, 0], [0.04, 0.05], [0, 0.055]], { sides: 8, at: [0.33, 1.74, z + 0.02], rot: [2.2, 0, 0], color: C });
+  // mixer, hose, shower on its rail: on the short wall at the left end, clear of the window
+  const C = 0xb8bcbc, x = -w / 2 + 0.03; b.cylinder({ r: 0.02, h: 0.26, sides: 7, at: [x, 0.78, 0.13], rot: [-PI / 2, 0, 0], caps: 'tb', color: C }); b.tube([[x, 0.77, 0], [x + 0.05, 0.73, 0], [x + 0.15, 0.71, 0]], 0.013, { sides: 5, color: C });
+  b.tube([[x, 0.76, -0.1], [x + 0.03, 0.62, -0.2], [x + 0.02, 0.7, -0.29], [x, 1.3, -0.28], [x + 0.03, 1.72, -0.25]], 0.008, { sides: 4, color: C }); b.tube([[x - 0.02, 1.0, -0.25], [x - 0.02, 1.95, -0.25]], 0.009, { sides: 5, color: C }); b.lathe([[0.012, 0], [0.04, 0.05], [0, 0.055]], { sides: 8, at: [x + 0.03, 1.74, -0.25], rot: [0, 0, -2.2], color: C });
   // what stands on the edge
-  for (const [x, hh, c] of [[-0.7, 0.17, 0xd8d4c8], [-0.63, 0.14, 0x4c8c9c], [-0.56, 0.19, 0x7c9c4c]]) b.lathe([[0.024, 0], [0.026, hh * 0.75], [0.01, hh * 0.85, WHITE], [0, hh, WHITE]], { sides: 6, at: [x, h, -d / 2 + 0.04], color: c });
+  for (const [x, hh, c] of [[0.2, 0.17, 0xd8d4c8], [0.27, 0.14, 0x4c8c9c], [0.34, 0.19, 0x7c9c4c]]) b.lathe([[0.024, 0], [0.026, hh * 0.75], [0.01, hh * 0.85, WHITE], [0, hh, WHITE]], { sides: 6, at: [x, h, -d / 2 + 0.04], color: c });
   b.tube([[-w / 2, 2.0, d / 2 - 0.06], [w / 2, 2.0, d / 2 - 0.06]], 0.011, { sides: 5, color: C });
   drape(b, 0.4, 0.78, 0.28, 1.99, d / 2 - 0.06, { color: 0xe4e4dc, folds: 5, deep: 0.035 }); for (let i = 0; i < 5; i++) b.tube([[0.42 + i * 0.08, 0.32, d / 2 - 0.012], [0.44 + i * 0.076, 1.9, d / 2 - 0.028]], 0.005, { sides: 3, color: 0x5c605c });
   return end(b, 'home_bath', 0.12);
@@ -102,8 +102,18 @@ export function home_hooks(rig) {
   const b = new Shaper(rig); box(b, 0.5, 0.05, 0.015, 0, 0, 0.0075, WHITE); for (let i = 0; i < 4; i++) knob(b, -0.18 + i * 0.12, 0.025, 0.015, 0x9c9888, 0.012);
   drape(b, -0.24, -0.04, -0.78, 0.02, 0.055, { color: 0x24283c, folds: 2, deep: 0.022, tex: 'towel' }); drape(b, 0.0, 0.22, -0.6, 0.02, 0.05, { color: 0x4c545c, folds: 2, deep: 0.02, tex: 'towel' }); return end(b, 'home_hooks', 0);
 }
-/** Two strips of red tape across the pane. Nobody says why. */
-export function home_red_cross(rig) { const b = new Shaper(rig); for (const s of [-1, 1]) b.quad({ size: [0.5, 0.025], at: [0, 0, 0.004 + s * 0.002], rot: [0, 0, s * 0.72], color: 0xb42820, emissive: 0.25 }); return end(b, 'home_red_cross', 0); }
+/** On the sill of the bathroom window: a tub with something dark in it, cloth flowers in a clay pot, a glass for a candle, and a jar with a red lid. Behind the wall's face. */
+export function home_bath_sill(rig) {
+  const b = new Shaper(rig), z = -0.12, glass = { opacity: 0.45, transparent: true, emissive: 0.15 };
+  b.cylinder({ r: 0.034, h: 0.026, sides: 9, at: [-0.19, 0.004, z], color: 0x1c1a20 }); b.cylinder({ r: 0.04, rTop: 0.045, h: 0.05, sides: 9, at: [-0.19, 0.003, z], caps: '', color: 0xc0c8cc, doubleSide: true, ...glass });
+  b.lathe([[0.027, 0], [0.036, 0.052], [0.041, 0.052], [0.042, 0.064], [0.034, 0.064], [0.032, 0.056], [0, 0.056]], { sides: 10, at: [-0.07, 0.004, z], color: 0xb45c34 });
+  for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.03 + 0.05 * rand(i + 2), x = -0.07 + Math.sin(a) * r * 1.35, y = 0.115 + 0.07 * rand(i + 5), d = z + Math.cos(a) * r * 0.5, c = [0xd85c80, 0xe0c860, 0xd0587c, 0xf0ecdc, 0x8070c8][i % 5]; b.tube([[-0.07, 0.06, z], [x, y, d]], 0.003, { sides: 3, caps: false, color: 0x38502c });
+    for (let k = 0; k < 5; k++) { const t = (k / 5) * TAU + i, s = 0.024, p = (u, v) => [x + Math.cos(t + u) * v, y + Math.sin(t + u) * v, d + 0.008 * (i % 3) + v * 0.35]; b.face([p(0, 0.002), p(-0.5, s * 0.8), p(0, s * 1.25), p(0.5, s * 0.8)], { w: s, h: s, doubleSide: true, color: dim(c, 0.85 + 0.2 * rand(k + i)) }); } b.box({ size: [0.009, 0.009, 0.006], at: [x, y - 0.004, d + 0.012 + 0.008 * (i % 3)], color: 0x504028 }); }
+  for (let i = 0; i < 8; i++) { const a = i * 0.8, x = -0.07 + Math.sin(a) * 0.055, d = z + Math.cos(a) * 0.035; b.face([[-0.07, 0.066, z], [x - 0.018, 0.078, d], [x * 1.0 + Math.sin(a) * 0.025, 0.07 + 0.02 * rand(i), d], [x + 0.018, 0.092, d]], { w: 0.05, h: 0.05, doubleSide: true, color: dim(0x3c5c38, 0.8 + 0.4 * rand(i)) }); }
+  b.surf(12, 4, (u, v) => { const a = u * TAU, r = [0.022, 0.046, 0.05, 0.044, 0.036][Math.round(v * 4)], q = (Math.round(u * 12) + Math.round(v * 4)) % 2 ? 1 : 0.92; return [0.06 + Math.sin(a) * r * q, 0.004 + v * 0.072, z + Math.cos(a) * r * q]; }, { flat: true, doubleSide: true, color: 0xd0dce4, ...glass, opacity: 0.55, shade: (p, u, v) => 0.75 + 0.35 * rand(Math.floor(u * 12) + Math.floor(v * 4) * 13) });
+  b.lathe([[0.026, 0], [0.036, 0.02], [0.037, 0.055], [0.029, 0.076]], { sides: 10, at: [0.175, 0.004, z + 0.01], doubleSide: true, color: 0xc4d0d4, ...glass }); b.cylinder({ r: 0.034, h: 0.013, sides: 10, at: [0.175, 0.08, z + 0.01], caps: 'tb', color: 0xa02834 });
+  return end(b, 'home_bath_sill', 0);
+}
 
 // ---- living room ----------------------------------------------------------------------------------------------------
 

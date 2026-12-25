@@ -12,7 +12,7 @@ import { buildCellar, cellarFloor, cellarWalls } from './cellar.js';
 const OUTER = 0.6; // thickness of an outside wall's collider
 const RAIL = 2.2; // picture rail height in the hallways
 const TRIM = { main: 0xf4e8d8, bath: 0xf0f4ee, bed: 0xf4e6de, stairs: 0xc8bcc4, hall2: 0xc4c4dc, bed2: 0xd4d0e4, empty: 0xf8ecdc, old: 0xf0e6d0, old_living: 0xf2ece0, old_bath: 0xf0ece2, old_bedroom: 0xf0ebe0, old_small: 0xe8e4dc, old_cellar: 0x9a7c50 };
-const LINER = 0x4a3c38, isOutdoors = (w) => ['garden', 'porch', 'road'].includes(w.view);
+const LINER = 0x4a3c38, isOutdoors = (w) => ['garden', 'porch', 'road', 'steps'].includes(w.view);
 const isHall = (room) => room.id.startsWith('hall');
 
 /** An archway seen from one of its rooms: which wall it is in. */

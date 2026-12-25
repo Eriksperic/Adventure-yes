@@ -22,7 +22,7 @@ export const TEXTURE_METRES = {
   floor_tile_brown: 0.9, floor_chequer: 0.8, tile_white: 0.6, tile_flower: 0.45, border_scroll: 0.5, parquet: 1.2, plaster_pink: 0.9, wallpaper_leaf: 0.6, wallpaper_plain: 0.8, wallpaper_navy: 0.7,
   curtain_flowers: 0.8, curtain_fern: 0.8, blind_stars: 0.5, rug_runner: 1, rug_rag: 1, rug_flowers: 1, rug_shag: 0.5, window_forest: 1, cellar_floor: 1.2, cellar_wall: 1.2, door_cellar: 1, door_glass: 1, firewood: 1, wicker: 0.2, brick_fire: 0.3, blanket_grey: 0.5,
   spice_rack: 1, pantry_shelves: 1, poster_moto: 1, clock_green: 1,
-  brick_wall: 0.8, roof_tile: 1.1, roof_corrugated: 1.2, grass_lawn: 2.2, grass_field: 3, leaf_mass: 1.4, leaf_gold: 1.4, leaf_spray: 1, spray_gold: 1, tree_line: 1, // outside
+  brick_wall: 0.8, roof_tile: 1.1, roof_corrugated: 1.2, timber_red: 1.4, grass_lawn: 2.2, grass_field: 3, leaf_mass: 1.4, leaf_gold: 1.4, leaf_spray: 1, spray_gold: 1, tree_line: 1, // outside
   photo_0: 1, photo_1: 1, photo_2: 1, photo_3: 1, photo_4: 1, photo_blank: 1,
   photo_blank_0: 1, photo_blank_1: 1, photo_blank_2: 1, photo_blank_3: 1, photo_blank_4: 1, // photo_0..4 with nobody in them; photo_blank is photo_blank_1
 };
