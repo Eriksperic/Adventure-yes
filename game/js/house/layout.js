@@ -338,7 +338,7 @@ export const LAYOUT = {
       { between: ['old_living', 'old_dining'], axis: 'x', from: -0.15, to: 0, center: -2.25, width: 0.8, height: 1.75, sill: 1.2, square: true }, // a window from one room into the other
     ],
     windows: [
-      { room: 'old_living', pos: [-4.07, 1.5, -0.5], yaw: FACE.E, size: [1.4, 1.2], view: 'forest', panes: [2, 1], post: 0.1 },
+      { room: 'old_living', pos: [-4.07, 1.5, -0.5], yaw: FACE.E, size: [1.4, 1.2], view: 'road', panes: [2, 1], post: 0.1 },
       { room: 'old_dining', pos: [1.6, 1.46, -3.6], yaw: FACE.S, size: [1.24, 1.12], view: 'porch', panes: [2, 1], post: 0.12 },
       { room: 'old_dining', pos: [0.47, 1.47, -3.6], yaw: FACE.S, size: [0.5, 0.84], view: 'porch', panes: [1, 1], door: true }, // the glass in the porch door
     ],

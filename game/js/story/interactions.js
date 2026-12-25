@@ -218,6 +218,7 @@ export const WINDOW_ACTIONS = {
   night: { verb: 'Look', label: 'outside', range: 1.7, run: (g) => g.say('One light on, over there.') },
   garden: { verb: 'Look', label: 'outside', range: 1.7, run: (g) => g.notice('forest') },
   porch: { verb: 'Look', label: 'outside', range: 1.7, run: (g) => g.say('Three chairs. The apple tree. Nobody has swept.') },
+  road: { verb: 'Look', label: 'outside', range: 1.7, run: (g) => g.say('The road. Nobody drives on it at this hour.') },
   forest: { verb: 'Look', label: 'outside', range: 1.7, run: (g) => g.notice('forest') },
 };
 

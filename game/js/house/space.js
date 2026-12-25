@@ -12,7 +12,7 @@ import { buildCellar, cellarFloor, cellarWalls } from './cellar.js';
 const OUTER = 0.6; // thickness of an outside wall's collider
 const RAIL = 2.2; // picture rail height in the hallways
 const TRIM = { main: 0xf4e8d8, bath: 0xf0f4ee, bed: 0xf4e6de, stairs: 0xc8bcc4, hall2: 0xc4c4dc, bed2: 0xd4d0e4, empty: 0xf8ecdc, old: 0xf0e6d0, old_living: 0xf2ece0, old_bath: 0xf0ece2, old_bedroom: 0xf0ebe0, old_small: 0xe8e4dc, old_cellar: 0x9a7c50 };
-const LINER = 0x4a3c38, isOutdoors = (w) => w.view === 'garden' || w.view === 'porch';
+const LINER = 0x4a3c38, isOutdoors = (w) => ['garden', 'porch', 'road'].includes(w.view);
 const isHall = (room) => room.id.startsWith('hall');
 
 /** An archway seen from one of its rooms: which wall it is in. */
@@ -151,7 +151,7 @@ export function buildSpace(id) {
       if (beam) { roomGroup.add(beam); panes.push(beam); }
       openings.push(windowOpening(w, sideOf(w.yaw)));
       windowFrame(b, matrix, w, { color });
-      if (pane) { roomGroup.add(pane); panes.push(pane); } else if (!roomGroup.getObjectByName('garden')) roomGroup.add(gardenView()); // nothing painted: it is really out there
+      if (pane) { roomGroup.add(pane); panes.push(pane); }
       if (w.curtains) {
         const c = curtains(rig, matrix, w, { glow: w.view === 'day' ? 0.35 : 0.05 });
         curtainRod(b, matrix, w, { color: 0xb08a60 });
@@ -174,6 +174,10 @@ export function buildSpace(id) {
     for (const mesh of [...b.build().children]) roomGroup.add(mesh);
     group.add(roomGroup);
   }
+
+  // Nothing painted on those panes: it is really out there. Shown while a room with such a window is.
+  const lookouts = [...new Set(layout.windows.filter(isOutdoors).map((w) => w.room))], garden = lookouts.length ? gardenView(lookouts.includes('old_kitchen') ? 'kitchen' : 'living') : null;
+  if (garden) group.add(garden);
 
   // The sliding end of the hallway.
   const { stretch } = layout, bounds = layout.rooms.map((r) => [...r.bounds]);
@@ -225,6 +229,7 @@ export function buildSpace(id) {
       if (layout.winder) here = null; // a stairwell: everything is in sight of everything
       for (const id in roomGroups) roomGroups[id].visible = here === null;
       if (here !== null) look(x, z, here);
+      if (garden) garden.visible = lookouts.some((id) => roomGroups[id].visible);
     },
 
     /** 0 = dark outside, 1 = as laid out. Scales the window lights, the panes and the glow in the curtains. */

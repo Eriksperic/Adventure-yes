@@ -1,6 +1,6 @@
 // The garden at midnight, and the house standing in it. The title screen looks at it from outside; from the kitchen and the
 // dining room you look out into the same garden, so what is behind the glass is where it should be.
-// Everything is measured from two photographs. Here the long wall lies on z = 0 facing +Z, the gable with the porch on x = 0
+// Everything is measured from two photographs and one picture from the air. Here the long wall lies on z = 0 facing +Z, the gable with the porch on x = 0
 // facing +X, and y = 0 is the grass. There are no lamps: the moon is baked into the vertex colours.
 import * as THREE from 'three';
 import { Shaper, PI, TAU, lerp, smooth, rand, dim } from '../props/shapes.js';
@@ -16,11 +16,12 @@ const porchY = (x) => lerp(3.05, 2.4, x / PORCH.x);
 /** What pixel (px, py) of the photograph shows, if it is d metres away: [x, y, z]. */
 const seen = (px, py, d) => { const t = Math.atan((px - 1000) / FOCAL), a = YAW - t; return [EYE[0] - Math.sin(a) * d, EYE[1] + d * Math.cos(t) * Math.tan(PITCH + Math.atan((461.5 - py) / FOCAL)), EYE[2] - Math.cos(a) * d]; };
 
-/** One garden being built. `facing` is where it will be looked at from; `fine` 0..1 says how carefully. */
-function plot(rig, facing, fine) {
+/** One garden being built. `facing` is where it will be looked at from; `fine` 0..1 says how carefully; `keep` leaves out what cannot be seen. */
+function plot(rig, facing, fine, keep = () => true) {
   const b = new Shaper(rig), crowns = []; // crowns: [x, y, z, rx, ry], for shadows, and so that leaves know which way is out
   const box = (w, h, d, x, y, z, color, o = {}) => b.box({ size: [w, h, d], at: [x, y, z], color, ...o });
   const blob = (x, y, z, rx, ry, color, { gold = false, sides = 8, rings = 5, cards = 7, card = rx * 0.75 } = {}, i = crowns.length) => {
+    if (!keep(x, z)) return;
     crowns.push([x, y, z, rx, ry]); sides = Math.round(lerp(6, sides, fine)); rings = Math.round(lerp(4, rings, fine)); cards = Math.round(cards * lerp(0.6, 1, fine));
     const tex = gold ? 'leaf_gold' : 'leaf_mass', turn = Math.atan2(facing[0] - x, facing[1] - z);
     b.surf(sides, rings, (u, v) => { const a = u * TAU, t = (v - 0.5) * PI, k = 1 + 0.13 * Math.sin((u % 1) * TAU * 3 + i * 2.1 + v * 7) * Math.cos(t), c = Math.cos(t) * k; return [x + Math.sin(a) * c * rx, y + Math.sin(t) * ry * (0.95 + 0.1 * rand(i)), z + Math.cos(a) * c * rx]; }, { tex, color, w: rx * 5, h: ry * 3 });
@@ -28,21 +29,25 @@ function plot(rig, facing, fine) {
   };
   /** A tall tree: bare trunk below, leaves above. */
   const tree = (x, z, h, wide, color, { trunk = 0x6c645c, from = 0.42, n = 4, thick = 1 } = {}) => {
+    if (!keep(x, z)) return;
     const s = Math.abs(x * 7.3 + z * 3.1); b.tube([[x, -0.1, z], [x + 0.25 * Math.sin(s), h * 0.4, z], [x, h * 0.8, z]], (t) => lerp(0.24, 0.08, t) * (h / 14) * thick, { sides: 5, color: trunk, caps: false });
     for (let i = 0; i < n; i++) { const a = (i / n) * TAU + rand(s + i), r = i ? wide * 0.5 : 0; blob(x + Math.sin(a) * r, i ? h * lerp(from + 0.06, 0.74, rand(s + i * 3)) : h * 0.82, z + Math.cos(a) * r, wide * (i ? 0.6 : 0.55), h * (i ? 0.17 : 0.18), dim(color, 0.8 + 0.3 * rand(s + i)), { sides: 7, rings: 4, cards: 5, card: 2 }); }
   };
-  const spruce = (x, z, h, wide, color = 0x7c9c84) => { const n = fine > 0.5 ? 6 : 4; b.tube([[x, 0, z], [x, h * 0.3, z]], 0.12, { sides: 4, color: 0x4c4038 }); for (let i = 0; i < n; i++) { const y = h * (0.05 + (0.78 / (n - 1)) * i), r = wide * (1 - i / (n + 0.4)); b.lathe([[r, y], [r * 0.3, y + h * 0.2], [0, y + h * 0.215]], { sides: 7, at: [x, 0, z], phase: i, tex: 'leaf_mass', color: dim(color, 0.8 + 0.06 * i) }); } crowns.push([x, h * 0.35, z, wide * 0.6, h * 0.35]); };
-  return { rig, b, box, blob, tree, spruce, crowns, fine };
+  const spruce = (x, z, h, wide, color = 0x7c9c84) => { if (!keep(x, z)) return; const n = fine > 0.5 ? 6 : 4; b.tube([[x, 0, z], [x, h * 0.3, z]], 0.12, { sides: 4, color: 0x4c4038 }); for (let i = 0; i < n; i++) { const y = h * (0.05 + (0.78 / (n - 1)) * i), r = wide * (1 - i / (n + 0.4)); b.lathe([[r, y], [r * 0.3, y + h * 0.2], [0, y + h * 0.215]], { sides: 7, at: [x, 0, z], phase: i, tex: 'leaf_mass', color: dim(color, 0.8 + 0.06 * i) }); } crowns.push([x, h * 0.35, z, wide * 0.6, h * 0.35]); };
+  return { rig, b, box, blob, tree, spruce, crowns, fine, keep };
 }
 
+const DOME = [-4, -2]; // the middle of what the windows see
+const roadAt = (x) => -24.7 - 0.08 * x; // the near edge of the road
+
 // ---- the ground
-function ground({ b, fine }) {
+function ground({ b, fine, keep }) {
   const lines = (stops, last) => [...stops.flatMap(([from, to, step]) => Array.from({ length: Math.round((to - from) / step) }, (_, i) => from + i * step)), last], k = fine > 0.5 ? 1 : 2;
   const xs = lines([[-128, -48, 16], [-48, -16, 4], [-16, 12, k], [12, 44, 4]], 44), zs = lines([[-152, -56, 16], [-56, -16, 4], [-16, 16, k], [16, 40, 4]], 40), near = fine < 0.5;
   for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < zs.length; j++) {
     const [x0, x1, z0, z1] = [xs[i], xs[i + 1], zs[j], zs[j + 1]], x = (x0 + x1) / 2, z = (z0 + z1) / 2;
-    if (near && (Math.hypot(x + 4, z - 4) > 48 || (x < 0 && z < -2))) continue; // not to be seen from any window
-    const field = smooth(-15.5, -18, z + 0.05 * x) * smooth(-34, -22, x) > 0.5, under = smooth(12, 15, z + 0.12 * x) * smooth(16, 8, x);
+    if (near && (Math.hypot(x - DOME[0], z - DOME[1]) > 48 || !keep(x, z) || (x < 0 && z < -1 && z > -8))) continue; // not to be seen from any window
+    const field = z < roadAt(x) - 6, under = smooth(12, 15, z + 0.12 * x) * smooth(16, 8, x);
     b.face([[x0, 0, z1], [x1, 0, z1], [x1, 0, z0], [x0, 0, z0]], { w: x1 - x0, h: z1 - z0, tex: field ? 'grass_field' : 'grass_lawn', uvRect: [x0 / 2.2, -z1 / 2.2, x1 / 2.2, -z0 / 2.2], color: field ? 0xffffff : 0xe0e8c8, shade: (p) => (0.86 + 0.14 * Math.sin(p.x * 0.7 + Math.sin(p.z * 0.5) * 2)) * (1 - 0.6 * under) });
   }
 }
@@ -108,6 +113,32 @@ function yard({ b, box }) {
   b.surf(8, 1, (u, v) => [9.6 + v * 0.9, 0.12 + 0.05 * Math.sin(u * TAU * 4), 8.3 + u * 1.5], { color: 0xa8b0bc, w: 1, h: 1, doubleSide: true, flat: true }); // a sheet of tin
 }
 
+// ---- the side the living room and the front door are on: a path, fruit trees, the road, and then fields
+function front(p) {
+  const { b, box, blob, tree, fine } = p, strip = (from, to, wide, y, color, n, o = {}) => { // a flat band along the ground, wide on either side of the line
+    const dx = to[0] - from[0], dz = to[1] - from[1], l = Math.hypot(dx, dz), nx = (-dz / l) * wide, nz = (dx / l) * wide; b.face([[from[0] + nx, y, from[1] + nz], [to[0] + nx, y, to[1] + nz], [to[0] - nx, y, to[1] - nz], [from[0] - nx, y, from[1] - nz]], { w: l, h: wide * 2, seg: [n, 1], color, shade: (q) => 0.88 + 0.12 * Math.sin(q.x * 3.1 + q.z * 2.3), ...o });
+  };
+  const x0 = -44, x1 = 36, mid = (x) => roadAt(x) - 3; strip([x0, mid(x0)], [x1, mid(x1)], 3, 0.08, 0xa0989c, 20);
+  for (const e of [0.35, 5.65]) for (let x = x0; x < x1; x += 3) strip([x, roadAt(x) - e], [x + 1.4, roadAt(x + 1.4) - e], 0.07, 0.1, 0xe8e4e0, 1); // broken lines along both edges
+  strip([-7.4, -10.3], [-7.9, -24.2], 0.85, 0.05, 0xb89c90, 12); for (const s of [-1, 1]) strip([-7.4 + s * 0.95, -10.8], [-7.9 + s * 0.95, -24], 0.1, 0.07, 0x7c5c50, 10); // from the front door to the road
+  for (let i = 0; i < 9; i++) { const t = i / 8, x = lerp(-9.6, -19, t); b.box({ size: [i > 4 ? 0.6 : 1.35, 0.085, 1.2], at: [x, 0.01 + i * 0.006 + (i > 4 ? 0.05 * (i - 4) : 0), -10.4 + 3.2 * t * t], rot: [0, 0.35 * t, 0], color: 0xd0ccc0 }); } // pale stones round the corner, and a few steps
+  // the roof over the front door
+  { const y = 2.75, Q = [[-10.2, y, -10.5], [-6.7, y, -10.5], [-6.7, y + 0.42, -8.3], [-10.2, y + 0.42, -8.3]]; b.face([Q[1], Q[0], Q[3], Q[2]], { w: 3.5, h: 2.2, seg: [6, 4], tex: 'roof_tile' }); b.face(Q.map(([x, h, z]) => [x, h - 0.1, z]), { w: 1, h: 1, color: 0x7c746c }); for (const x of [-10.2, -6.7]) { b.box({ size: [0.05, 0.2, 2.25], at: [x, y + 0.05, -9.4], rot: [0.19, 0, 0], color: WHITE }); box(0.12, y - 0.05, 0.12, x + (x < -8 ? 0.15 : -0.15), 0, -10.3, WHITE); } box(3.4, 0.3, 2, -8.45, 0, -9.3, 0x9c9488); }
+  // old fruit trees, more branch than leaf
+  const fruit = (x, z, r, s) => { b.tube([[x, -0.1, z], [x + 0.15, 1.1, z]], 0.16, { sides: 5, color: 0x6c5c50, caps: false }); for (let i = 0; i < 6; i++) { const a = i * 1.047 + rand(s + i) * 0.6, k = r * (0.75 + 0.35 * rand(s + i * 3)), X = (t, d = 0) => [x + 0.15 + Math.sin(a + d) * k * t, z + Math.cos(a + d) * k * t], [ax, az] = X(0.45), [bx, bz] = X(1, 0.25), [cx, cz] = X(0.85, -0.45); b.tube([[x + 0.15, 1.0, z], [ax, 1.9, az], [bx, 2.5 + rand(s + i), bz]], (t) => lerp(0.09, 0.025, t), { sides: 4, color: 0x74645c, caps: false }); b.tube([[ax, 1.9, az], [cx, 3.0 + 0.6 * rand(i + s), cz]], 0.03, { sides: 3, color: 0x74645c, caps: false }); if (i % 2) blob(bx, 2.7 + rand(s + i), bz, 0.75, 0.45, 0x98a878, { sides: 6, rings: 3, cards: 6, card: 0.9 }); } };
+  fruit(-1.8, -20.5, 2.7, 3); fruit(-13.9, -19.2, 2.3, 14); tree(-24.8, -13.1, 8, 2.8, 0xb0bc9c, { n: 4, from: 0.25 });
+  for (const [x, z, r] of [[-5.8, -12.5, 0.7], [-9.6, -12.7, 0.65], [-13.2, -14, 0.4], [-15.8, -13.7, 0.4]]) { b.cylinder({ r, h: 0.09, sides: 9, at: [x, 0, z], color: 0x6c4c40 }); blob(x, 0.22, z, r * 0.7, 0.25, 0xa0a880, { sides: 6, rings: 3, cards: 3, card: 0.45 }); } // round flower beds
+  for (let i = 0; i < 7; i++) if (i !== 4) blob(-0.4 + i * 1.35, 0.7, -13.4 + 0.5 * Math.sin(i * 2), 0.95, 0.75 + 0.35 * rand(i + 4), 0x7c9874, { cards: 6, card: 0.9 }); // a hedge that lost one of its bushes
+  b.cylinder({ r: 0.62, h: 0.55, sides: 10, at: [2.7, 0, -6.8], color: 0x74746c }); b.cylinder({ r: 0.68, h: 0.07, sides: 10, at: [2.7, 0.55, -6.8], color: 0xb0b8b8 }); // something round with a lid
+  if (fine > 0.5) return; // the rest is out of the title picture
+  // towards the neighbours: something blue, a little shed, a vegetable patch, and the end of a big house
+  b.box({ size: [2.0, 0.7, 1.6], at: [12.5, 0, -7.4], rot: [0, 0.35, 0], taper: 0.85, color: 0x4c6cb0 });
+  { const m = Shaper.matrix([20.3, 0, -10.8], [0, 0.72, 0]); b.box({ size: [2.1, 2.1, 3.6], at: [0, 0, 0], matrix: m, color: 0x8c4c3c }); for (const s of [-1, 1]) { b.box({ size: [1.35, 0.07, 3.9], at: [s * 0.58, 2.32, 0], rot: [0, 0, -s * 0.5], matrix: m, color: 0x5c4c48 }); b.poly([[-1.05, 2.1, s * 1.8], [1.05, 2.1, s * 1.8], [0, 2.7, s * 1.8]], { matrix: m, color: 0x8c4c3c, doubleSide: true }); for (const k of [-1, 1]) b.box({ size: [1.35, 0.14, 0.05], at: [k * 0.58, 2.28, s * 1.96], rot: [0, 0, -k * 0.5], matrix: m, color: WHITE }); } b.box({ size: [0.8, 1.8, 0.04], at: [0, 0.05, 1.82], matrix: m, color: WHITE }); }
+  blob(14.8, 1.0, -12.3, 1.7, 1.2, 0x8c9474, { cards: 9, card: 1.1 }); blob(18.6, 0.7, -13.8, 1.1, 0.8, 0xa08c74, { cards: 6, card: 0.9 });
+  box(4.4, 0.06, 8.6, 18.8, 0, -20.6, 0x74604c, { rot: [0, 0.75, 0] });
+  { const X = 30, A = -20, B = -10, h = 5.6, c = 0x787470; b.face([[X, 0, B], [X, 0, A], [X, h, A], [X, h, B]], { w: 10, h, seg: [5, 3], color: c, doubleSide: true }); b.poly([[X, h, B], [X, h, A], [X, h + 3, (A + B) / 2]], { color: c, doubleSide: true }); b.face([[X, 0, B], [X, h, B], [X + 9, h, B], [X + 9, 0, B]], { w: 9, h, color: c, doubleSide: true }); for (const s of [A, B]) { const m = (A + B) / 2, e = s + Math.sign(s - m) * 0.5; b.face([[X - 0.5, h - 0.3, e], [X + 9, h - 0.3, e], [X + 9, h + 3, m], [X - 0.5, h + 3, m]], { w: 9.5, h: 6, color: 0x4c4444, doubleSide: true }); } for (const z of [-17.4, -12.6]) for (const y of [1.1, 3.8]) { b.box({ size: [0.05, 1.45, 1.3], at: [X - 0.03, y, z], color: WHITE }); b.box({ size: [0.05, 1.25, 1.1], at: [X - 0.06, y + 0.1, z], color: 0x3c4860 }); } }
+}
+
 // ---- trees and bushes, each where the photograph has it
 const BUSHES = [ // px, py, half width and half height in pixels, metres away, colour, gold?
   [345, 360, 105, 125, 21, 0xffe0a0, 1], [420, 470, 90, 85, 22, 0xfff0a8, 1], [150, 290, 50, 60, 25, 0xe8d8a0, 1], [690, 425, 38, 50, 24, 0xfff0a0, 1], [560, 215, 95, 75, 28, 0xffb090, 1], [720, 570, 75, 75, 22, 0xe0b088, 1], [40, 600, 70, 95, 17, 0xd8a078, 1],
@@ -117,7 +148,7 @@ const BUSHES = [ // px, py, half width and half height in pixels, metres away, c
 const EDGE = [[14, 20], [9, 22], [3, 21], [-3, 20], [-9, 19], [-15, 18], [-21, 16], [-27, 12], [-31, 6], [-33, 0], [-33, -6], [-32, -12], [-30, -17], [-28, -22]]; // where the forest starts
 function plants(p) {
   const { b, blob, tree, spruce, fine } = p;
-  for (const [px, py, w, h, d, color, gold] of BUSHES) { const [x, y, z] = seen(px, py, d), k = d / FOCAL; blob(x, y, z, w * k, h * k, color, { gold: !!gold, cards: 13, card: Math.min(1.5, 0.45 + w * k * 0.5) }); if (y > 2.5) b.tube([[x, 0, z], [x + 0.1, y, z]], 0.07, { sides: 4, color: 0x5c5048, caps: false }); }
+  for (const [px, py, w, h, d, color, gold] of BUSHES) { const [x, y, z] = seen(px, py, d), k = d / FOCAL; blob(x, y, z, w * k, h * k, color, { gold: !!gold, cards: 13, card: Math.min(1.5, 0.45 + w * k * 0.5) }); if (y > 2.5 && p.keep(x, z)) b.tube([[x, 0, z], [x + 0.1, y, z]], 0.07, { sides: 4, color: 0x5c5048, caps: false }); }
   for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.4; blob(-2.7 + Math.sin(a) * 1.0, 0.75 + 0.22 * (i % 3), 9.7 + Math.cos(a) * 0.95, 1.05, 0.62, 0x7ca484, { cards: 8, card: 0.9 }); } // a juniper, wider than it is high
   EDGE.forEach(([x, z], i) => {
     const h = lerp(20, 12, smooth(9, 13, i)) * (0.9 + 0.25 * rand(i + 3)), birch = i % 3 === 1;
@@ -145,9 +176,9 @@ const still = (o) => o.traverse((m) => { m.matrixAutoUpdate = false; m.updateMat
 /** The title picture: the whole house, from where the photograph was taken. */
 export function buildOutside() {
   const rig = new LightRig({ ambient: 0xffffff, fogColor: 0x18203a, fogNear: 34, fogFar: 190 }), p = plot(rig, [EYE[0], EYE[2]], 1), sky = new Shaper(rig), { b, tree, blob } = p;
-  ground(p); house(p); porch(p); yard(p); plants(p);
-  for (const [px, py, d, w, c] of [[1545, 70, 64, 3, 0x88a07c], [1640, 165, 64, 3.6, 0xb09878], [1715, 205, 66, 3.6, 0xa89c78], [1775, 235, 68, 3.4, 0x98a47c], [1850, 262, 82, 5, 0x98ac84], [1905, 285, 80, 5, 0xa4ac84], [1965, 270, 78, 5, 0x8ca47c], [2030, 280, 74, 5, 0x98a87c]]) { const [x, h, z] = seen(px, py, d); tree(x, z, h, w, c, { from: 0.2, n: 5 }); }
-  for (let i = 0; i < 12; i++) { const [x, , z] = seen(1700 + i * 34, 461, 72 + 3 * rand(i)); blob(x, 1.4, z, 2.8, 2 + rand(i), 0x8c9c74, { sides: 6, rings: 3, cards: 2, card: 2 }); } // the hedge beyond the field
+  ground(p); house(p); porch(p); yard(p); plants(p); front(p);
+  for (const [px, py, d, w, c] of [[1545, 70, 64, 3, 0x88a07c], [1640, 165, 64, 3.6, 0xb09878], [1715, 205, 66, 3.6, 0xa89c78], [1775, 235, 86, 4, 0x98a47c], [1850, 262, 82, 5, 0x98ac84], [1905, 285, 80, 5, 0xa4ac84], [1965, 270, 78, 5, 0x8ca47c], [2030, 280, 74, 5, 0x98a87c]]) { const [x, h, z] = seen(px, py, d); tree(x, z, h, w, c, { from: 0.2, n: 5 }); }
+  for (let i = 0; i < 12; i++) { const [x, , z] = seen(1700 + i * 34, 461, 90 + 3 * rand(i)); blob(x, 1.4, z, 2.8, 2 + rand(i), 0x8c9c74, { sides: 6, rings: 3, cards: 2, card: 2 }); } // the hedge beyond the field
   for (let i = 0; i < 12; i++) { const q = seen(1300 + i * 75, 238, 135), r = seen(1375 + i * 75, 238, 135); b.face([[q[0], 0, q[2]], [r[0], 0, r[2]], [r[0], q[1], r[2]], [q[0], q[1], q[2]]], { w: 1, h: 1, tex: 'tree_line', uvRect: [i * 0.5, 0, i * 0.5 + 0.5, 1], alphaTest: 0.5, color: 0xa8bca4 }); }
   const heaven = (a, y) => [EYE[0] - Math.sin(a) * 190, y, EYE[2] - Math.cos(a) * 190], span = 1.5;
   sky.surf(20, 9, (u, v) => heaven(YAW + span - u * span * 2, lerp(-6, 150, v ** 1.6)), { w: 1, h: 1, ...GLOW, color: (u, v) => SKY(v, u) });
@@ -167,23 +198,26 @@ export function buildOutside() {
 
 /** Indoors, x = 3.5 is the outside of the kitchen wall, z = -3.95 that of the dining room wall, and the floor is 45 cm above the grass. */
 const INDOORS = { x: 3.5, y: -0.45, z: -3.95 };
-let view = null;
+const views = {};
 /**
- * What the kitchen and the dining room look out on, in the coordinates of the rooms. Built once and shared; the camera sees
- * 60 m, so the sky hangs at 48. The moon stands on the other side of the house here, or everything facing you would be black.
+ * What you look out on, in the coordinates of the rooms: 'kitchen' (the lawn and the forest) or 'living' (the porch from the
+ * dining room, and the road from the living room). One for a whole space, so that two rooms never draw it twice. Each is built
+ * once. The camera sees 60 m, so the sky hangs at 48. The moon stands behind the house, or everything facing you would be black.
  */
-export function gardenView() {
-  if (!view) {
-    const rig = new LightRig({ ambient: 0xffffff, fogColor: 0x18203a, fogNear: 14, fogFar: 75 }), p = plot(rig, [-3, 0], 0), sky = new Shaper(rig), C = [-4, 4], R = 48, around = (a, r = R) => [C[0] + Math.sin(a) * r, C[1] + Math.cos(a) * r];
-    ground(p); porch(p); yard(p); plants(p);
-    for (let i = 0; i < 9; i++) p.tree(30 + 3 * rand(i), 14 - i * 5, 8 + 4 * rand(i + 5), 3.6, [0x8ca47c, 0xa8a878, 0x98ac84][i % 3], { from: 0.2, n: 3 }); // the far side of the lawn, which no photograph shows
-    const from = -1.6, to = 3.3, n = 14; for (let i = 0; i < n; i++) { const a = lerp(from, to, i / n), c = lerp(from, to, (i + 1) / n), [x0, z0] = around(c, R - 2), [x1, z1] = around(a, R - 2); p.b.face([[x0, 0, z0], [x1, 0, z1], [x1, 7, z1], [x0, 7, z0]], { w: 1, h: 1, doubleSide: true, tex: 'tree_line', uvRect: [i * 0.6, 0, i * 0.6 + 0.6, 1], alphaTest: 0.5, color: 0xa8bca4 }); }
+export function gardenView(kind = 'kitchen') {
+  const road = kind === 'living';
+  if (!views[kind]) {
+    const rig = new LightRig({ ambient: 0xffffff, fogColor: 0x18203a, fogNear: 14, fogFar: 75 }), p = plot(rig, [-3, road ? -5 : 0], 0, road ? (x, z) => x > -2 || z < -8 : (x, z) => z > -3), sky = new Shaper(rig), C = DOME, R = 48, around = (a, r = R) => [C[0] + Math.sin(a) * r, C[1] + Math.cos(a) * r];
+    ground(p); porch(p); yard(p); plants(p); if (road) front(p);
+    for (let i = 0; i < 5; i++) p.tree(30 + 3 * rand(i), 15 - i * 5, 8 + 4 * rand(i + 5), 3.6, [0x8ca47c, 0xa8a878, 0x98ac84][i % 3], { from: 0.2, n: 3 }); // the far side of the lawn, which no photograph shows
+    const [from, to] = road ? [-0.1, 5.1] : [-1.6, 2], n = 14, high = (a) => (a > 2.4 ? 3.6 : 7); // low beyond the fields
+    for (let i = 0; i < n; i++) { const a = lerp(from, to, i / n), c = lerp(from, to, (i + 1) / n), [x0, z0] = around(c, R - 2), [x1, z1] = around(a, R - 2); p.b.face([[x0, 0, z0], [x1, 0, z1], [x1, high((a + c) / 2), z1], [x0, high((a + c) / 2), z0]], { w: 1, h: 1, doubleSide: true, tex: 'tree_line', uvRect: [i * 0.6, 0, i * 0.6 + 0.6, 1], alphaTest: 0.5, color: 0xa8bca4 }); }
     sky.surf(16, 6, (u, v) => { const e = 1.5 * v ** 1.5, [x, z] = around(lerp(to, from, u), R * Math.cos(e)); return [x, R * Math.sin(e) - 1, z]; }, { w: 1, h: 1, ...GLOW, doubleSide: true, color: (u, v) => SKY(v, u) });
     for (let i = 0; i < 90; i++) { const a = lerp(from, to, rand(i)), e = 0.13 + 0.7 * rand(i + 300) ** 1.5, [x, z] = around(a, (R - 1) * Math.cos(e)), s = 0.12 + 0.12 * rand(i + 9) ** 4; sky.quad({ size: [s, s], at: [x, (R - 1) * Math.sin(e), z], rot: [0, a + PI, 0], ...GLOW, color: dim(0xe8ecff, 0.4 + 0.6 * rand(i + 40)) }); }
-    const land = p.b.build(); moonlight(land, p.crowns, { moon: [-0.3, 0.8, -0.42], light: [0.6, 0.8, 1.15], night: [0.13, 0.175, 0.31] });
-    view = [...sky.build().children, ...land.children];
+    const land = p.b.build(); moonlight(land, p.crowns, { moon: road ? [-0.25, 0.8, 0.4] : [-0.3, 0.8, -0.42], light: [0.6, 0.8, 1.15], night: [0.13, 0.175, 0.31] });
+    views[kind] = [...sky.build().children, ...land.children];
   }
-  const g = new THREE.Group(); g.name = 'garden'; for (const m of view) { const c = new THREE.Mesh(m.geometry, m.material); c.userData.tex = m.userData.tex; g.add(c); }
+  const g = new THREE.Group(); g.name = 'garden'; for (const m of views[kind]) { const c = new THREE.Mesh(m.geometry, m.material); c.userData.tex = m.userData.tex; g.add(c); }
   g.position.set(INDOORS.x, INDOORS.y, INDOORS.z); g.rotation.y = PI / 2; still(g); return g; // +Z out there is +X in here
 }
 
@@ -210,7 +244,8 @@ function moonlight(group, crowns, { moon, light, night }) {
         near.length = 0; for (const c of crowns) { const u = c[0] - p.x, v = c[1] - p.y, w = c[2] - p.z, t = Math.max(0, Math.min(9, u * M.x + v * M.y + w * M.z)), q = Math.max(c[3], c[4]); if ((u - t * M.x) ** 2 + (v - t * M.y) ** 2 + (w - t * M.z) ** 2 < q * q) near.push(c); }
         const byHouse = p.x < 10 && p.x > -L - 8 && p.z < 9 && p.z > -W - 8; if (near.length || byHouse) for (let s = leaves ? 0.7 : 0.12; s < 9 && open > 0.02; s += s < 1 ? 0.12 : 0.35) open -= shut(p.x + n.x * 0.05 + M.x * s, p.y + n.y * 0.05 + M.y * s, p.z + n.z * 0.05 + M.z * s, near);
       }
-      const lit = face * Math.max(0, open), under = 0.72 + 0.28 * n.y, low = leaves ? 0.7 + 0.3 * smooth(0, 3, p.y) : 1;
+      const lit = m.userData.tex === 'tree_line' ? 0.12 : face * Math.max(0, open), // so far off that it is all one
+        under = 0.72 + 0.28 * n.y, low = leaves ? 0.7 + 0.3 * smooth(0, 3, p.y) : 1;
       C.setXYZ(i, C.getX(i) * (night[0] * under + light[0] * lit) * low, C.getY(i) * (night[1] * under + light[1] * lit) * low, C.getZ(i) * (night[2] * under + light[2] * lit) * low);
     }
   }
