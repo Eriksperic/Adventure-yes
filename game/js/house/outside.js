@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { Shaper, PI, TAU, lerp, smooth, rand, dim } from '../props/shapes.js';
 import { LightRig } from '../ps1/material.js';
-import { cottage, entrance, groundY, ironwork, leaningTree, neighbours, stone, well } from './outbuildings.js';
+import { cottage, entrance, groundY, ironwork, leaningTree, neighbours, stone, well, pearTree, engine, playhouse } from './outbuildings.js';
 
 const EYE = [26.9, 6.6, 10.25], YAW = 1.46, PITCH = -0.122, FOCAL = 1756, WIDE = 59.3; // the photograph is 2000 x 923; WIDE is degrees across
 const L = 13.65, W = 8.25, EAVE = 3.17, RIDGE = 5.0, OUT = 0.47, SIDE = 0.37, MID = -W / 2;
@@ -135,7 +135,7 @@ function front(p) {
   for (const [x, z, r] of [[-13.2, -14, 0.4], [-15.8, -13.7, 0.4]]) { b.cylinder({ r, h: 0.09, sides: 9, at: [x, 0, z], color: 0x6c4c40 }); blob(x, 0.22, z, r * 0.7, 0.25, 0xa0a880, { sides: 6, rings: 3, cards: 3, card: 0.45 }); } // round flower beds
   for (let i = 0; i < 7; i++) if (i !== 4) blob(-0.4 + i * 1.35, 0.7, -13.4 + 0.5 * Math.sin(i * 2), 0.95, 0.75 + 0.35 * rand(i + 4), 0x7c9874, { cards: 6, card: 0.9 }); // a hedge that lost one of its bushes
   if (fine > 0.5) return; // the rest is out of the title picture
-  neighbours(p); well(p);
+  neighbours(p); well(p); pearTree(p); engine(p); playhouse(p);
 }
 
 // ---- trees and bushes, each where the photograph has it

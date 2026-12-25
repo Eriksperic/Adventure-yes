@@ -155,14 +155,12 @@ export function door_old() {
   return p.out({ colors: 16, dither: 0.6 });
 }
 
-/** The front door, seen from inside: pine, four dark panes, panels under them. */
+/** The front door, seen from inside: pale scrubbed pine, a window of four panes, one low panel and one tall. */
 export function door_pine() {
-  const src = boards('olddoorpine', 4, 0xd0a064, { gap: 0xc09050, knots: 5, spread: 4 }), p = new Px(64, 128, 0), D = 0x7c5226, L = 0xf4d8a0;
+  const src = boards('olddoorpine', 4, 0xc8b494, { gap: 0xb09874, knots: 4, spread: 4 }), p = new Px(64, 128, 0), D = 0x84694a, L = 0xece0c8;
   p.each((c, x, y) => { const i = ((y | 0) * 128 + ((x * 2) | 0)) * 4; c[0] = src.d[i]; c[1] = src.d[i + 1]; c[2] = src.d[i + 2]; });
-  for (const x of [9, 34]) {
-    for (const y of [12, 30]) p.rect(x, y, 21, 16, (u, v) => (((u * 5 + v * 3) | 0) % 11 < 2 ? 0x34404c : 0x1c242c)).rect(x + 2, y + 2, 5, 1, 0x5c6c78).frame(x - 1, y - 1, 23, 18, D, 0.8);
-    for (const [y, h] of [[52, 11], [68, 35], [109, 12]]) p.frame(x, y, 21, h, D, 0.7).rect(x + 1, y + h, 20, 1, L, 0.7).rect(x + 21, y + 1, 1, h, L, 0.6).frame(x + 3, y + 3, 15, h - 6, D, 0.35);
-  }
+  p.rect(9, 13, 46, 37, D, 0.6).rect(10, 14, 44, 35, 0xd8ccb4); for (const x of [11, 33]) for (const y of [15, 32]) p.rect(x, y, 20, 16, (u, v) => (((u * 5 + v * 3) | 0) % 11 < 2 ? 0x34404c : 0x1c242c)).rect(x + 2, y + 2, 5, 1, 0x5c6c78);
+  for (const [y, h] of [[58, 16], [80, 40]]) p.frame(9, y, 46, h, D, 0.65).rect(10, y + h, 45, 1, L, 0.7).rect(55, y + 1, 1, h, L, 0.6).frame(12, y + 3, 40, h - 6, D, 0.3);
   p.rect(0, 0, 1, 128, L, 0.5).rect(63, 0, 1, 128, D, 0.7);
   return p.out({ colors: 20, dither: 0.5 });
 }

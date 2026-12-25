@@ -361,13 +361,6 @@ export function old_doormat(rig) {
   const b = new Shaper(rig); b.quad({ size: [0.95, 0.62], at: [0, 0.007, 0], rot: [-PI / 2, 0, 0], seg: [3, 2], color: 0x34383a, shade: (p) => 0.9 + 0.2 * Math.sin(p.x * 60) }); return finish(b.done({ name: 'old_doormat' }));
 }
 
-/** A soft bag left where everyone has to step over it. */
-export function old_bag(rig) {
-  const b = new Shaper(rig);
-  b.lathe([[0.13, 0], [0.17, 0.07], [0.16, 0.15]], { sides: 10, sz: 0.75, color: 0x1c1c22 }); b.lathe([[0.165, 0.14], [0.17, 0.18], [0.12, 0.24], [0, 0.26]], { sides: 10, sz: 0.75, color: 0x9c8488 });
-  b.tube([[-0.1, 0.17, 0.12], [-0.09, 0.3, 0.1], [0.02, 0.35, 0.08], [0.1, 0.28, 0.1], [0.1, 0.17, 0.12]], 0.01, { sides: 4, color: 0x24222a });
-  return finish(b.done({ ground: 0.1, name: 'old_bag' }));
-}
 
 /** Pine cabinet, or a low chest with a lid. */
 export function old_cabinet(rig, { size = [0.55, 0.93, 0.27], chest = false } = {}) {

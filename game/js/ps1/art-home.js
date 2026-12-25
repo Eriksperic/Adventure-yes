@@ -24,10 +24,9 @@ export function tile_white() {
   p.each((c, x, y) => { add(c, tone[(y >> 4) * 4 + (x >> 4)] + (15 - (y % 16)) * 0.5); if (x % 16 < 1 || y % 16 < 1) { c[0] = 176; c[1] = 170; c[2] = 156; } else if (x % 16 < 2 || y % 16 < 2) add(c, 8); });
   return p.out({ colors: 10, dither: 0.4 });
 }
-export function tile_flower() { // the one row that has something on it
-  const p = new Px(48, 16, 0x4c3020, { wrap: true });
-  for (let i = 0; i < 3; i++) { const x = i * 16 + 8.5; for (let k = 0; k < 4; k++) { const a = (k / 4) * TAU + 0.785; p.ellipse(x + Math.cos(a) * 3.6, 8 + Math.sin(a) * 3.6, 2.6, 1.5, 0xc89868, 1, a); } p.ellipse(x, 8, 1.6, 1.6, 0xe8d0a0).rect(i * 16, 0, 1, 16, 0xa89c84); }
-  p.rect(0, 0, 48, 1, 0xa89c84).rect(0, 15, 48, 1, 0xa89c84);
+export function tile_brown_row() { // the one row where every other tile is dark
+  const r = rng('brownrow'), p = new Px(32, 16, 0xe8e4d8, { wrap: true }), n = noise(r, 8);
+  p.each((c, x, y) => { if (x >= 16) { c[0] = 58; c[1] = 30; c[2] = 26; add(c, n(x / 32, y / 16) * 9 + (y < 4 ? 8 : 0)); } else add(c, (15 - y) * 0.5); if (x % 16 < 1 || y < 1) { c[0] = 176; c[1] = 170; c[2] = 156; } });
   return p.out({ colors: 10, dither: 0.3 });
 }
 export function border_scroll() {
@@ -122,6 +121,7 @@ export function curtain_flowers() {
     const c = C[i % 6]; p.limb(x, y, 0.5, x + 2, y + s * 1.7, 0.5, 0x5c5844);
     if (i % 3 === 2) { for (let k = 0; k < 9; k++) { const a = (k / 9) * TAU; p.limb(x, y, 0.7, x + Math.cos(a) * s * 0.8, y + Math.sin(a) * s * 0.8, 0.9, c); } } else { p.ellipse(x, y, s * 0.75, s * 0.7, c).ellipse(x, y, s * 0.45, s * 0.42, 0xd8c0a0, 0.55).ellipse(x, y, s * 0.2, s * 0.2, c); }
   });
+  [[18, 6, 4], [34, 12, 4], [54, 12, 4], [6, 26, 4], [25, 31, 4], [47, 25, 5], [15, 48, 4], [37, 43, 4], [60, 42, 5], [26, 56, 4], [48, 60, 4], [4, 54, 4]].forEach(([x, y, s], i) => { const c = C[(i * 5 + 2) % 6]; if (i % 2) { for (let k = 0; k < 7; k++) { const a = (k / 7) * TAU; p.limb(x, y, 0.5, x + Math.cos(a) * s * 0.9, y + Math.sin(a) * s * 0.9, 0.8, c); } } else p.ellipse(x, y, s * 0.8, s * 0.65, c).ellipse(x, y, s * 0.35, s * 0.3, 0xd8c0a0, 0.6); });
   return p.out({ colors: 16, dither: 0.4 });
 }
 export function curtain_fern() {

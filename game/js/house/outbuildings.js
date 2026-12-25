@@ -59,16 +59,54 @@ export function stone(b, x, z, r, h, k, color) {
   b.surf(7, 3, (u, v) => { const a = u * TAU, t = (v * PI) / 2, q = 1 + 0.2 * Math.sin((u % 1) * TAU * 2 + k) + 0.16 * Math.sin((u % 1) * TAU * 3 + v * 7 + k); return [x + Math.sin(a) * Math.cos(t) * r * q, Math.sin(t) * h - 0.05, z + Math.cos(a) * Math.cos(t) * r * q * 0.85]; }, { color, w: 1, h: 1, flat: true });
 }
 
-/** The well: somebody painted it blue. Planks round it, and a lid in two halves. */
+/** The well: a low block of concrete with a lid somebody painted blue, a hatch in the lid, and a padlock on the hatch. */
 export function well({ b }) {
-  const m = Shaper.matrix([12.6, 0, -7.3], [0, 0.72, 0]), w = 1.9, d = 1.6, h = 0.72;
-  b.box({ size: [w - 0.04, h, d - 0.04], at: [0, 0, 0], faces: 'xXzZ', matrix: m, color: 0x2c4890 });
-  for (let i = 0; i < 8; i++) for (const s of [-1, 1]) b.box({ size: [w / 8 - 0.03, h + 0.01, 0.04], at: [-w / 2 + (w * (i + 0.5)) / 8, 0, (s * d) / 2], faces: 'xXzZY', matrix: m, color: dim(0x5078c8, 0.85 + 0.2 * rand(i + s * 3)) });
-  for (let i = 0; i < 7; i++) for (const s of [-1, 1]) b.box({ size: [0.04, h + 0.01, d / 7 - 0.03], at: [(s * w) / 2, 0, -d / 2 + (d * (i + 0.5)) / 7], faces: 'xXzZY', matrix: m, color: dim(0x5078c8, 0.85 + 0.2 * rand(i + s * 5)) });
-  for (const s of [-1, 1]) { b.box({ size: [w / 2 + 0.12, 0.06, d + 0.22], at: [s * (w / 4 + 0.02), h + 0.12, 0], rot: [0, 0, -s * 0.22], matrix: m, color: s > 0 ? 0x5c88d4 : 0x5480cc }); b.box({ size: [0.07, 0.05, 0.4], at: [s * 0.55, h + 0.14, 0], rot: [0, 0, -s * 0.22], matrix: m, color: 0x282c38 }); }
+  const m = Shaper.matrix([12.6, 0, -7.25], [0, -2.94, 0]), at = (x, y, z) => m.clone().multiply(Shaper.matrix([x, y, z])), LID = 0x5c84d0, RIM = 0x34549c, IRON = 0x20283c;
+  b.box({ size: [1.6, 0.44, 1.88], at: [0, -0.05, 0], faces: 'xXzZ', matrix: m, color: 0x90a4c0, seg: 0.5, shade: (p) => 0.78 + 0.5 * Math.max(0, p.y) + 0.07 * Math.sin(p.x * 9 + p.z * 7) });
+  b.box({ size: [1.68, 0.075, 1.96], at: [0, 0.39, 0], faces: 'xXzZy', matrix: m, color: RIM }); b.quad({ size: [1.68, 1.96], at: [0, 0.465, 0], rot: [-PI / 2, 0, 0], seg: [3, 3], matrix: m, color: LID, shade: (p) => 0.94 + 0.08 * Math.sin(p.x * 5 + p.z * 3) });
+  const h = at(-0.14, 0.465, -0.11); b.box({ size: [0.78, 0.012, 0.7], matrix: h, color: IRON, faces: 'xXzZY' }); b.box({ size: [0.73, 0.022, 0.65], matrix: h, color: 0x6c94dc, faces: 'xXzZY' });
+  for (const x of [-0.22, 0.22]) b.box({ size: [0.05, 0.05, 0.13], at: [x, 0, 0.34], matrix: h, color: IRON, faces: 'xXzZY' }); b.box({ size: [0.04, 0.05, 0.12], at: [0, 0, -0.34], matrix: h, color: IRON, faces: 'xXzZY' }); b.box({ size: [0.05, 0.04, 0.035], at: [0.04, 0.02, -0.36], matrix: h, color: 0xb89c58, faces: 'xXzZY' });
+  b.box({ size: [0.09, 0.12, 0.07], at: [-0.6, 0.465, -0.72], matrix: m, color: IRON, faces: 'xXzZY' }); b.tube([[-0.6, 0.58, -0.72], [-0.6, 0.78, -0.72], [-0.56, 0.84, -0.72], [-0.44, 0.84, -0.72]], 0.02, { sides: 4, matrix: m, color: IRON }); // the pipe it breathes through
+  b.tube([[0.5, 0.46, -0.02], [0.5, 0.72, -0.02]], 0.012, { sides: 3, matrix: m, color: IRON }); b.tube([[0.42, 0.72, -0.02], [0.58, 0.72, -0.02]], 0.014, { sides: 3, matrix: m, color: IRON });
+  b.cylinder({ r: 0.12, rTop: 0.1, h: 0.24, sides: 7, at: [1.05, 0, 0.7], matrix: m, color: 0x347c74 }); b.tube([[1.15, 0.05, 0.72], [1.34, 0.28, 0.76]], 0.02, { sides: 3, matrix: m, color: 0x347c74 }); // a watering can
 }
 
-/** The big red house next door, its grey roof bent once on the way up; its shed; and a smaller building by the road. */
+/** The pear tree between the well and the playhouse: it forks low down, has been sawn at more than once, and is grey with lichen. */
+export function pearTree({ b, blob }) {
+  const X = 14.75, Z = -8.4, at = (x, y, z) => [X + x, y, Z + z], bark = 0x746c64, pale = 0xa4a49c, T = (P, r0, r1, sides = 5, color = bark) => b.tube(P, (t) => lerp(r0, r1, t), { sides, color, caps: false });
+  T([at(0, -0.1, 0), at(0.03, 0.5, 0.02), at(0.02, 1.15, 0)], 0.3, 0.23, 7);
+  T([at(0, 1.05, 0), at(-0.3, 1.9, -0.25), at(-0.55, 2.7, -0.45), at(-1.2, 3.25, -0.7), at(-2.1, 3.3, -0.9)], 0.18, 0.06, 6); T([at(0.02, 1.0, 0), at(0.3, 1.9, 0.3), at(0.5, 2.7, 0.55), at(1.1, 3.35, 0.9), at(1.9, 3.6, 1.0)], 0.17, 0.06, 6);
+  T([at(-0.5, 2.6, -0.4), at(-0.2, 3.5, -0.9), at(0.3, 4.2, -1.1)], 0.09, 0.03, 4, pale); T([at(-0.35, 2.0, -0.28), at(-1.1, 2.1, 0.3), at(-1.9, 1.75, 0.7)], 0.08, 0.025, 4, pale); T([at(0.4, 2.4, 0.45), at(1.0, 2.3, -0.4), at(1.8, 2.0, -0.7)], 0.08, 0.025, 4, pale); T([at(0.9, 3.15, 0.8), at(0.7, 4.0, 1.1), at(0.2, 4.5, 1.0)], 0.07, 0.025, 4, pale);
+  [[-2.0, 3.35, -0.9], [0.3, 4.2, -1.0], [-1.7, 1.95, 0.6], [1.7, 2.15, -0.65], [0.3, 4.4, 1.0], [1.8, 3.7, 1.0]].forEach(([x, y, z], i) => { const n = 5; for (let k = 0; k < n; k++) b.quad({ size: [0.95, 0.8], at: at(x + (rand(i * 7 + k) - 0.5) * 0.9, y + (rand(i * 5 + k + 2) - 0.5) * 0.5, z + (rand(i * 3 + k + 9) - 0.5) * 0.9), rot: [0, k * 1.26 + i, 0.3 * k], tex: 'leaf_spray', uv: 'fit', alphaTest: 0.5, doubleSide: true, color: k % 3 ? 0xb4cc7c : 0xf0ece0 }); });
+}
+
+/** An engine that once ran something, bolted down in the grass under its own little roof of rusty sheet. */
+export function engine({ b }) {
+  const m = Shaper.matrix([16.6, 0, -7.2], [0, 0.75, 0]), R = 0x744430, IRON = 0x4c342c; b.cylinder({ r: 1.0, h: 0.03, sides: 9, at: [16.6, 0, -7.2], color: 0x74684c });
+  for (const s of [-1, 1]) { for (const z of [-0.5, 0.5]) b.box({ size: [0.05, 0.86, 0.05], at: [s * 0.36, 0, z], faces: 'xXzZ', matrix: m, color: IRON }); const F = [[s * 0.62, 0.8, 0.72], [s * 0.62, 0.8, -0.72], [0, 1.04, -0.72], [0, 1.04, 0.72]]; b.face(s > 0 ? F : [F[1], F[0], F[3], F[2]], { w: 1.4, h: 0.7, seg: [4, 2], matrix: m, doubleSide: true, color: s > 0 ? 0x9c6048 : 0x7c7c60, shade: (p) => 0.88 + 0.16 * Math.sin(p.x * 11 + p.z * 5) }); }
+  b.box({ size: [0.05, 0.05, 1.5], at: [0.1, 1.04, 0], rot: [0, 0.3, 0], matrix: m, faces: 'xXzZY', color: R }); b.box({ size: [0.05, 0.05, 1.3], at: [-0.12, 1.03, 0], rot: [0, -0.35, 0], matrix: m, faces: 'xXzZY', color: IRON });
+  b.box({ size: [0.34, 0.4, 0.4], at: [0.05, 0, 0.18], matrix: m, faces: 'xXzZY', color: IRON }); b.cylinder({ r: 0.17, h: 0.3, sides: 8, at: [0.05, 0.52, 0.02], rot: [PI / 2, 0, 0], caps: 'tb', matrix: m, color: R });
+  const ring = (r, z, k) => { b.tube(Array.from({ length: 11 }, (_, i) => { const a = (i / 10) * TAU; return [Math.cos(a) * r, 0.42 + Math.sin(a) * r, z]; }), 0.028, { sides: 4, caps: false, matrix: m, color: k }); for (let i = 0; i < 3; i++) { const a = i * 1.05 + 0.3; b.tube([[Math.cos(a) * r, 0.42 + Math.sin(a) * r, z], [-Math.cos(a) * r, 0.42 - Math.sin(a) * r, z]], 0.016, { sides: 3, caps: false, matrix: m, color: k }); } }; ring(0.36, -0.62, R);
+}
+
+/** The playhouse: red boards and black corners, moss on the tiles, a blue door, and a porch the size of two children. */
+export function playhouse({ b }) {
+  const m = Shaper.matrix([20.2, 0, -10.8], [0, -0.82, 0]), w = 1.9, back = -1.7, face = 0.75, front = 1.55, F = 0.22, eave = 1.72, ridge = 2.42, K = 0x24201e, GREY = 0x54504c, wood = { tex: 'timber_red' };
+  b.box({ size: [w, eave - F, face - back], at: [0, F, (face + back) / 2], faces: 'xX', matrix: m, ...wood });
+  for (const [z, s] of [[face, 1], [back, -1]]) { const P = [[-w / 2, F, z], [w / 2, F, z], [w / 2, eave, z], [0, ridge - 0.04, z], [-w / 2, eave, z]]; b.poly(s > 0 ? P : P.reverse(), { matrix: m, ...wood }); }
+  for (const x of [-1, 1]) for (const z of [back, face, front - 0.06]) b.box({ size: [0.1, eave - F + 0.06, 0.1], at: [x * (w / 2 - 0.02), F, z], faces: 'xXzZ', matrix: m, color: K });
+  b.box({ size: [w + 0.06, 0.08, front - face], at: [0, F - 0.08, (front + face) / 2], faces: 'xXZY', matrix: m, color: 0x8c8478 }); for (const x of [-0.8, 0.8]) for (const z of [back + 0.15, front - 0.2]) b.box({ size: [0.24, F, 0.2], at: [x, -0.04, z], faces: 'xXzZ', matrix: m, color: 0x7c5448 });
+  for (const s of [-1, 1]) {
+    const run = w / 2 + 0.24, y0 = eave - 0.16, A = [[s * run, y0, front + 0.2], [s * run, y0, back - 0.2], [0, ridge, back - 0.2], [0, ridge, front + 0.2]], G = s > 0 ? A : [A[1], A[0], A[3], A[2]], len = Math.hypot(run, ridge - y0);
+    b.face(G, { w: front - back + 0.4, h: len, seg: [6, 3], matrix: m, ...TILE, color: 0x7c6c54 }); b.face([G[1], G[0], G[3], G[2]].map(([x, y, z]) => [x, y - 0.07, z]), { w: 1, h: 1, matrix: m, color: K }); b.box({ size: [len, 0.15, 0.04], at: [(s * run) / 2, (y0 + ridge) / 2 - 0.12, front + 0.2], rot: [0, 0, -s * Math.atan2(ridge - y0, run)], matrix: m, color: K });
+    for (let i = 0; i < 4; i++) b.box({ size: [0.025, 0.6, 0.13], at: [s * (w / 2 - 0.02), F + 0.02, face + 0.16 + i * 0.16], faces: 'xXzZ', matrix: m, color: dim(GREY, 0.8 + 0.3 * rand(i + s)) }); for (let i = 0; i < 3; i++) b.box({ size: [0.15, 0.6, 0.025], at: [s * (w / 2 - 0.13 - i * 0.17), F + 0.02, front - 0.04], faces: 'xXzZ', matrix: m, color: dim(GREY, 0.8 + 0.3 * rand(i * 3 + s)) });
+    b.box({ size: [0.09, 0.05, front - face], at: [s * (w / 2 - 0.02), F + 0.62, (front + face) / 2], faces: 'xXYZ', matrix: m, color: GREY }); b.box({ size: [0.5, 0.05, 0.09], at: [s * (w / 2 - 0.27), F + 0.62, front - 0.04], faces: 'xXYzZ', matrix: m, color: GREY });
+  }
+  b.box({ size: [0.78, 1.4, 0.03], at: [0, F, face + 0.015], faces: 'xXYZ', matrix: m, color: K }); b.box({ size: [0.62, 1.32, 0.02], at: [0, F + 0.01, face + 0.035], faces: 'xXYZ', matrix: m, color: 0x3c94d0 }); for (let i = 1; i < 5; i++) b.quad({ size: [0.62, 0.012], at: [0, F + i * 0.27, face + 0.058], matrix: m, color: 0x2c6ca0 });
+  for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 0.75 * Math.sqrt(rand(i)), x = 17.55 + Math.cos(a) * r, z = -9.6 + Math.sin(a) * r * 0.8, y = 0.5 * (1 - r / 0.85), t = rand(i + 40) * TAU; b.quad({ size: [0.75, 0.05], at: [x, y, z], rot: [-0.7, t, 0.25 * (rand(i + 8) - 0.5)], doubleSide: true, color: dim(0x94603c, 0.7 + 0.5 * rand(i + 3)) }); } // twigs somebody raked together
+}
+
+/** The big red house next door, its grey roof bent once on the way up, and a smaller building by the road. */
 export function neighbours({ b, box, blob }) {
   { const m = Shaper.matrix([33.4, 0, -10.4], [0, -0.644, 0]), l = 8.6, w = 5.8, wood = { tex: 'timber_red' }, P = [[w / 2 + 0.3, 2.75], [w / 2 - 0.75, 5.1], [0, 6.3]];
     b.box({ size: [l, 3, w], at: [0, 0, 0], faces: 'xXzZ', matrix: m, ...wood });
@@ -78,11 +116,10 @@ export function neighbours({ b, box, blob }) {
       const end = m.clone().multiply(Shaper.matrix([(s * l) / 2, 0, 0], [0, (s * PI) / 2, 0])); pane(b, 0, 3.5, 0.95, 1.2, 2, 3, end); for (const x of [-1.5, 1.5]) pane(b, x, 1.1, 1.0, 1.3, 2, 3, end);
     }
     for (const x of [-2.9, 2.9]) pane(b, x, 1.1, 1.0, 1.3, 2, 3, m.clone().multiply(Shaper.matrix([0, 0, w / 2]))); b.box({ size: [0.7, 1.5, 0.6], at: [0.6, 5.6, 0], matrix: m, color: 0xa4583c }); }
-  for (const [x, z, r, w, h, l, roof] of [[20.3, -10.8, 0.72, 2.1, 2.1, 3.6, 0x74605c], [29, -20.2, 0.5, 3, 2.3, 4.4, 0x7c7470]]) {
+  for (const [x, z, r, w, h, l, roof] of [[29, -20.2, 0.5, 3, 2.3, 4.4, 0x7c7470]]) {
     const m = Shaper.matrix([x, 0, z], [0, r, 0]), up = h + w * 0.28; b.box({ size: [w, h, l], at: [0, 0, 0], faces: 'xXzZ', matrix: m, tex: 'timber_red' });
     for (const s of [-1, 1]) { b.box({ size: [w * 0.66, 0.07, l + 0.3], at: [s * w * 0.29, h + w * 0.1, 0], rot: [0, 0, -s * 0.5], matrix: m, color: roof }); const T = [[-w / 2, h, (s * l) / 2], [w / 2, h, (s * l) / 2], [0, up, (s * l) / 2]]; b.poly(s > 0 ? T : T.reverse(), { matrix: m, tex: 'timber_red' }); b.box({ size: [0.06, 0.07, 0.03], at: [0, up - 0.1, s * (l / 2 + 0.16)], matrix: m, color: WHITE }); }
   }
-  b.cylinder({ r: 1.1, h: 0.05, sides: 9, at: [16.6, 0, -7.2], color: 0xa89878 }); box(0.95, 0.16, 0.95, 16.6, 0, -7.2, 0x24222a, { rot: [0, 0.75, 0] }); // sand, and a dark square lid in the middle of it
   blob(14.8, 1.0, -12.3, 1.7, 1.2, 0x8c9474, { cards: 9, card: 1.1 }); blob(18.6, 0.7, -13.8, 1.1, 0.8, 0xa08c74, { cards: 6, card: 0.9 });
   box(4.4, 0.06, 8.6, 18.8, 0, -20.6, 0x74604c, { rot: [0, 0.75, 0] }); // a vegetable patch
 }
