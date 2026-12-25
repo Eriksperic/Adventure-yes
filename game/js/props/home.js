@@ -18,6 +18,8 @@ const pot = (b, x, y, z, r, h, color) => b.lathe([[r * 0.75, 0], [r, h], [r * 0.
 const mirrorGlass = (b, w, h, y, z, o = {}) => b.quad({ size: [w, h], at: [0, y, z], seg: [3, 4], color: 0x94a0a4, emissive: 0.45, shade: (p, u, v) => 0.62 + 0.5 * Math.max(0, 1 - Math.abs(u + v * 0.6 - 0.8) * 2.2), ...o });
 const lit = (g, meshes, on, o) => { const l = lamp(g, meshes, { on, ...o }); return finish(g, { states: { on: l.set }, update: l.update }); };
 // in small pieces, like the floor under it: the corners are rounded to whole pixels, and a large piece would dip below the boards
+/** What lies flat on the floor is drawn as if a little nearer, so that vertex jitter does not push the boards up through it. */
+const onFloor = (g) => { g.traverse((o) => { if (o.isMesh) Object.assign(o.material, { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); }); return g; };
 const flatRug = (b, w, d, tex, o = {}) => b.quad({ size: [w, d], at: [0, 0.014, 0], rot: FLAT, seg: [Math.ceil(w / 0.18), Math.ceil(d / 0.18)], tex, ...o });
 const fringe = (b, w, d, color) => { for (const s of [-1, 1]) for (let i = 0; i < 9; i++) b.quad({ size: [0.05, 0.012], at: [s * (w / 2 + 0.02), 0.005, lerp(-d / 2 + 0.03, d / 2 - 0.03, i / 8)], rot: FLAT, color }); };
 
@@ -38,7 +40,7 @@ export function home_round_mirror(rig) {
   const b = new Shaper(rig), r = 0.33;
   b.lathe([[r, 0], [r, 0.008], [r - 0.012, 0.012, 0xc8d4d4], [0, 0.0125]], { sides: 20, rot: OUT, color: 0x94a0a4, emissive: 0.4, shade: (p) => 0.75 + 0.35 * Math.sin((p.x + p.y) * 5 + 1) }); return end(b, 'home_round_mirror', 0);
 }
-export function home_runner(rig, { size: [w, d] = [2.4, 0.72] } = {}) { const b = new Shaper(rig); flatRug(b, d, w, 'rug_runner'); for (const s of [-1, 1]) for (let i = 0; i < 9; i++) b.quad({ size: [0.012, 0.05], at: [lerp(-d / 2 + 0.03, d / 2 - 0.03, i / 8), 0.005, s * (w / 2 + 0.02)], rot: FLAT, color: 0xc8c0a8 }); return end(b, 'home_runner', 0); }
+export function home_runner(rig, { size: [w, d] = [2.4, 0.72] } = {}) { const b = new Shaper(rig); flatRug(b, d, w, 'rug_runner'); for (const s of [-1, 1]) for (let i = 0; i < 9; i++) b.quad({ size: [0.012, 0.05], at: [lerp(-d / 2 + 0.03, d / 2 - 0.03, i / 8), 0.005, s * (w / 2 + 0.02)], rot: FLAT, color: 0xc8c0a8 }); return onFloor(end(b, 'home_runner', 0)); }
 /** Small oval frame with something dark in it. */
 export function home_oval(rig) {
   const b = new Shaper(rig); b.lathe([[0.1, 0], [0.1, 0.012], [0.075, 0.018], [0.07, 0.01, 0x3c342c], [0, 0.0105, 0x4c4438]], { sides: 12, sz: 1.35, rot: OUT, color: 0x1c1814 }); return end(b, 'home_oval', 0);
@@ -70,7 +72,7 @@ export function home_baskets(rig, { size = 1 } = {}) {
 }
 /** A white box with buttons that asks for a number. */
 export function home_keypad(rig) { const b = new Shaper(rig); box(b, 0.12, 0.16, 0.025, 0, -0.08, 0.0125, WHITE); b.quad({ size: [0.08, 0.025], at: [0, 0.045, 0.027], color: 0x4c6048, emissive: 0.3 }); for (let i = 0; i < 9; i++) b.quad({ size: [0.017, 0.013], at: [-0.026 + (i % 3) * 0.026, 0.01 - ((i / 3) | 0) * 0.022, 0.028], color: 0x9c988c }); b.quad({ size: [0.007, 0.007], at: [0.045, 0.045, 0.028], color: 0x50e060, emissive: 1 }); return end(b, 'home_keypad', 0); }
-export function home_mat(rig, { size: [w, d] = [0.7, 0.45], color = 0x34302c } = {}) { const b = new Shaper(rig); b.quad({ size: [w, d], at: [0, 0.01, 0], rot: FLAT, seg: [Math.ceil(w / 0.24), 2], tex: 'blanket_grey', color, uv: 'tile' }); return end(b, 'home_mat', 0); }
+export function home_mat(rig, { size: [w, d] = [0.7, 0.45], color = 0x34302c } = {}) { const b = new Shaper(rig); b.quad({ size: [w, d], at: [0, 0.01, 0], rot: FLAT, seg: [Math.ceil(w / 0.24), 2], tex: 'blanket_grey', color, uv: 'tile' }); return onFloor(end(b, 'home_mat', 0)); }
 export function home_shoes(rig, { pairs = 4 } = {}) {
   const b = new Shaper(rig); for (let i = 0; i < pairs * 2; i++) { const x = (i - pairs + 0.5) * 0.115 + ((i >> 1) % 2) * 0.01, c = [0x1c1a1c, 0x6c2024, 0x4c3828, 0x2c3444][(i >> 1) % 4], t = (rand(i) - 0.5) * 0.25, tall = (i >> 1) % 2; b.box({ size: [0.08, tall ? 0.2 : 0.075, 0.1], at: [x, 0, -0.07], rot: [0, t, 0], faces: 'xXYzZ', color: c }); b.box({ size: [0.08, 0.055, 0.17], at: [x + Math.sin(t) * 0.05, 0, 0.055], rot: [0, t, 0], taper: 0.8, faces: 'xXYzZ', color: c }); } return end(b, 'home_shoes', 0.05);
 }
@@ -199,7 +201,7 @@ export function home_armchair(rig, { color = 0xa08468 } = {}) {
   return end(b, 'home_armchair');
 }
 export function home_footstool(rig) { const b = new Shaper(rig), o = { tex: 'fabric_couch' }; b.box({ size: [0.58, 0.18, 0.54], at: [0, 0.05, 0], color: 0x3c4858, ...o }); b.lathe([[0.292, 0], [0.305, 0.03], [0.305, 0.12], [0.285, 0.155], [0, 0.165]], { sides: 16, pow: 9, sz: 0.94, at: [0, 0.23, 0], color: 0x64748c, ...o }); for (const s of [-1, 1]) for (const t of [-1, 1]) box(b, 0.12, 0.05, 0.08, s * 0.2, 0, t * 0.21, 0x101012, { faces: 'xXzZ' }); return end(b, 'home_footstool'); }
-export function home_rug(rig, { size: [w, d] = [1.8, 1.15], tex = 'rug_shag', edge = null } = {}) { const b = new Shaper(rig); flatRug(b, w, d, tex, tex === 'rug_shag' ? { uv: 'tile' } : {}); if (edge) fringe(b, w, d, edge); return end(b, 'home_rug', 0); }
+export function home_rug(rig, { size: [w, d] = [1.8, 1.15], tex = 'rug_shag', edge = null } = {}) { const b = new Shaper(rig); flatRug(b, w, d, tex, tex === 'rug_shag' ? { uv: 'tile' } : {}); if (edge) fringe(b, w, d, edge); return onFloor(end(b, 'home_rug', 0)); }
 /** An open corner of a fireplace: a white hood leaning up into the ceiling against the step in the wall, a brown stone shelf round two sides, bricks, and a black stove with two bowed doors. */
 export function home_fireplace(rig, { on = true } = {}) {
   const b = new Shaper(rig), P = 0xece4d4, K = 0x26262a, T = 'brick_fire', w = 1.1, d = 0.77, z0 = -d / 2, S = 0x4c2c24;

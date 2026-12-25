@@ -27,7 +27,7 @@ async function boot() {
   state.load();
 
   const apply = () => {
-    globals.uWobble.value = settings.wobble; globals.uAffine.value = 0.65 * settings.wobble;
+    globals.uWobble.value = settings.wobble; globals.uAffine.value = 0.65 * Math.min(1, settings.wobble);
     ps1.settings.brightness = settings.brightness; ps1.settings.haze = settings.haze;
     game.player.settings.bob = settings.bob;
     audio.setMasterVolume(settings.volume);

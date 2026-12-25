@@ -9,7 +9,7 @@ export const SETTINGS = {
   volume: { label: 'Sound', min: 0, max: 1, step: 0.1, def: 0.8 },
   brightness: { label: 'Brightness', min: 0.6, max: 1.6, step: 0.1, def: 1 },
   haze: { label: 'Haze', min: 0, max: 1, step: 0.1, def: 1 },
-  wobble: { label: 'Wobble', min: 0, max: 1, step: 0.25, def: 1 },
+  wobble: { label: 'Vertex jitter', min: 0, max: 4, step: 0.5, def: 1 }, // see uWobble in ps1/material.js
   bob: { label: 'Swaying walk', min: 0, max: 1, step: 0.25, def: 1 },
   rumble: { label: 'Vibration', min: 0, max: 1, step: 0.25, def: 0.75 },
 };

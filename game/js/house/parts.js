@@ -146,7 +146,7 @@ export function archway(b, arch, { color } = {}) {
 const SILL = 0.035, PANE_Z = -0.1, REVEAL = 0.12, WCASING = 0.07;
 
 export function windowOpening(def, side) {
-  if (def.bay) { const [w, h] = def.size; return { side, u0: def.pos[2] - w / 2, u1: def.pos[2] + w / 2, y0: 0, y1: def.pos[1] + h / 2 }; } // open to the floor: the radiator stands in under the stone
+  if (def.bay) { const [w, h] = def.size; return { side, u0: def.pos[2] - w / 2 + TUCK, u1: def.pos[2] + w / 2 - TUCK, y0: 0, y1: def.pos[1] + h / 2 - TUCK }; } // open to the floor: the radiator stands in under the stone
   if (def.deep) { const u = side === 'N' || side === 'S' ? def.pos[0] : def.pos[2], [w, h] = def.size; return { side, u0: u - w / 2, u1: u + w / 2, y0: def.pos[1] - h / 2, y1: def.pos[1] + h / 2 }; }
   const u = side === 'N' || side === 'S' ? def.pos[0] : def.pos[2], half = def.size[0] / 2 + WCASING - TUCK, h = def.size[1] / 2;
   return { side, u0: u - half, u1: u + half, y0: def.pos[1] - h - TUCK, y1: def.pos[1] + h + WCASING - TUCK };

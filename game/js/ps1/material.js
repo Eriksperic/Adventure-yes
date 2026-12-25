@@ -11,7 +11,7 @@ export const MAX_LIGHTS = 8;
 export const globals = {
   uResolution: { value: new THREE.Vector2(427, 240) }, // internal render size; the snap grid
   uTime: { value: 0 },
-  uWobble: { value: 1 }, // 0 = no vertex snapping, 1 = full
+  uWobble: { value: 1 }, // vertex jitter: 0 = none, 1 = corners snap to whole pixels, above that to steps of so many pixels
   uAffine: { value: 0.65 }, // 0 = perspective-correct textures, 1 = full PS1 warping
 };
 
@@ -82,9 +82,9 @@ void main() {
   vec4 view = viewMatrix * world;
   vDepth = length(view.xyz);
   vec4 clip = projectionMatrix * view;
-  vec2 grid = uResolution * 0.5;
+  vec2 grid = uResolution * 0.5 / max(1.0, uWobble);
   vec2 snapped = floor(clip.xy / clip.w * grid + 0.5) / grid * clip.w;
-  clip.xy = mix(clip.xy, snapped, uWobble * step(0.0, clip.w));
+  clip.xy = mix(clip.xy, snapped, min(1.0, uWobble) * step(0.0, clip.w));
   gl_Position = clip;
   vec2 tuv = uv * uRepeat + uScroll * uTime;
   vUv = tuv;

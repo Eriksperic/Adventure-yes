@@ -40,8 +40,8 @@ export class Mirror {
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h, 2, 3), new THREE.ShaderMaterial({
       uniforms: this.uniforms,
       vertexShader: /* glsl */ `uniform vec2 uResolution; uniform float uWobble; varying vec2 vUv;
-        void main(){ vUv = uv; vec4 clip = projectionMatrix * modelViewMatrix * vec4(position, 1.0); vec2 grid = uResolution * 0.5;
-          clip.xy = mix(clip.xy, floor(clip.xy / clip.w * grid + 0.5) / grid * clip.w, uWobble * step(0.0, clip.w)); gl_Position = clip; }`,
+        void main(){ vUv = uv; vec4 clip = projectionMatrix * modelViewMatrix * vec4(position, 1.0); vec2 grid = uResolution * 0.5 / max(1.0, uWobble);
+          clip.xy = mix(clip.xy, floor(clip.xy / clip.w * grid + 0.5) / grid * clip.w, min(1.0, uWobble) * step(0.0, clip.w)); gl_Position = clip; }`,
       fragmentShader: /* glsl */ `uniform sampler2D tSeen, tGlass; uniform float uFog; uniform vec3 uLit, uFogColor; uniform vec2 uTexel; varying vec2 vUv;
         vec3 seen(vec2 p){ return texture2D(tSeen, clamp(p, 0.0, 1.0)).rgb; }
         void main(){
