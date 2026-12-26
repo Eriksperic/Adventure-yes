@@ -1,10 +1,14 @@
 # The House: notes for a new session
 
-A finished first-person browser game in the style of a PlayStation 1 game. README.md has the controls, the commands and the main files. The reasons behind the design are in `docs/superpowers/specs/2026-12-13-ps1-house-design.md`, above all its last section, "Decided while building". The plan next to it is history: where it and the code disagree, the code is right.
+A first-person browser game in the style of a PlayStation 1 game. README.md has the controls, the commands and the main files. The reasons behind the design are in `docs/superpowers/specs/2026-12-13-ps1-house-design.md`, above all its last section, "Decided while building". The plan next to it is history: where it and the code disagree, the code is right.
 
 ## Status
 
-- Finished for now (December 2026). Nothing is half done, and new features wait until the owner asks.
+- Live, playable and still being developed. No work is half done (26 December 2026). Suggest things freely, but build a new feature only when the owner has said yes.
+- **The current house has no ending.** You wake on the sofa and explore. The ending described in the design document (12 fragments, evening, lying down in a bed) belongs to the first house.
+- The front door, the porch door and the green cellar door are locked. What they are for is undecided.
+- The current house has its own journal, with fewer notes than the first house had. `game/js/story/fragments.js` holds both, with the rules for writing more at the top.
+- The owner wants to rename the project. See "Renaming" below.
 - GitHub Pages serves the default branch, `claude/friendly-cannon-qi47zz`, so **a push there goes live**. The other `claude/house-*` branches are old and already merged.
 - The owner develops from an Android phone and plays with a Bluetooth controller. They judge feel on the phone, so explain changes in plain words and say what to look at.
 
@@ -29,6 +33,24 @@ A second, private game set in the same house is made elsewhere. Its material doe
 - Vertex jitter stays at 1 by default and can be changed in the settings.
 - It must work with a controller in Android Chrome, with touch as the fallback.
 
+## Ideas suggested, none chosen or built
+
+The owner has begun to sense a direction for the game but has not described it yet. Ask about it before choosing from these:
+
+1. A light in one window on the title screen, in a different room each time you come back
+2. The locked front door as the goal: finding the key, or deciding not to leave
+3. The cellar changes the house: one small thing is different each time you come back up
+4. An ending in the big bed: you lie down, and wake on the sofa again
+5. Going out into the moonlit garden, much of which already exists
+6. Night sounds: wind in the trees, the house creaking, the fire ticking
+7. Vertex jitter that grows when something is wrong
+
+## Renaming
+
+- **The game's title, "The House",** is in `index.html`, `game/index.html`, `game/manifest.webmanifest`, `game/js/ui/screens.js` (twice) and `README.md`. The title screen has its own pixel font, so check that a new title fits on a phone.
+- **The repository's name** can only be changed by the owner, in GitHub under Settings, General. Pages then moves to a new address and the old one stops working. Afterwards update the Play link in `README.md` and the name in `package.json` and `package-lock.json`.
+- **Leave the save names alone** (`the-house/home`, `the-house/save`, `the-house.settings`). Players never see them, and changing them erases journals and settings. They belong to the web address before the first slash, so they survive a new repository name.
+
 ## Before pushing
 
 Run `npm test`, `node tools/playtest.mjs` and `node tools/ui-check.mjs`. Run `node tools/audio-check.mjs` too if sound changed. The browser checks need Playwright and take several minutes. After pushing, open the live page and check that it has the change.
@@ -49,6 +71,8 @@ One unit test, "update() does not allocate", counts memory and now and then fail
 
 ## Known leftovers
 
-- The bathroom door has a round knob; it should be a brass lever.
+- The bathroom door has a round knob; it should be a brass lever. All the older doors share one handle.
+- The tall floor lamp in the dining room is made up: a thin black stem and a pale shade. The owner meant to send a picture of the real one, but it never arrived.
+- Nothing has been measured on the owner's phone. The living room, dining room and title screen draw the most, so ask about those if something stutters.
 - The smaller bedroom is invented, and its far end reaches further than the outside of the house does.
-- The dining room and the larger bedroom come from photos only, so sizes there are estimates.
+- The dining room and the larger bedroom come from photos only, so sizes there are estimates. The owner plans to scan the whole house again, which will settle them.
