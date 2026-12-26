@@ -2,7 +2,7 @@
 
 A first-person walk through a house you may or may not remember, in the style of a PlayStation 1 game. Nothing chases you. There is no music, only the things that hum.
 
-**Play:** https://eriksperic.github.io/Adventure-yes/ (Android Chrome in landscape, best with a controller and headphones)
+**Play:** https://eriksperic.github.io/BB-0.2/ (Android Chrome in landscape, best with a controller and headphones)
 
 | | Controller | Touch | Keyboard |
 |---|---|---|---|

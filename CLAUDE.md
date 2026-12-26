@@ -8,7 +8,7 @@ A first-person browser game in the style of a PlayStation 1 game. README.md has 
 - **The current house has no ending.** You wake on the sofa and explore. The ending described in the design document (12 fragments, evening, lying down in a bed) belongs to the first house.
 - The front door, the porch door and the green cellar door are locked. What they are for is undecided.
 - The current house has its own journal, with fewer notes than the first house had. `game/js/story/fragments.js` holds both, with the rules for writing more at the top.
-- The owner wants to rename the project. See "Renaming" below.
+- The repository was renamed to `BB-0.2` (December 2026). The game is at https://eriksperic.github.io/BB-0.2/ and its title is still "The House". See "Renaming" below.
 - GitHub Pages serves the default branch, `claude/friendly-cannon-qi47zz`, so **a push there goes live**. The other `claude/house-*` branches are old and already merged.
 - The owner develops from an Android phone and plays with a Bluetooth controller. They judge feel on the phone, so explain changes in plain words and say what to look at.
 
@@ -48,7 +48,7 @@ The owner has begun to sense a direction for the game but has not described it y
 ## Renaming
 
 - **The game's title, "The House",** is in `index.html`, `game/index.html`, `game/manifest.webmanifest`, `game/js/ui/screens.js` (twice) and `README.md`. The title screen has its own pixel font, so check that a new title fits on a phone.
-- **The repository's name** can only be changed by the owner, in GitHub under Settings, General. Pages then moves to a new address and the old one stops working. Afterwards update the Play link in `README.md` and the name in `package.json` and `package-lock.json`.
+- **The repository's name** can only be changed by the owner, in GitHub under Settings, General. Pages then moves to a new address and the old one stops working. Afterwards update the Play link in `README.md`, the name in `package.json` and `package-lock.json`, and this file. Keep the name discreet: it must not point to where the real house is.
 - **Leave the save names alone** (`the-house/home`, `the-house/save`, `the-house.settings`). Players never see them, and changing them erases journals and settings. They belong to the web address before the first slash, so they survive a new repository name.
 
 ## Before pushing
