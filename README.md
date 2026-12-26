@@ -32,6 +32,7 @@ node tools/audio-check.mjs    # renders and measures every sound (slow; --fast)
 - `game/js/story/interactions.js`: what happens when you touch things
 - `game/js/audio/placement.js`: how loud everything is
 - `game/dev/`: pages for looking at one prop, room, texture, screen or sound at a time
+- `CLAUDE.md`: status, decisions and pitfalls, for picking the work up again
 - `docs/superpowers/`: design and plan
 
 Third-party: three.js (MIT), DotGothic16 and a face derived from Nanum Pen Script (OFL). Licences sit next to the files.
